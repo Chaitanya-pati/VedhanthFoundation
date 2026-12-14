@@ -1,27 +1,260 @@
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.ResponseCompression;
+using Microsoft.EntityFrameworkCore;
+using Serilog;
+using VedhanthFoundation.Data;
+using VedhanthFoundation.Models.Entities;
+using VedhanthFoundation.Services;
+using VedhanthFoundation.Services.Content;
+using VedhanthFoundation.Services.Contracts;
+using VedhanthFoundation.Services.Reporting;
+using VedhanthFoundation.Services.Seo;
+
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
+builder.Host.UseSerilog((context, services, configuration) => configuration
+    .ReadFrom.Configuration(context.Configuration)
+    .ReadFrom.Services(services)
+    .Enrich.FromLogContext());
+
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
+
+builder.Services.AddDbContext<ApplicationDbContext>(options =>
+{
+    if (string.IsNullOrWhiteSpace(connectionString))
+    {
+        // No server configured: register the provider so the app still starts and
+        // pages degrade gracefully instead of failing to boot.
+        options.UseSqlServer("Server=localhost;Database=VedhanthFoundation;Trusted_Connection=False;TrustServerCertificate=True;Connect Timeout=3");
+    }
+    else
+    {
+        options.UseSqlServer(connectionString, sql =>
+        {
+            sql.EnableRetryOnFailure(3, TimeSpan.FromSeconds(5), null);
+            sql.MigrationsAssembly(typeof(ApplicationDbContext).Assembly.FullName);
+        });
+    }
+});
+
+builder.Services.AddIdentity<ApplicationUser, IdentityRole<Guid>>(options =>
+    {
+        options.Password.RequiredLength = 12;
+        options.Password.RequireDigit = true;
+        options.Password.RequireLowercase = true;
+        options.Password.RequireUppercase = true;
+        options.Password.RequireNonAlphanumeric = true;
+        options.Lockout.MaxFailedAccessAttempts = 5;
+        options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
+        options.Lockout.AllowedForNewUsers = true;
+        options.User.RequireUniqueEmail = true;
+        options.SignIn.RequireConfirmedAccount = false;
+    })
+    .AddEntityFrameworkStores<ApplicationDbContext>()
+    .AddDefaultTokenProviders();
+
+builder.Services.ConfigureApplicationCookie(options =>
+{
+    options.LoginPath = "/admin/account/login";
+    options.LogoutPath = "/admin/account/logout";
+    options.AccessDeniedPath = "/admin/account/access-denied";
+    options.ExpireTimeSpan = TimeSpan.FromMinutes(45);
+    options.SlidingExpiration = true;
+    options.Cookie.HttpOnly = true;
+    options.Cookie.Name = "vjf.admin";
+    options.Cookie.SameSite = SameSiteMode.Lax;
+    options.Cookie.SecurePolicy = builder.Environment.IsProduction()
+        ? CookieSecurePolicy.Always
+        : CookieSecurePolicy.SameAsRequest;
+});
+
+builder.Services.AddScoped<IUserClaimsPrincipalFactory<ApplicationUser>, AdminClaimsPrincipalFactory>();
+builder.Services.Configure<SecurityStampValidatorOptions>(o => o.ValidationInterval = TimeSpan.FromMinutes(5));
+
+builder.Services.AddAuthorization(options =>
+{
+    foreach (var permission in AllPermissions())
+    {
+        options.AddPolicy(permission, policy => policy
+            .RequireAuthenticatedUser()
+            .RequireClaim("permission", permission));
+    }
+
+    options.AddPolicy("AdminArea", policy => policy.RequireAuthenticatedUser());
+});
+
 builder.Services.AddControllersWithViews();
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddHealthChecks();
+builder.Services.AddResponseCompression(options =>
+{
+    options.EnableForHttps = true;
+    options.MimeTypes = ResponseCompressionDefaults.MimeTypes.Concat(new[]
+    {
+        "application/json",
+        "application/ld+json",
+        "application/xml",
+        "text/xml",
+        "image/svg+xml",
+        "application/xhtml+xml"
+    });
+});
+builder.Services.AddAntiforgery(options => options.HeaderName = "X-CSRF-TOKEN");
+builder.Services.Configure<SiteSeoOptions>(builder.Configuration.GetSection(SiteSeoOptions.SectionName));
+builder.Services.AddScoped<ISiteSeoService, SiteSeoService>();
+builder.Services.AddHsts(options =>
+{
+    options.Preload = true;
+    options.IncludeSubDomains = true;
+    options.MaxAge = TimeSpan.FromDays(365);
+});
+builder.Services.AddOutputCache(options =>
+{
+    options.AddPolicy("PublicContent", policy => policy
+        .Expire(TimeSpan.FromSeconds(45))
+        .SetVaryByQuery("page", "category", "period", "from", "to")
+        .Tag("public-content"));
+});
+
+builder.Services.AddScoped<DemoContentSource>();
+builder.Services.AddScoped<IContentService, ContentService>();
+builder.Services.AddScoped<ICampaignService, CampaignService>();
+builder.Services.AddScoped<IActivityService, ActivityService>();
+builder.Services.AddScoped<IHelpRequestService, HelpRequestService>();
+builder.Services.AddScoped<IVolunteerService, VolunteerService>();
+builder.Services.AddScoped<IVolunteerAdminService, VolunteerAdminService>();
+builder.Services.AddScoped<IDriveAdminService, DriveAdminService>();
+builder.Services.AddScoped<IDonationService, DonationService>();
+builder.Services.AddScoped<IAuditService, AuditService>();
+builder.Services.AddScoped<IAuditLogReader, AuditLogReader>();
+builder.Services.AddScoped<IAdminReportService, AdminReportService>();
+builder.Services.AddScoped<INotificationService, NotificationService>();
+builder.Services.AddSingleton<IReferenceNumberService, ReferenceNumberService>();
+builder.Services.AddSingleton<ITrackingTokenService, TrackingTokenService>();
+builder.Services.AddSingleton<ISlugService, SlugService>();
+builder.Services.AddSingleton<SubmissionRateLimiter>();
+builder.Services.AddScoped<AdminSeeder>();
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
-if (!app.Environment.IsDevelopment())
+const string CspPolicy =
+    "default-src 'self'; " +
+    "base-uri 'self'; object-src 'none'; frame-ancestors 'self'; form-action 'self'; " +
+    "img-src 'self' data:; font-src 'self'; style-src 'self' 'unsafe-inline'; " +
+    "script-src 'self'; connect-src 'self'; media-src 'self'; manifest-src 'self'";
+
+app.UseSerilogRequestLogging();
+
+if (app.Environment.IsDevelopment())
 {
-    app.UseExceptionHandler("/Home/Error");
-    // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
+    app.UseDeveloperExceptionPage();
+}
+else
+{
+    app.UseExceptionHandler("/home/status?code=500");
     app.UseHsts();
+    app.UseHttpsRedirection();
 }
 
-app.UseHttpsRedirection();
-app.UseStaticFiles();
+app.Use(async (context, next) =>
+{
+    var headers = context.Response.Headers;
+    headers["X-Content-Type-Options"] = "nosniff";
+    headers["X-Frame-Options"] = "SAMEORIGIN";
+    headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
+    headers["Permissions-Policy"] = "geolocation=(), microphone=(), camera=(), payment=(), usb=()";
+    headers["Cross-Origin-Opener-Policy"] = "same-origin";
+    headers["X-Permitted-Cross-Domain-Policies"] = "none";
+    headers["Content-Security-Policy"] = CspPolicy;
 
+    var path = context.Request.Path.Value ?? string.Empty;
+    if (IsNoIndexPath(path))
+    {
+        headers["X-Robots-Tag"] = "noindex, nofollow, noarchive";
+    }
+
+    if (path.StartsWith("/admin", StringComparison.OrdinalIgnoreCase))
+    {
+        headers["Cache-Control"] = "no-store, no-cache, must-revalidate";
+        headers["Pragma"] = "no-cache";
+    }
+
+    await next();
+});
+
+app.UseStatusCodePagesWithReExecute("/home/status", "?code={0}");
+app.UseResponseCompression();
+app.UseStaticFiles(new StaticFileOptions
+{
+    OnPrepareResponse = ctx =>
+    {
+        var headers = ctx.Context.Response.Headers;
+        headers["X-Content-Type-Options"] = "nosniff";
+        var path = ctx.Context.Request.Path.Value ?? string.Empty;
+        if (path.StartsWith("/lib/", StringComparison.OrdinalIgnoreCase) ||
+            path.StartsWith("/fonts/", StringComparison.OrdinalIgnoreCase))
+        {
+            headers.CacheControl = "public, max-age=31536000, immutable";
+        }
+        else if (path.StartsWith("/css/", StringComparison.OrdinalIgnoreCase) ||
+                 path.StartsWith("/js/", StringComparison.OrdinalIgnoreCase))
+        {
+            headers.CacheControl = "public, max-age=604800";
+        }
+        else if (path.StartsWith("/images/", StringComparison.OrdinalIgnoreCase))
+        {
+            headers.CacheControl = "public, max-age=2592000";
+        }
+    }
+});
 app.UseRouting();
-
+app.UseOutputCache();
+app.UseAuthentication();
 app.UseAuthorization();
 
-app.MapControllerRoute(
-    name: "default",
-    pattern: "{controller=Home}/{action=Index}/{id?}");
+app.MapHealthChecks("/health");
+app.MapControllerRoute("area", "{area:exists}/{controller=Dashboard}/{action=Index}/{id?}");
+app.MapControllerRoute("default", "{controller=Home}/{action=Index}/{id?}");
 
-app.Run();
+// Roles and the first administrator are provisioned without hardcoding credentials.
+using (var scope = app.Services.CreateScope())
+{
+    var seeder = scope.ServiceProvider.GetRequiredService<AdminSeeder>();
+    try
+    {
+        await seeder.RunAsync();
+    }
+    catch (Exception ex)
+    {
+        app.Logger.LogWarning(ex, "Administrator provisioning skipped: the database is not reachable yet.");
+    }
+}
+
+await app.RunAsync();
+
+static bool IsNoIndexPath(string path)
+{
+    var value = path.TrimEnd('/');
+    return value.Equals("/admin", StringComparison.OrdinalIgnoreCase) ||
+           value.StartsWith("/admin/", StringComparison.OrdinalIgnoreCase) ||
+           value.StartsWith("/track", StringComparison.OrdinalIgnoreCase) ||
+           value.StartsWith("/home/status", StringComparison.OrdinalIgnoreCase) ||
+           value.StartsWith("/home/error", StringComparison.OrdinalIgnoreCase) ||
+           value.StartsWith("/request-help/thanks", StringComparison.OrdinalIgnoreCase) ||
+           value.StartsWith("/volunteer/thanks", StringComparison.OrdinalIgnoreCase) ||
+           value.StartsWith("/donate/thanks", StringComparison.OrdinalIgnoreCase) ||
+           value.StartsWith("/health", StringComparison.OrdinalIgnoreCase);
+}
+
+static IEnumerable<string> AllPermissions()
+{
+    var type = typeof(AdminPermissions);
+    foreach (var field in type.GetFields(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static))
+    {
+        if (field.FieldType == typeof(string) && field.GetValue(null) is string value)
+        {
+            yield return value;
+        }
+    }
+}

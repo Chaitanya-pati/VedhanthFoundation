@@ -1,0 +1,67 @@
+@{
+    var year = DateTime.UtcNow.Year;
+}
+<footer class="site-footer">
+    <div class="container">
+        <div class="footer-grid">
+            <div class="footer-brand">
+                <a class="brand" href="/">
+                    <span class="brand__mark" aria-hidden="true">VJF</span>
+                    <span class="brand__text">
+                        <span class="brand__name">Vedhanth Janseva</span>
+                        <span class="brand__tag">Foundation</span>
+                    </span>
+                </a>
+                <p>Serving elderly persons, children, students and families with dignity, care and consistent support.</p>
+                <div class="cluster mt-4">
+                    <a class="chip" href="/transparency" style="background:transparent;border-color:rgba(248,246,239,.22);color:rgba(248,246,239,.8)">
+                        <partial name="_Icon" model="@("file-badge")" /> 12A / 80G status
+                    </a>
+                </div>
+            </div>
+
+            <div class="footer-col">
+                <h2 class="footer-col__title">Foundation</h2>
+                <ul>
+                    <li><a href="/about">About us</a></li>
+                    <li><a href="/about/mission">Mission &amp; vision</a></li>
+                    <li><a href="/about/trustees">Trustees</a></li>
+                    <li><a href="/activities">Activities</a></li>
+                    <li><a href="/gallery">Gallery</a></li>
+                </ul>
+            </div>
+
+            <div class="footer-col">
+                <h2 class="footer-col__title">Our work</h2>
+                <ul>
+                    <li><a href="/our-work/elderly-care">Elderly care</a></li>
+                    <li><a href="/our-work/child-welfare">Child welfare</a></li>
+                    <li><a href="/our-work/student-education">Student education</a></li>
+                    <li><a href="/our-work/healthcare">Healthcare</a></li>
+                    <li><a href="/our-work/shelter-rehabilitation">Shelter &amp; rehabilitation</a></li>
+                </ul>
+            </div>
+
+            <div class="footer-col">
+                <h2 class="footer-col__title">Support</h2>
+                <ul>
+                    <li><a href="/request-help">Request help</a></li>
+                    <li><a href="/track">Track a request</a></li>
+                    <li><a href="/volunteer">Become a volunteer</a></li>
+                    <li><a href="/donate">Donate</a></li>
+                    <li><a href="/contact">Contact &amp; location</a></li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="footer-bottom">
+            <p>&copy; @year Vedhanth Janseva Foundation. All rights reserved.</p>
+            <ul>
+                <li><a href="/policies/privacy">Privacy policy</a></li>
+                <li><a href="/policies/terms">Terms &amp; conditions</a></li>
+                <li><a href="/policies/donation-refund">Donation &amp; refund policy</a></li>
+                <li><a href="/transparency">Transparency</a></li>
+            </ul>
+        </div>
+    </div>
+</footer>

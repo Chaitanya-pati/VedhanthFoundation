@@ -1,0 +1,172 @@
+@model HelpRequestFormModel
+@{
+    var categories = new (AssistanceCategory Value, string Label, string Hint, string Icon)[]
+    {
+        (AssistanceCategory.ElderlyCare, "Elderly care", "Daily support, companionship, medical access", "hand-heart"),
+        (AssistanceCategory.ChildWelfare, "Child welfare", "Safety, nutrition, school readiness", "users"),
+        (AssistanceCategory.StudentEducation, "Education", "Fees, books, uniforms, mentoring", "graduation-cap"),
+        (AssistanceCategory.Healthcare, "Healthcare", "Consultations, diagnostics, medicines", "stethoscope"),
+        (AssistanceCategory.ShelterAndRehabilitation, "Shelter", "Safe housing and rehabilitation", "home")
+    };
+}
+
+<form method="post" action="/request-help" data-stepper-form novalidate>
+    @Html.AntiForgeryToken()
+
+    <ol class="stepper" aria-label="Application progress">
+        <li class="is-active">Category</li>
+        <li>Applicant</li>
+        <li>Situation</li>
+        <li>Review</li>
+    </ol>
+
+    <div asp-validation-summary="ModelOnly" class="validation-summary-errors" role="alert" aria-live="assertive"></div>
+
+    <section class="form-step is-active" aria-labelledby="step-category">
+        <h2 id="step-category" style="font-size:1.25rem;">What kind of help is needed?</h2>
+        <p class="text-muted" style="font-size:var(--fs-small);">Choose the programme closest to the need. A coordinator will confirm the right programme during the first call.</p>
+
+        <div class="radio-cards mt-4" role="radiogroup" aria-label="Assistance category">
+            @foreach (var category in categories)
+            {
+                <label class="radio-card">
+                    <input type="radio" asp-for="Category" value="@category.Value" />
+                    <span style="display:flex;align-items:center;gap:.5rem;">
+                        <partial name="_Icon" model="@category.Icon" /> @category.Label
+                    </span>
+                    <small>@category.Hint</small>
+                </label>
+            }
+        </div>
+        <span asp-validation-for="Category" class="field-error"></span>
+
+        <div class="field mt-6">
+            <label asp-for="Urgency">How urgent is this?</label>
+            <select class="select" asp-for="Urgency">
+                <option value="@UrgencyLevel.Low">Low — can wait a few weeks</option>
+                <option value="@UrgencyLevel.Normal" selected>Normal — within this month</option>
+                <option value="@UrgencyLevel.High">High — within days</option>
+                <option value="@UrgencyLevel.Emergency">Emergency — today</option>
+            </select>
+            <span class="hint">For medical emergencies, call local emergency services first.</span>
+        </div>
+    </section>
+
+    <section class="form-step" aria-labelledby="step-applicant">
+        <h2 id="step-applicant" style="font-size:1.25rem;">Who needs the help?</h2>
+        <p class="text-muted" style="font-size:var(--fs-small);">If you are applying on someone's behalf, enter their details and add your own as the guardian or representative.</p>
+
+        <div class="form-grid mt-4">
+            <div class="field field--half">
+                <label asp-for="ApplicantName">Applicant full name *</label>
+                <input class="input" asp-for="ApplicantName" autocomplete="name" required data-error="Please enter the applicant's name." />
+                <span asp-validation-for="ApplicantName" class="field-error"></span>
+            </div>
+            <div class="field field--half">
+                <label asp-for="ApplicantPhone">Contact phone *</label>
+                <input class="input" asp-for="ApplicantPhone" type="tel" autocomplete="tel" required data-error="Please enter a phone number." />
+                <span asp-validation-for="ApplicantPhone" class="field-error"></span>
+            </div>
+            <div class="field field--half">
+                <label asp-for="ApplicantEmail">Email (optional)</label>
+                <input class="input" asp-for="ApplicantEmail" type="email" autocomplete="email" />
+                <span asp-validation-for="ApplicantEmail" class="field-error"></span>
+            </div>
+            <div class="field field--third">
+                <label asp-for="ApplicantAge">Age</label>
+                <input class="input" asp-for="ApplicantAge" type="number" min="0" max="120" />
+            </div>
+            <div class="field field--third">
+                <label asp-for="Gender">Gender</label>
+                <select class="select" asp-for="Gender">
+                    <option value="@Gender.NotSpecified">Prefer not to say</option>
+                    <option value="@Gender.Female">Female</option>
+                    <option value="@Gender.Male">Male</option>
+                    <option value="@Gender.Other">Other</option>
+                </select>
+            </div>
+            <div class="field field--half">
+                <label asp-for="GuardianName">Guardian / representative name</label>
+                <input class="input" asp-for="GuardianName" />
+            </div>
+            <div class="field field--half">
+                <label asp-for="GuardianPhone">Guardian phone</label>
+                <input class="input" asp-for="GuardianPhone" type="tel" />
+            </div>
+            <div class="field field--half">
+                <label asp-for="GuardianRelation">Relationship</label>
+                <input class="input" asp-for="GuardianRelation" placeholder="Daughter, neighbour, social worker…" />
+            </div>
+            <div class="field">
+                <label asp-for="AddressLine1">Address</label>
+                <input class="input" asp-for="AddressLine1" autocomplete="street-address" />
+            </div>
+            <div class="field field--third">
+                <label asp-for="City">City / village</label>
+                <input class="input" asp-for="City" autocomplete="address-level2" />
+            </div>
+            <div class="field field--third">
+                <label asp-for="State">District / State</label>
+                <input class="input" asp-for="State" autocomplete="address-level1" />
+            </div>
+            <div class="field field--third">
+                <label asp-for="PostalCode">PIN code</label>
+                <input class="input" asp-for="PostalCode" inputmode="numeric" autocomplete="postal-code" />
+            </div>
+        </div>
+    </section>
+
+    <section class="form-step" aria-labelledby="step-situation">
+        <h2 id="step-situation" style="font-size:1.25rem;">Tell us what is happening</h2>
+        <p class="text-muted" style="font-size:var(--fs-small);">Be as specific as you can. This is what the coordinator reads first.</p>
+
+        <div class="form-grid mt-4">
+            <div class="field">
+                <label asp-for="RequestSummary">What is the situation? *</label>
+                <textarea class="textarea" asp-for="RequestSummary" rows="5" required minlength="20" data-error="Please describe the situation in at least 20 characters." placeholder="For example: my mother is 78, lives alone and needs help with medicines and monthly check-ups."></textarea>
+                <span asp-validation-for="RequestSummary" class="field-error"></span>
+                <span class="hint">Minimum 20 characters. Do not include medical records or identity numbers here.</span>
+            </div>
+            <div class="field">
+                <label asp-for="HouseholdDetails">Household details (optional)</label>
+                <textarea class="textarea" asp-for="HouseholdDetails" rows="3" placeholder="Who lives with the applicant, income, existing support…"></textarea>
+            </div>
+            <div class="field">
+                <label asp-for="AssistanceRequired">Assistance required (optional)</label>
+                <textarea class="textarea" asp-for="AssistanceRequired" rows="3" placeholder="Money for medicines, school fees, a wheelchair, a home visit…"></textarea>
+            </div>
+            <div class="field field--half">
+                <label asp-for="PreferredContact">Preferred contact method</label>
+                <select class="select" asp-for="PreferredContact">
+                    <option value="@ContactPreference.Phone">Phone call</option>
+                    <option value="@ContactPreference.WhatsApp">WhatsApp</option>
+                    <option value="@ContactPreference.Email">Email</option>
+                </select>
+            </div>
+        </div>
+    </section>
+
+    <section class="form-step" aria-labelledby="step-review">
+        <h2 id="step-review" style="font-size:1.25rem;">Review and consent</h2>
+        <p class="text-muted" style="font-size:var(--fs-small);">You will receive a reference number and a private tracking code. Keep both — the tracking code is the only way to view your request online.</p>
+
+        <div class="alert alert--neutral mt-4">
+            <partial name="_Icon" model="@("lock")" />
+            <span>Your information is used only to review this request. It is visible to authorised coordinators, never published, and never shared with other organisations.</span>
+        </div>
+
+        <label class="checkbox mt-6">
+            <input asp-for="ConsentGiven" type="checkbox" required data-error="Consent is required before submitting." />
+            <span>
+                I confirm the information given is accurate and I consent to the foundation recording and reviewing it for the purpose of assessing this request. I understand that submitting a request does not guarantee assistance.
+            </span>
+        </label>
+        <span asp-validation-for="ConsentGiven" class="field-error"></span>
+    </section>
+
+    <div class="modal__foot" style="position:static;background:var(--ivory);border:0;padding:var(--sp-6) 0 0;">
+        <button type="button" class="btn btn--ghost" data-step-back hidden>Back</button>
+        <button type="button" class="btn btn--primary" data-step-next>Continue <partial name="_Icon" model="@("arrow-right")" /></button>
+        <button type="submit" class="btn btn--gold" data-step-submit hidden data-loading-label="Submitting…">Submit request</button>
+    </div>
+</form>

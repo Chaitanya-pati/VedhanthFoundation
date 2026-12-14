@@ -1,0 +1,83 @@
+@model ReportPageViewModel
+@{
+    Layout = "_PrintLayout";
+    ViewData["Title"] = Model.Descriptor?.Title ?? "Report";
+    var result = Model.Result;
+}
+
+<header class="print-head">
+    <div class="print-head__brand">
+        <span class="print-head__mark" aria-hidden="true">VJ</span>
+        <div>
+            <strong>Vedhanth Janseva Foundation</strong>
+            <span>Operational report</span>
+        </div>
+    </div>
+    <dl class="print-head__meta">
+        <div><dt>Report</dt><dd>@Model.Descriptor?.Title</dd></div>
+        <div><dt>Window</dt><dd>@ReportExporter.DateWindow(Model.From, Model.To)</dd></div>
+        <div><dt>Generated</dt><dd>@DateDisplay.ToIst(result?.GeneratedAtUtc ?? DateTime.UtcNow, "dd MMM yyyy HH:mm") IST</dd></div>
+        <div><dt>Prepared by</dt><dd>@User.Identity?.Name</dd></div>
+    </dl>
+</header>
+
+@if (result is null)
+{
+    <p class="print-empty">This report could not be generated because the database did not answer.</p>
+}
+else
+{
+    @if (!string.IsNullOrWhiteSpace(result.Note))
+    {
+        <p class="print-note">@result.Note</p>
+    }
+
+    <section class="print-summary" aria-label="Totals">
+        @foreach (var item in result.Summary)
+        {
+            <div class="print-summary__item">
+                <span>@item.Label</span>
+                <strong>@item.Value</strong>
+                @if (!string.IsNullOrWhiteSpace(item.Hint))
+                {
+                    <small>@item.Hint</small>
+                }
+            </div>
+        }
+    </section>
+
+    <table class="print-table">
+        <thead>
+            <tr>
+                @foreach (var column in result.Columns)
+                {
+                    <th scope="col" class="@(column.IsNumeric ? "num" : null)">@column.Label</th>
+                }
+            </tr>
+        </thead>
+        <tbody>
+            @if (result.Rows.Count == 0)
+            {
+                <tr><td colspan="@result.Columns.Count">No records match these filters.</td></tr>
+            }
+            @foreach (var row in result.Rows)
+            {
+                <tr>
+                    @for (var i = 0; i < row.Cells.Count; i++)
+                    {
+                        var column = i < result.Columns.Count ? result.Columns[i] : null;
+                        <td class="@(column?.IsNumeric == true ? "num" : null)">@row.Cells[i]</td>
+                    }
+                </tr>
+            }
+        </tbody>
+    </table>
+
+    <footer class="print-foot">
+        <span>@result.Rows.Count of @result.TotalCount.ToString("N0") record(s) listed@(result.TotalCount > result.Rows.Count ? " (first 5,000 rows; narrow the filters for the remainder)" : "")</span>
+        <span>Confidential — internal operations document.</span>
+    </footer>
+}
+
+@section Scripts {
+}

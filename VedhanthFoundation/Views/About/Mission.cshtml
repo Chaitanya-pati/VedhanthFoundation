@@ -1,0 +1,81 @@
+@model AboutPageViewModel
+@{
+    var org = Model.Content.Organization;
+}
+
+<section class="page-hero">
+    <div class="container">
+        <div class="page-hero__inner" data-reveal>
+            <nav class="breadcrumbs" aria-label="Breadcrumb">
+                <a href="/">Home</a><span class="sep">/</span><a href="/about">About</a><span class="sep">/</span><span aria-current="page">Mission</span>
+            </nav>
+            <span class="eyebrow">What we stand for</span>
+            <h1 class="display-2">Mission, vision and values</h1>
+            <p class="lead">The commitments that decide how a request is reviewed and how funds are spent.</p>
+        </div>
+    </div>
+</section>
+
+<section class="section section--white">
+    <div class="container">
+        <div class="grid-2">
+            <article class="card" data-reveal>
+                <span class="eyebrow">Mission</span>
+                <h2 class="mt-4" style="font-size:var(--fs-h3)">Why we exist</h2>
+                <p>@(org?.MissionStatement ?? "To serve elderly persons, children, students and families in need with dignity, care and consistent support.")</p>
+            </article>
+            <article class="card" data-reveal>
+                <span class="eyebrow">Vision</span>
+                <h2 class="mt-4" style="font-size:var(--fs-h3)">Where we are going</h2>
+                <p>@(org?.VisionStatement ?? "A society where every individual has access to basic care, education and a life of dignity.")</p>
+            </article>
+        </div>
+    </div>
+</section>
+
+<section class="section section--ivory">
+    <div class="container">
+        <div class="section-header">
+            <div class="section-header__text" data-reveal>
+                <span class="eyebrow">Values</span>
+                <h2 class="display-2 mt-4">Five commitments we hold ourselves to.</h2>
+            </div>
+        </div>
+
+        <div class="grid-3" data-reveal-stagger>
+            @foreach (var value in new[]
+            {
+                ("Dignity", "No one is a case number. People are met, heard and addressed by name.", "hand-heart"),
+                ("Honesty", "We publish only what we can verify, and say plainly when we cannot help.", "shield-check"),
+                ("Privacy", "Beneficiary information is never public. Documents are access-controlled.", "lock"),
+                ("Stewardship", "Every rupee in and out is recorded, receipted and reconcilable.", "banknote"),
+                ("Consistency", "Support does not stop at a photograph. Cases follow a written plan.", "calendar-days")
+            })
+            {
+                <article class="card card--hover" data-reveal>
+                    <div class="service-card__icon" style="margin:0 0 1rem;">
+                        <partial name="_Icon" model="@value.Item3" />
+                    </div>
+                    <h3 style="font-size:1.2rem;">@value.Item1</h3>
+                    <p style="color:var(--text-secondary);font-size:.95rem;">@value.Item2</p>
+                </article>
+            }
+        </div>
+    </div>
+</section>
+
+<section class="section section--white">
+    <div class="container">
+        <div class="prose">
+            <h2>How a decision is made</h2>
+            <p>Every request for assistance is reviewed against three tests: whether the need falls inside a programme we run, whether the household cannot meet the need from its own resources, and whether we can deliver support responsibly within our resources.</p>
+            <ol>
+                <li>The request is recorded with a reference number and a private tracking link.</li>
+                <li>A coordinator contacts the applicant, usually within two working days.</li>
+                <li>Documents are verified where required; nothing is uploaded publicly.</li>
+                <li>A decision is recorded with reasons, and communicated through the tracking page or by phone.</li>
+                <li>Where we cannot help, we refer to a service that can, whenever one exists.</li>
+            </ol>
+        </div>
+    </div>
+</section>

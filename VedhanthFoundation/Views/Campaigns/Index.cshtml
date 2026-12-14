@@ -1,0 +1,58 @@
+@model CampaignListViewModel
+@using VedhanthFoundation.Helpers
+
+<section class="page-hero">
+    <div class="container">
+        <div class="page-hero__inner" data-reveal>
+            <nav class="breadcrumbs" aria-label="Breadcrumb">
+                <a href="/">Home</a><span class="sep">/</span><span aria-current="page">Campaigns</span>
+            </nav>
+            <span class="eyebrow">Fundraising</span>
+            <h1 class="display-2">Campaigns with a stated purpose and a stated cost.</h1>
+            <p class="lead">Each campaign explains what is needed, what it costs and how the money is applied. Progress is updated from confirmed donations only.</p>
+        </div>
+    </div>
+</section>
+
+<section class="section section--white">
+    <div class="container">
+        @if (Model.Campaigns.Items.Count == 0)
+        {
+            <partial name="_EmptyState" model="@(("No live campaigns right now", "Approved campaigns appear here when they open. General donations can still be recorded.", "megaphone"))" />
+            <div class="text-center mt-6">
+                <a class="btn btn--primary" href="/donate">Support general welfare work</a>
+            </div>
+        }
+        else
+        {
+            <div class="campaign-grid" data-reveal-stagger>
+                @for (var i = 0; i < Model.Campaigns.Items.Count; i++)
+                {
+                    var campaign = Model.Campaigns.Items[i];
+                    var progress = campaign.TargetAmount <= 0 ? 0 : Math.Min(100, (int)Math.Round(campaign.RaisedAmount / campaign.TargetAmount * 100));
+                    <a class="campaign-card" href="/campaigns/@campaign.Slug">
+                        <div class="campaign-card__media">
+                            @ContentImages.Picture(ContentImages.ForCampaign(campaign, i), campaign.Title)
+                            <span class="badge">@campaign.CampaignState</span>
+                        </div>
+                        <div class="campaign-card__body">
+                            <h2>@campaign.Title</h2>
+                            <p>@(campaign.ShortDescription ?? campaign.Tagline)</p>
+                            <div class="campaign-card__progress">
+                                <div class="progress" role="progressbar" aria-valuenow="@progress" aria-valuemin="0" aria-valuemax="100" aria-label="Fundraising progress">
+                                    <div class="progress__bar" style="--progress-value:@(progress)%"></div>
+                                </div>
+                                <div class="campaign-card__amounts">
+                                    <span><strong>@ContentImages.Money(campaign.RaisedAmount)</strong> raised</span>
+                                    <span>@progress% of @ContentImages.Money(campaign.TargetAmount)</span>
+                                </div>
+                            </div>
+                        </div>
+                    </a>
+                }
+            </div>
+
+            <partial name="_Pagination" model="@(new PaginationModel { Page = Model.Campaigns.Page, TotalPages = Model.Campaigns.TotalPages, Action = "Index", Controller = "Campaigns" })" />
+        }
+    </div>
+</section>

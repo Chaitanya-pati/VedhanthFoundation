@@ -1,0 +1,448 @@
+@using System.Text.Json
+@model DashboardSnapshot
+@{
+    ViewData["Title"] = "Dashboard";
+    var scope = ViewData["Scope"] as AdminScope ?? AdminScope.None;
+    var range = (ReportRange)(ViewData["Range"] ?? ReportRange.Last30Days);
+    var warning = ViewData["DataWarning"] as string;
+    var hasMetrics = Model.Kpis.Count > 0 || Model.Charts.Count > 0;
+
+    string SeriesJson(DashboardChart chart) => JsonSerializer.Serialize(
+        chart.Points.Select(p => new { label = p.Label, value = p.Value, secondary = p.Secondary }));
+
+    string WindowLabel() => range switch
+    {
+        ReportRange.Last7Days => "last 7 days",
+        ReportRange.Last30Days => "last 30 days",
+        ReportRange.Last90Days => "last 90 days",
+        ReportRange.YearToDate => "this year to date",
+        ReportRange.AllTime => "all recorded time",
+        _ => "selected window"
+    };
+}
+
+<header class="admin-head">
+    <div>
+        <p class="admin-head__eyebrow">Command centre</p>
+        <h1>Good to see you, @(User.Identity?.Name?.Split('@')[0] ?? "team")</h1>
+        <p class="admin-head__lede">
+            Verified figures for the @WindowLabel(), read directly from operations.
+            Generated @DateDisplay.ToIst(Model.GeneratedAtUtc, "dd MMM yyyy 'at' HH:mm") IST.
+        </p>
+    </div>
+    <form class="range-switch" method="get" action="/admin" role="group" aria-labelledby="range-label">
+        <label id="range-label" for="range">Period</label>
+        <select class="select" id="range" name="range" onchange="this.form.submit()">
+            <option value="7" selected="@(range == ReportRange.Last7Days)">Last 7 days</option>
+            <option value="30" selected="@(range == ReportRange.Last30Days)">Last 30 days</option>
+            <option value="90" selected="@(range == ReportRange.Last90Days)">Last 90 days</option>
+            <option value="ytd" selected="@(range == ReportRange.YearToDate)">Year to date</option>
+            <option value="all" selected="@(range == ReportRange.AllTime)">All time</option>
+        </select>
+        <noscript><button type="submit" class="btn btn--ghost btn--sm">Apply</button></noscript>
+    </form>
+</header>
+
+@if (!string.IsNullOrWhiteSpace(warning))
+{
+    <div class="alert alert--warning" role="alert">
+        <strong>Figures unavailable.</strong> @warning
+    </div>
+}
+
+@if (Model.Alerts.Count > 0)
+{
+    <section class="alert-stack" aria-label="Needs attention">
+        @foreach (var alert in Model.Alerts)
+        {
+            <a class="alert-card alert-card--@alert.Tone" href="@alert.Url">
+                <span class="alert-card__count">@alert.Count</span>
+                <span class="alert-card__text">
+                    <strong>@alert.Label</strong>
+                    <span>@alert.Detail</span>
+                </span>
+                <span class="alert-card__go" aria-hidden="true">Review</span>
+            </a>
+        }
+    </section>
+}
+
+@if (Model.Kpis.Count > 0)
+{
+    <section class="metric-grid" aria-label="Key figures">
+        @foreach (var kpi in Model.Kpis)
+        {
+            <article class="metric metric--@kpi.Tone">
+                <span class="metric__icon" aria-hidden="true">@await Html.PartialAsync("_Icon", kpi.Icon)</span>
+                <span class="metric__label">@kpi.Label</span>
+                <strong class="metric__value">@kpi.Value</strong>
+                @if (!string.IsNullOrWhiteSpace(kpi.Detail))
+                {
+                    <span class="metric__detail">@kpi.Detail</span>
+                }
+                @if (!string.IsNullOrWhiteSpace(kpi.Url))
+                {
+                    <a class="metric__link" href="@kpi.Url">Open report</a>
+                }
+            </article>
+        }
+    </section>
+}
+
+@if (!hasMetrics && Model.Kpis.Count == 0)
+{
+    <div class="panel">
+        <div class="panel__body empty-state">
+            <p class="empty-state__icon" aria-hidden="true">@await Html.PartialAsync("_Icon", "chart-bar")</p>
+            <h2>No figures for this account</h2>
+            <p class="text-muted">Your role does not include any of the operations this dashboard reports on. Ask a Super Admin for the report permissions you need.</p>
+        </div>
+    </div>
+}
+
+@if (Model.Charts.Count > 0)
+{
+    <section class="admin-section" aria-labelledby="charts-heading">
+        <div class="admin-section__head">
+            <h2 id="charts-heading">Trends</h2>
+            <p>Every chart has a table of the same numbers beneath it.</p>
+        </div>
+        <div class="chart-grid">
+            @foreach (var chart in Model.Charts)
+            {
+                <figure class="chart-card" data-chart-card="@chart.Key">
+                    <figcaption class="chart-card__head">
+                        <div>
+                            <h3>@chart.Title</h3>
+                            @if (!string.IsNullOrWhiteSpace(chart.Subtitle))
+                            {
+                                <p>@chart.Subtitle</p>
+                            }
+                        </div>
+                        <span class="chart-card__legend">@chart.SeriesLabel@(chart.ComparisonLabel is null ? "" : " · " + chart.ComparisonLabel)</span>
+                    </figcaption>
+                    @if (chart.HasData)
+                    {
+                        <div class="chart-frame">
+                            <canvas class="chart-canvas"
+                                    data-chart
+                                    data-kind="@chart.Kind.ToString().ToLowerInvariant()"
+                                    data-format="@chart.ValueFormat"
+                                    data-series-label="@chart.SeriesLabel"
+                                    data-comparison-label="@chart.ComparisonLabel"
+                                    role="img"
+                                    aria-label="@chart.Title chart. The same figures are listed in the table below."></canvas>
+                            <script type="application/json" class="chart-data">@Html.Raw(SeriesJson(chart))</script>
+                        </div>
+                        <details class="chart-table">
+                            <summary>View @chart.Title.ToLowerInvariant() as a table</summary>
+                            <div class="chart-table__wrap">
+                                <table class="admin-table">
+                                    <thead>
+                                        <tr>
+                                            <th scope="col">Period</th>
+                                            <th scope="col">@chart.SeriesLabel</th>
+                                            @if (chart.ComparisonLabel is not null)
+                                            {
+                                                <th scope="col">@chart.ComparisonLabel</th>
+                                            }
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach (var point in chart.Points)
+                                        {
+                                            <tr>
+                                                <td>@point.Label</td>
+                                                <td>@FormatValue(point.Value, chart.ValueFormat)</td>
+                                                @if (chart.ComparisonLabel is not null)
+                                                {
+                                                    <td>@(point.Secondary is null ? "—" : FormatValue(point.Secondary.Value, chart.ValueFormat))</td>
+                                                }
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+                        </details>
+                    }
+                    else
+                    {
+                        <p class="chart-card__empty">@(chart.EmptyMessage ?? "Nothing recorded in this period yet.")</p>
+                    }
+                </figure>
+            }
+        </div>
+    </section>
+}
+
+@if (Model.PendingApprovals.Count > 0 || Model.UpcomingActivities.Count > 0)
+{
+    <section class="ops-grid" aria-labelledby="work-heading">
+        <div class="panel">
+            <div class="panel__head">
+                <h2 id="work-heading">Waiting on a decision</h2>
+                <span class="status-pill">@Model.PendingApprovals.Count</span>
+            </div>
+            <div class="panel__body panel__body--flush">
+                @if (Model.PendingApprovals.Count == 0)
+                {
+                    <p class="panel__empty">Nothing is waiting on you.</p>
+                }
+                else
+                {
+                    <ul class="admin-list">
+                        @foreach (var item in Model.PendingApprovals)
+                        {
+                            <li class="admin-list__item">
+                                <a href="@item.Url">
+                                    <strong>@item.Label</strong>
+                                    <span>@item.Kind · @item.Detail</span>
+                                </a>
+                                <span class="admin-list__meta">@(item.SinceUtc is null ? "" : DateDisplay.ToIst(item.SinceUtc, "dd MMM"))</span>
+                            </li>
+                        }
+                    </ul>
+                }
+            </div>
+        </div>
+
+        <div class="panel">
+            <div class="panel__head">
+                <h2>Next activities</h2>
+                <a href="/admin/activities" class="btn btn--ghost btn--sm">All activities</a>
+            </div>
+            <div class="panel__body panel__body--flush">
+                @if (Model.UpcomingActivities.Count == 0)
+                {
+                    <p class="panel__empty">No scheduled or running drives.</p>
+                }
+                else
+                {
+                    <ul class="admin-list">
+                        @foreach (var activity in Model.UpcomingActivities)
+                        {
+                            <li class="admin-list__item">
+                                <a href="/admin/activities/@activity.Id">
+                                    <strong>@activity.Title</strong>
+                                    <span>@activity.Category · @(string.IsNullOrWhiteSpace(activity.Location) ? "Location to confirm" : activity.Location)</span>
+                                </a>
+                                <span class="admin-list__meta">
+                                    @StatusLabel(activity.State)
+                                    <br /><span>@(activity.StartsAtUtc is null ? "Date to set" : DateDisplay.ToIst(activity.StartsAtUtc, "dd MMM"))</span>
+                                </span>
+                            </li>
+                        }
+                    </ul>
+                }
+            </div>
+        </div>
+    </section>
+}
+
+@if (scope.HelpRequests || scope.Donations)
+{
+    <section class="ops-grid ops-grid--wide" aria-label="Latest operational records">
+        @if (scope.HelpRequests)
+        {
+            <div class="panel">
+                <div class="panel__head">
+                    <h2>Recent help requests</h2>
+                    <a href="/admin/reports/help-requests" class="btn btn--ghost btn--sm">Open report</a>
+                </div>
+                <div class="panel__body panel__body--flush">
+                    @if (Model.RecentHelpRequests.Count == 0)
+                    {
+                        <p class="panel__empty">No help requests yet.</p>
+                    }
+                    else
+                    {
+                        <div class="table-wrap">
+                            <table class="admin-table">
+                                <thead>
+                                    <tr>
+                                        <th scope="col">Reference</th>
+                                        <th scope="col">Applicant</th>
+                                        <th scope="col">Category</th>
+                                        <th scope="col">Status</th>
+                                        <th scope="col">Open</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var request in Model.RecentHelpRequests)
+                                    {
+                                        <tr>
+                                            <td><code>@request.Reference</code></td>
+                                            <td>@request.Applicant</td>
+                                            <td>@Humanize(request.Category)</td>
+                                            <td><span class="status-pill">@Humanize(request.Status)</span></td>
+                                            <td>@request.DaysOpen day@(request.DaysOpen == 1 ? "" : "s")</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+
+        @if (scope.Donations)
+        {
+            <div class="panel">
+                <div class="panel__head">
+                    <h2>Recent verified donations</h2>
+                    <a href="/admin/reports/donations" class="btn btn--ghost btn--sm">Open report</a>
+                </div>
+                <div class="panel__body panel__body--flush">
+                    @if (Model.RecentDonations.Count == 0)
+                    {
+                        <p class="panel__empty">No confirmed donations yet.</p>
+                    }
+                    else
+                    {
+                        <div class="table-wrap">
+                            <table class="admin-table">
+                                <thead>
+                                    <tr>
+                                        <th scope="col">Receipt</th>
+                                        <th scope="col">Donor</th>
+                                        <th scope="col">Campaign</th>
+                                        <th scope="col">Amount</th>
+                                        <th scope="col">Date</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var donation in Model.RecentDonations)
+                                    {
+                                        <tr>
+                                            <td><code>@donation.Receipt</code></td>
+                                            <td>@donation.Donor</td>
+                                            <td>@(donation.Campaign ?? "General fund")</td>
+                                            <td>@AdminReportService.Money(donation.Amount)</td>
+                                            <td>@DateDisplay.ToIst(donation.ReceivedAtUtc, "dd MMM")</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+    </section>
+}
+
+@if (scope.Audit && Model.RecentAudit.Count > 0)
+{
+    <section class="panel">
+        <div class="panel__head">
+            <h2>Recent administrator activity</h2>
+            <a href="/admin/audit" class="btn btn--ghost btn--sm">Full audit trail</a>
+        </div>
+        <div class="panel__body panel__body--flush">
+            <div class="table-wrap">
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">When</th>
+                            <th scope="col">Administrator</th>
+                            <th scope="col">Action</th>
+                            <th scope="col">Record</th>
+                            <th scope="col">Summary</th>
+                            <th scope="col">Outcome</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var entry in Model.RecentAudit)
+                        {
+                            <tr>
+                                <td>@DateDisplay.ToIst(entry.OccurredAtUtc, "dd MMM HH:mm")</td>
+                                <td>@entry.Actor</td>
+                                <td>@entry.Action</td>
+                                <td>@entry.Entity</td>
+                                <td class="cell-wrap">@entry.Summary</td>
+                                <td><span class="status-pill">@entry.Outcome</span></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+}
+
+<section class="admin-section" aria-labelledby="quick-heading">
+    <div class="admin-section__head">
+        <h2 id="quick-heading">Quick actions</h2>
+        <p>The tasks that usually follow a look at the numbers.</p>
+    </div>
+    <div class="quick-grid">
+        @if (scope.Activities)
+        {
+            <a class="quick-link" href="/admin/activities/new">
+                @await Html.PartialAsync("_Icon", "plus")
+                <span><strong>Plan an activity</strong><span>Create a welfare drive</span></span>
+            </a>
+        }
+        @if (scope.Volunteers)
+        {
+            <a class="quick-link" href="/admin/volunteers?status=Applied">
+                @await Html.PartialAsync("_Icon", "users")
+                <span><strong>Review volunteers</strong><span>Applications waiting for a decision</span></span>
+            </a>
+            <a class="quick-link" href="/admin/reports/volunteers">
+                @await Html.PartialAsync("_Icon", "chart-bar")
+                <span><strong>Volunteer report</strong><span>Roster, clearance and verified hours</span></span>
+            </a>
+        }
+        @if (scope.Reports)
+        {
+            <a class="quick-link" href="/admin/reports">
+                @await Html.PartialAsync("_Icon", "folder-open")
+                <span><strong>All reports</strong><span>Nine operational reports with exports</span></span>
+            </a>
+        }
+        @if (scope.Audit)
+        {
+            <a class="quick-link" href="/admin/audit">
+                @await Html.PartialAsync("_Icon", "shield-check")
+                <span><strong>Audit trail</strong><span>Every administrator action, append-only</span></span>
+            </a>
+        }
+    </div>
+</section>
+
+@functions {
+    static string StatusLabel(string state) => state switch
+    {
+        "InProgress" => "In progress",
+        "Scheduled" => "Scheduled",
+        "Draft" => "Draft",
+        "Completed" => "Completed",
+        _ => state
+    };
+
+    static string Humanize(string value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return "—";
+        var builder = new System.Text.StringBuilder(value.Length + 4);
+        for (var i = 0; i < value.Length; i++)
+        {
+            if (i > 0 && char.IsUpper(value[i])) builder.Append(' ');
+            builder.Append(value[i]);
+        }
+
+        return builder.ToString();
+    }
+
+    static string FormatValue(double value, string format) => format switch
+    {
+        "currency" => "INR " + value.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("en-IN")),
+        _ => value.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("en-IN"))
+    };
+}
+
+@section Scripts {
+    <script src="/lib/chartjs/chart.umd.min.js" asp-append-version="true"></script>
+    <script src="/js/admin-charts.js" asp-append-version="true"></script>
+}

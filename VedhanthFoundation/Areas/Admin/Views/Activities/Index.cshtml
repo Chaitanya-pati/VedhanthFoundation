@@ -1,0 +1,105 @@
+@model PagedResult<VedhanthFoundation.Models.Entities.WelfareDrive>
+@{
+    var query = (DriveListQuery)ViewBag.Query;
+    var states = (IReadOnlyList<VedhanthFoundation.Models.Enums.DriveStatus>)ViewBag.States;
+    var categories = (List<VedhanthFoundation.Models.Enums.AssistanceCategory>)ViewBag.Categories;
+    string Link(int page) =>
+        $"/admin/activities?q={Uri.EscapeDataString(query.Search ?? "")}&state={query.State}&status={query.Status}&category={query.Category}&page={page}";
+}
+
+<div class="admin-toolbar">
+    <form method="get" action="/admin/activities" class="admin-search" role="search">
+        <label class="visually-hidden" for="act-q">Search activities</label>
+        <input class="input" id="act-q" name="q" value="@query.Search" placeholder="Title or location" />
+        <select class="select" name="state" aria-label="Operational state">
+            <option value="">Any state</option>
+            @foreach (var state in states)
+            {
+                <option value="@state" selected="@(query.State == state)">@state</option>
+            }
+        </select>
+        <select class="select" name="status" aria-label="Publication status">
+            <option value="">Any publication</option>
+            <option value="Draft" selected="@(query.Status == VedhanthFoundation.Models.Enums.ContentStatus.Draft)">Unpublished</option>
+            <option value="Published" selected="@(query.Status == VedhanthFoundation.Models.Enums.ContentStatus.Published)">Published</option>
+            <option value="Archived" selected="@(query.Status == VedhanthFoundation.Models.Enums.ContentStatus.Archived)">Archived</option>
+        </select>
+        <select class="select" name="category" aria-label="Category">
+            <option value="">Any category</option>
+            @foreach (var category in categories)
+            {
+                <option value="@category" selected="@(query.Category == category)">@category</option>
+            }
+        </select>
+        <button type="submit" class="btn btn--primary">Filter</button>
+        <a class="btn btn--ghost" href="/admin/activities">Reset</a>
+        <a class="btn btn--primary" href="/admin/activities/new">New activity</a>
+    </form>
+</div>
+
+<p class="text-muted" style="font-size:var(--fs-small);">@Model.TotalCount activity(ies) match this view.</p>
+
+<div class="card" style="padding:0;overflow:auto;">
+    <table class="admin-table">
+        <thead>
+            <tr>
+                <th scope="col">Activity</th>
+                <th scope="col">Category</th>
+                <th scope="col">Dates</th>
+                <th scope="col">Operational state</th>
+                <th scope="col">Publication</th>
+                <th scope="col"><span class="visually-hidden">Actions</span></th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (Model.Items.Count == 0)
+            {
+                <tr><td colspan="6" class="text-muted">No activities match these filters yet. Create the first one with “New activity”.</td></tr>
+            }
+            @foreach (var drive in Model.Items)
+            {
+                <tr>
+                    <td>
+                        <strong>@drive.Title</strong><br />
+                        <span class="text-muted" style="font-size:var(--fs-small);">@(string.IsNullOrWhiteSpace(drive.Location) ? "No location set" : drive.Location)</span>
+                    </td>
+                    <td>@(drive.Category?.ToString() ?? "—")</td>
+                    <td>
+                        @(drive.StartedAtUtc?.ToString("d MMM yyyy") ?? "—")
+                        @if (drive.EndsAtUtc is not null)
+                        {
+                            <span aria-hidden="true">→</span> @drive.EndsAtUtc?.ToString("d MMM yyyy")
+                        }
+                    </td>
+                    <td><span class="badge badge--neutral">@drive.DriveState</span></td>
+                    <td>
+                        @if (drive.Status == VedhanthFoundation.Models.Enums.ContentStatus.Published)
+                        {
+                            <span class="badge badge--success">Published</span>
+                        }
+                        else
+                        {
+                            <span class="badge badge--neutral">Unpublished</span>
+                        }
+                    </td>
+                    <td><a class="btn btn--ghost" href="/admin/activities/@drive.Id">Open</a></td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@if (Model.TotalPages > 1)
+{
+    <nav aria-label="Activity pages" style="margin-top:var(--space-4);display:flex;gap:var(--space-2);">
+        @if (Model.HasPrevious)
+        {
+            <a class="btn btn--ghost" href="@Link(Model.Page - 1)">Previous</a>
+        }
+        <span class="text-muted" style="align-self:center;">Page @Model.Page of @Model.TotalPages</span>
+        @if (Model.HasNext)
+        {
+            <a class="btn btn--ghost" href="@Link(Model.Page + 1)">Next</a>
+        }
+    </nav>
+}

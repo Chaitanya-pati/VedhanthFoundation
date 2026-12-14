@@ -1,49 +1,82 @@
-﻿<!DOCTYPE html>
-<html lang="en">
+﻿@inject ISiteSeoService Seo
+@{
+    var title = ViewData["Title"] as string;
+    var siteName = Seo.SiteName;
+    var pageTitle = string.IsNullOrWhiteSpace(title) ? $"{siteName} — Care, dignity and opportunity" : $"{title} — {siteName}";
+    var description = ViewData["Description"] as string
+        ?? "Vedhanth Janseva Foundation works with elderly persons, children, students and families in need — offering care, education support, healthcare assistance and shelter support.";
+    var canonical = Seo.CanonicalUrl(ViewData["Canonical"] as string);
+    var ogImage = Seo.AbsoluteUrl((ViewData["OgImage"] as string) ?? "/images/demo/child-welfare.jpg");
+    var ogType = ViewData["OgType"] as string ?? "website";
+    var robots = ViewData["Robots"] as string ?? "index, follow, max-image-preview:large, max-snippet:-1";
+    var jsonLd = ViewData["StructuredData"] as List<string> ?? new List<string>();
+    var showDemo = !Env.IsProduction() && Configuration.GetValue<bool>("Content:UseDemoContent");
+    var bodyClass = ViewData["BodyClass"] as string ?? "";
+    var twitterHandle = Configuration["Seo:TwitterHandle"];
+}
+<!DOCTYPE html>
+<html lang="en-IN">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - VedhanthFoundation</title>
-    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
-    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/VedhanthFoundation.styles.css" asp-append-version="true" />
+    <title>@pageTitle</title>
+    <meta name="description" content="@description" />
+    <meta name="robots" content="@robots" />
+    <link rel="canonical" href="@canonical" />
+    <link rel="alternate" hreflang="en-in" href="@canonical" />
+    <link rel="alternate" hreflang="x-default" href="@canonical" />
+    <meta name="theme-color" content="#153D32" />
+    <meta name="application-name" content="@siteName" />
+    <meta property="og:site_name" content="@siteName" />
+    <meta property="og:locale" content="en_IN" />
+    <meta property="og:title" content="@pageTitle" />
+    <meta property="og:description" content="@description" />
+    <meta property="og:type" content="@ogType" />
+    <meta property="og:url" content="@canonical" />
+    <meta property="og:image" content="@ogImage" />
+    <meta property="og:image:alt" content="@title" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="@pageTitle" />
+    <meta name="twitter:description" content="@description" />
+    <meta name="twitter:image" content="@ogImage" />
+    @if (!string.IsNullOrWhiteSpace(twitterHandle))
+    {
+        <meta name="twitter:site" content="@twitterHandle" />
+    }
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preload" href="/fonts/playfair/playfair-display-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/manrope/manrope-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="~/lib/bootstrap/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/tokens.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/components.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/public.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/motion.css" asp-append-version="true" />
+    <script type="application/ld+json">@Html.Raw(Seo.WebSiteJsonLd())</script>
+    @foreach (var block in jsonLd)
+    {
+        <script type="application/ld+json">@Html.Raw(block)</script>
+    }
+    @await RenderSectionAsync("Head", required: false)
+    @await RenderSectionAsync("Styles", required: false)
 </head>
-<body>
-    <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
-            <div class="container-fluid">
-                <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">VedhanthFoundation</a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
-                        aria-expanded="false" aria-label="Toggle navigation">
-                    <span class="navbar-toggler-icon"></span>
-                </button>
-                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                    <ul class="navbar-nav flex-grow-1">
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
-                        </li>
-                    </ul>
-                </div>
-            </div>
-        </nav>
-    </header>
-    <div class="container">
-        <main role="main" class="pb-3">
-            @RenderBody()
-        </main>
-    </div>
+<body class="@bodyClass" data-autoprint="@(ViewData["AutoPrint"] is true ? "true" : null)">
+    <a class="skip-link" href="#main-content">Skip to main content</a>
+    <partial name="_Header" model="@showDemo" />
 
-    <footer class="border-top footer text-muted">
-        <div class="container">
-            &copy; 2026 - VedhanthFoundation - <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
-        </div>
-    </footer>
-    <script src="~/lib/jquery/dist/jquery.min.js"></script>
-    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="~/js/site.js" asp-append-version="true"></script>
+    <main id="main-content" tabindex="-1">
+        @RenderBody()
+    </main>
+
+    <partial name="_Footer" />
+
+    <div class="modal-backdrop" aria-hidden="true"></div>
+    @await RenderSectionAsync("Modals", required: false)
+
+    <script src="~/lib/bootstrap/js/bootstrap.bundle.min.js" defer></script>
+    <script src="~/lib/gsap/gsap.min.js" defer></script>
+    <script src="~/lib/gsap/ScrollTrigger.min.js" defer></script>
+    <script src="~/js/site.js" asp-append-version="true" defer></script>
+    <script src="~/js/animations.js" asp-append-version="true" defer></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

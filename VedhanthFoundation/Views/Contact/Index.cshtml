@@ -1,0 +1,115 @@
+@model ContactPageViewModel
+@{
+    var org = Model.Content.Organization;
+}
+
+<section class="page-hero">
+    <div class="container">
+        <div class="page-hero__inner" data-reveal>
+            <nav class="breadcrumbs" aria-label="Breadcrumb">
+                <a href="/">Home</a><span class="sep">/</span><span aria-current="page">Contact</span>
+            </nav>
+            <span class="eyebrow">Visit or call</span>
+            <h1 class="display-2">Contact and location.</h1>
+            <p class="lead">The office is the fastest route to a decision. If travel is difficult, submit a request online and a coordinator will call you.</p>
+        </div>
+    </div>
+</section>
+
+<section class="section section--white">
+    <div class="container">
+        <div class="contact-grid">
+            <div data-reveal>
+                <ul class="contact-list">
+                    <li>
+                        <span class="icon-wrap"><partial name="_Icon" model="@("map-pin")" /></span>
+                        <div>
+                            <strong>Office address</strong>
+                            @if (org is not null && !string.IsNullOrWhiteSpace(org.City))
+                            {
+                                <span>
+                                    @org.AddressLine1<br />
+                                    @if (!string.IsNullOrWhiteSpace(org.AddressLine2))
+                                    {
+                                        @org.AddressLine2
+                                        <br />
+                                    }
+                                    @org.City @org.State @org.PostalCode
+                                </span>
+                            }
+                            else
+                            {
+                                <span>Address is published once confirmed by the foundation.</span>
+                            }
+                        </div>
+                    </li>
+                    <li>
+                        <span class="icon-wrap"><partial name="_Icon" model="@("phone")" /></span>
+                        <div>
+                            <strong>Phone</strong>
+                            @if (!string.IsNullOrWhiteSpace(org?.PrimaryPhone))
+                            {
+                                <a href="tel:@org.PrimaryPhone">@org.PrimaryPhone</a>
+                            }
+                            else
+                            {
+                                <span>Phone number to be published</span>
+                            }
+                        </div>
+                    </li>
+                    <li>
+                        <span class="icon-wrap"><partial name="_Icon" model="@("mail")" /></span>
+                        <div>
+                            <strong>Email</strong>
+                            @if (!string.IsNullOrWhiteSpace(org?.PublicEmail))
+                            {
+                                <a href="mailto:@org.PublicEmail">@org.PublicEmail</a>
+                            }
+                            else
+                            {
+                                <span>Email address to be published</span>
+                            }
+                        </div>
+                    </li>
+                    <li>
+                        <span class="icon-wrap"><partial name="_Icon" model="@("clock")" /></span>
+                        <div>
+                            <strong>Office hours</strong>
+                            <span>@(org?.OfficeHours ?? "Office hours to be published")</span>
+                        </div>
+                    </li>
+                </ul>
+
+                <div class="cluster mt-6">
+                    <a class="btn btn--primary" href="/request-help">Request help</a>
+                    <a class="btn btn--outline" href="/volunteer">Volunteer</a>
+                </div>
+            </div>
+
+            <div class="map-embed" data-reveal>
+                @if (!string.IsNullOrWhiteSpace(org?.MapEmbedUrl))
+                {
+                    <iframe src="@org.MapEmbedUrl" title="Office location map" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+                }
+                else
+                {
+                    <div class="stack stack--sm">
+                        <partial name="_Icon" model="@("map-pin")" />
+                        <strong style="font-family:var(--font-display);font-size:1.1rem;">Map embed not configured</strong>
+                        <p class="text-muted" style="font-size:var(--fs-small);">An approved map location will appear here once the office confirms its coordinates. We do not publish a guessed location.</p>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="section section--ivory">
+    <div class="container">
+        <div class="prose">
+            <h2>Before you visit</h2>
+            <p>If you are coming about assistance, bring any documents that support your situation — identity, income or medical papers. If you do not have them, come anyway; a coordinator will tell you what is needed.</p>
+            <p>For urgent medical emergencies, call the local emergency number first. Our office cannot dispatch emergency services.</p>
+        </div>
+    </div>
+</section>

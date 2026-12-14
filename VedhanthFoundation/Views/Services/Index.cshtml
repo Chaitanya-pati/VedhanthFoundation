@@ -1,0 +1,63 @@
+@model ServicesContent
+@using VedhanthFoundation.Helpers
+
+<section class="page-hero">
+    <div class="container">
+        <div class="page-hero__inner" data-reveal>
+            <nav class="breadcrumbs" aria-label="Breadcrumb">
+                <a href="/">Home</a><span class="sep">/</span><span aria-current="page">Our work</span>
+            </nav>
+            <span class="eyebrow">Programmes</span>
+            <h1 class="display-2">Five programmes, one standard of care.</h1>
+            <p class="lead">Each programme has defined eligibility, a documented process and a coordinator who owns the outcome.</p>
+        </div>
+    </div>
+</section>
+
+<section class="section section--white">
+    <div class="container">
+        @if (Model.Services.Count == 0)
+        {
+            <partial name="_EmptyState" model="@(("Programmes are being prepared", "Approved programme descriptions will appear here once published.", "folder-open"))" />
+        }
+        else
+        {
+            <div class="activity-list">
+                @for (var i = 0; i < Model.Services.Count; i++)
+                {
+                    var service = Model.Services[i];
+                    <article class="activity-row" data-reveal>
+                        <div class="activity-row__media">
+                            @ContentImages.Picture(ContentImages.ForService(service), ContentImages.AltForService(service))
+                        </div>
+                        <div>
+                            <div class="activity-row__meta">
+                                <span class="badge badge--gold">Programme @(i + 1)</span>
+                            </div>
+                            <h2>@service.Title</h2>
+                            <p>@(service.Summary ?? service.Tagline)</p>
+                            <div class="cluster mt-4">
+                                <a class="btn btn--outline btn--sm" href="/our-work/@service.Slug">Programme details</a>
+                                <a class="btn-text" href="/request-help">Request this support <partial name="_Icon" model="@("arrow-right")" /></a>
+                            </div>
+                        </div>
+                    </article>
+                }
+            </div>
+        }
+    </div>
+</section>
+
+<section class="section section--ivory">
+    <div class="container">
+        <div class="prose">
+            <h2>What every programme shares</h2>
+            <ul>
+                <li>A written eligibility test, published here rather than decided informally.</li>
+                <li>A named coordinator and a case record with a unique reference.</li>
+                <li>Documented consent before any personal information is recorded.</li>
+                <li>A closed-loop follow-up: the case is only closed when the outcome is recorded.</li>
+            </ul>
+        </div>
+    </div>
+</section>

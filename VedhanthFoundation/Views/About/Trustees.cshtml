@@ -1,0 +1,55 @@
+@model AboutPageViewModel
+@using VedhanthFoundation.Helpers
+
+<section class="page-hero">
+    <div class="container">
+        <div class="page-hero__inner" data-reveal>
+            <nav class="breadcrumbs" aria-label="Breadcrumb">
+                <a href="/">Home</a><span class="sep">/</span><a href="/about">About</a><span class="sep">/</span><span aria-current="page">Trustees</span>
+            </nav>
+            <span class="eyebrow">Governance</span>
+            <h1 class="display-2">Trustees and leadership</h1>
+            <p class="lead">The people who hold the foundation accountable for its decisions and its money.</p>
+        </div>
+    </div>
+</section>
+
+<section class="section section--white">
+    <div class="container">
+        @if (Model.Content.Trustees.Count == 0)
+        {
+            <partial name="_EmptyState" model="@(("Profiles pending approval", "Trustee names, roles and biographies appear here once each person has approved their wording in writing.", "users"))" />
+        }
+        else
+        {
+            <div class="trustee-grid" data-reveal-stagger>
+                @foreach (var trustee in Model.Content.Trustees)
+                {
+                    <article class="trustee-card">
+                        <div class="trustee-card__photo trustee-card__photo--placeholder">
+                            <span style="font-family:var(--font-display);font-size:2.4rem;">@ContentImages.Initials(trustee.FullName)</span>
+                        </div>
+                        <div class="trustee-card__body">
+                            <h3>@trustee.FullName</h3>
+                            <p>@(trustee.Role ?? "Trustee")</p>
+                            @if (!string.IsNullOrWhiteSpace(trustee.Biography))
+                            {
+                                <p class="bio">@trustee.Biography</p>
+                            }
+                        </div>
+                    </article>
+                }
+            </div>
+        }
+    </div>
+</section>
+
+<section class="section section--ivory">
+    <div class="container">
+        <div class="prose">
+            <h2>Governance in practice</h2>
+            <p>The board meets on a fixed schedule, reviews the case register and the financial statement, and approves any new programme before it is opened to the public. Minutes are retained and available to auditors.</p>
+            <p>Conflict-of-interest declarations are recorded annually. Trustees do not approve assistance to their own relatives; those cases are referred to another trustee.</p>
+        </div>
+    </div>
+</section>

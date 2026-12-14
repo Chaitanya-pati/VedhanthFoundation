@@ -1,0 +1,75 @@
+@model CampaignDetailViewModel
+@using VedhanthFoundation.Helpers
+@{
+    var campaign = Model.Campaign;
+}
+
+<section class="page-hero">
+    <div class="container">
+        <div class="page-hero__inner" data-reveal>
+            <nav class="breadcrumbs" aria-label="Breadcrumb">
+                <a href="/">Home</a><span class="sep">/</span><a href="/campaigns">Campaigns</a><span class="sep">/</span><span aria-current="page">@campaign.Title</span>
+            </nav>
+            <span class="eyebrow">@campaign.CampaignState campaign</span>
+            <h1 class="display-2">@campaign.Title</h1>
+            <p class="lead">@(campaign.ShortDescription ?? campaign.Tagline)</p>
+        </div>
+    </div>
+</section>
+
+<section class="section section--white">
+    <div class="container">
+        <div class="detail-grid" style="display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:clamp(2rem,4vw,3.5rem);align-items:start;">
+            <div>
+                <div class="split-section__media" style="aspect-ratio:16/9;margin-bottom:2rem;" data-reveal>
+                    @ContentImages.Picture(ContentImages.ForCampaign(campaign), campaign.Title, eager: true)
+                </div>
+                <div class="prose" data-reveal>
+                    @if (!string.IsNullOrWhiteSpace(campaign.Story))
+                    {
+                        <p>@campaign.Story</p>
+                    }
+                    else
+                    {
+                        <p>This campaign's full description is being prepared. Contact the office for details.</p>
+                    }
+                </div>
+            </div>
+
+            <aside class="card" style="position:sticky;top:110px;" data-reveal>
+                <span class="eyebrow">Progress</span>
+                <div class="progress progress--tall mt-4" role="progressbar" aria-valuenow="@Model.ProgressPercent" aria-valuemin="0" aria-valuemax="100" aria-label="Fundraising progress">
+                    <div class="progress__bar" style="--progress-value:@Model.ProgressPercent%"></div>
+                </div>
+                <div class="progress-meta">
+                    <span><strong>@ContentImages.Money(campaign.RaisedAmount)</strong> raised</span>
+                    <span>@Model.ProgressPercent%</span>
+                </div>
+                <dl class="definition-list mt-6">
+                    <div><dt>Target</dt><dd>@ContentImages.Money(campaign.TargetAmount)</dd></div>
+                    <div><dt>Donors</dt><dd>@campaign.DonorCount</dd></div>
+                    <div><dt>Closes</dt><dd>@DateDisplay.ToIst(campaign.EndsAtUtc)</dd></div>
+                    <div><dt>Currency</dt><dd>@campaign.Currency</dd></div>
+                </dl>
+                <a class="btn btn--gold btn--block mt-6" href="#donate-form">Donate to this campaign</a>
+                <a class="btn btn--outline btn--block mt-4" href="/request-help">Request assistance</a>
+            </aside>
+        </div>
+    </div>
+</section>
+
+@if (campaign.DonationsEnabled)
+{
+    <section class="section section--ivory" id="donate-form">
+        <div class="container container--narrow">
+            <div class="section-header">
+                <div class="section-header__text">
+                    <span class="eyebrow">Support</span>
+                    <h2 class="display-2 mt-4">Donate to @campaign.Title</h2>
+                    <p class="lead mt-4">A receipt number is issued immediately; confirmation follows once the office reconciles the payment.</p>
+                </div>
+            </div>
+            <partial name="_DonationForm" model="@Model.Form" />
+        </div>
+    </section>
+}

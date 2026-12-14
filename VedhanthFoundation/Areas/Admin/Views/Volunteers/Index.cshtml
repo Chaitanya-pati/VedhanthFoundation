@@ -1,0 +1,98 @@
+@model PagedResult<VolunteerListItem>
+@{
+    ViewData["Title"] = "Volunteers";
+    var query = (VolunteerQuery)ViewBag.Query;
+    var areas = (List<string>)ViewBag.Areas;
+    var skills = (List<string>)ViewBag.Skills;
+    var totalPages = (int)Math.Ceiling(Model.TotalCount / (double)Model.PageSize);
+    string Link(int page) =>
+        $"/admin/volunteers?q={Uri.EscapeDataString(query.Search ?? "")}&status={query.Status}&area={Uri.EscapeDataString(query.ServiceArea ?? "")}&skill={Uri.EscapeDataString(query.Skill ?? "")}&method={query.Method}&cleared={query.SafeguardingCleared}&page={page}";
+}
+
+<div class="admin-toolbar">
+    <form method="get" action="/admin/volunteers" class="admin-search" role="search">
+        <label class="visually-hidden" for="vol-q">Search volunteers</label>
+        <input class="input" id="vol-q" name="q" value="@query.Search" placeholder="Name, reference, phone or city" />
+        <select class="select" name="status" aria-label="Status">
+            <option value="">Any status</option>
+            @foreach (var status in Enum.GetValues<VolunteerStatus>())
+            {
+                <option value="@status" selected="@(query.Status == status)">@status</option>
+            }
+        </select>
+        <select class="select" name="area" aria-label="Service area">
+            <option value="">Any area</option>
+            @foreach (var area in areas)
+            {
+                <option value="@area" selected="@(query.ServiceArea == area)">@area</option>
+            }
+        </select>
+        <select class="select" name="skill" aria-label="Skill">
+            <option value="">Any skill</option>
+            @foreach (var skill in skills)
+            {
+                <option value="@skill" selected="@(query.Skill == skill)">@skill</option>
+            }
+        </select>
+        <select class="select" name="method" aria-label="Participation">
+            <option value="">Any participation</option>
+            <option value="InPerson" selected="@(query.Method == PreferredParticipationMethod.InPerson)">In person</option>
+            <option value="Remote" selected="@(query.Method == PreferredParticipationMethod.Remote)">Remote</option>
+            <option value="Either" selected="@(query.Method == PreferredParticipationMethod.Either)">Either</option>
+        </select>
+        <button type="submit" class="btn btn--primary">Filter</button>
+        <a class="btn btn--ghost" href="/admin/volunteers">Reset</a>
+        <a class="btn btn--ghost" href="/admin/volunteers/export?q=@Uri.EscapeDataString(query.Search ?? "")&status=@query.Status&area=@Uri.EscapeDataString(query.ServiceArea ?? "")&skill=@Uri.EscapeDataString(query.Skill ?? "")&method=@query.Method&cleared=@query.SafeguardingCleared">Export CSV</a>
+    </form>
+</div>
+
+<p class="text-muted" style="font-size:var(--fs-small);">@Model.TotalCount volunteer(s) match this view.</p>
+
+<div class="card" style="padding:0;overflow:auto;">
+    <table class="admin-table">
+        <thead>
+            <tr>
+                <th scope="col">Reference</th>
+                <th scope="col">Volunteer</th>
+                <th scope="col">Location</th>
+                <th scope="col">Service area</th>
+                <th scope="col">Status</th>
+                <th scope="col">Applied</th>
+                <th scope="col"><span class="visually-hidden">Actions</span></th>
+            </tr>
+        </thead>
+        <tbody>
+        @if (Model.Items.Count == 0)
+        {
+            <tr><td colspan="7" class="text-muted">No volunteers match these filters.</td></tr>
+        }
+        @foreach (var item in Model.Items)
+        {
+            <tr>
+                <td><code>@item.ReferenceNumber</code></td>
+                <td><a href="/admin/volunteers/@item.Id">@item.FullName</a></td>
+                <td>@(string.IsNullOrWhiteSpace(item.City) ? "—" : item.City)</td>
+                <td>@(string.IsNullOrWhiteSpace(item.PreferredServiceArea) ? "Any" : item.PreferredServiceArea)</td>
+                <td><span class="status-pill">@item.Status</span></td>
+                <td>@item.AppliedAtUtc.ToString("dd MMM yyyy")</td>
+                <td><a class="btn btn--ghost" href="/admin/volunteers/@item.Id">Open</a></td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>
+
+@if (totalPages > 1)
+{
+    <nav class="pagination mt-4" aria-label="Volunteer pages">
+        @if (Model.Page > 1)
+        {
+            <a class="pagination__link" href="@Link(Model.Page - 1)">Previous</a>
+        }
+        <span class="pagination__state">Page @Model.Page of @totalPages</span>
+        @if (Model.Page < totalPages)
+        {
+            <a class="pagination__link" href="@Link(Model.Page + 1)">Next</a>
+        }
+    </nav>
+}

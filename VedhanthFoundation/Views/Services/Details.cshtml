@@ -1,0 +1,86 @@
+@model ServiceDetailViewModel
+@using VedhanthFoundation.Helpers
+
+<section class="page-hero">
+    <div class="container">
+        <div class="page-hero__inner" data-reveal>
+            <nav class="breadcrumbs" aria-label="Breadcrumb">
+                <a href="/">Home</a><span class="sep">/</span><a href="/our-work">Our work</a><span class="sep">/</span><span aria-current="page">@Model.Service.Title</span>
+            </nav>
+            <span class="eyebrow">@(Model.Service.Tagline ?? "Programme")</span>
+            <h1 class="display-2">@Model.Service.Title</h1>
+            <p class="lead">@Model.Service.Summary</p>
+        </div>
+    </div>
+</section>
+
+<section class="section section--white">
+    <div class="container">
+        <div class="split-section">
+            <div class="split-section__media" data-reveal>
+                @ContentImages.Picture(ContentImages.ForService(Model.Service), ContentImages.AltForService(Model.Service), eager: true)
+            </div>
+            <div class="prose" data-reveal>
+                <span class="eyebrow">How it works</span>
+                <h2 class="mt-4" style="font-size:var(--fs-h2)">What this programme covers</h2>
+                <p>@(Model.Service.Description ?? Model.Service.Summary)</p>
+                <h3>Who it is for</h3>
+                <p>Households in our service area who cannot meet this need from their own resources, verified by a coordinator during the first visit.</p>
+                <h3>What it does not cover</h3>
+                <p>Long-term residential placement, cash transfers and treatments outside our partner network. Where we cannot help, we refer to a service that can.</p>
+                <div class="cluster mt-6">
+                    <a class="btn btn--primary" href="/request-help">Request this support</a>
+                    <a class="btn btn--outline" href="/donate">Fund this programme</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="section section--ivory">
+    <div class="container">
+        <div class="prose">
+            <h2>What happens after you apply</h2>
+            <ol>
+                <li>You receive a reference number and a private tracking code straight away.</li>
+                <li>A coordinator calls you, usually within two working days, to understand the situation.</li>
+                <li>Where documents are needed, they are uploaded privately and never published.</li>
+                <li>A decision is recorded with reasons and communicated to you.</li>
+                <li>If approved, support is scheduled and followed up until the case closes.</li>
+            </ol>
+            <p class="text-muted">You can follow each step on the <a href="/track">tracking page</a> using your reference and tracking code.</p>
+        </div>
+    </div>
+</section>
+
+@if (Model.Others.Count > 0)
+{
+    <section class="section section--white">
+        <div class="container">
+            <div class="section-header">
+                <div class="section-header__text">
+                    <span class="eyebrow">Other programmes</span>
+                    <h2 class="display-2 mt-4">Related support</h2>
+                </div>
+            </div>
+            <div class="service-grid" data-reveal-stagger>
+                @foreach (var other in Model.Others)
+                {
+                    <a class="service-card" href="/our-work/@other.Slug">
+                        <div class="service-card__media">
+                            @ContentImages.Picture(ContentImages.ForService(other), ContentImages.AltForService(other))
+                        </div>
+                        <div class="service-card__body">
+                            <span class="service-card__icon" aria-hidden="true">
+                                <partial name="_Icon" model="@(other.IconName ?? "hand-heart")" />
+                            </span>
+                            <h3>@other.Title</h3>
+                            <p>@other.Summary</p>
+                            <span class="service-card__link">Explore <partial name="_Icon" model="@("arrow-right")" /></span>
+                        </div>
+                    </a>
+                }
+            </div>
+        </div>
+    </section>
+}

@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>@ViewData["Title"] · Admin · Vedhanth Janseva Foundation</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/css/tokens.css" asp-append-version="true" />
+    <link rel="stylesheet" href="/css/components.css" asp-append-version="true" />
+    <link rel="stylesheet" href="/css/admin.css" asp-append-version="true" />
+</head>
+<body class="admin-body">
+    <a class="skip-link" href="#admin-main">Skip to main content</a>
+    <div class="admin-shell">
+        <aside class="admin-sidebar" id="admin-sidebar" aria-label="Admin navigation">
+            <a class="brand" href="/admin" aria-label="Admin home">
+                <span class="brand__mark" aria-hidden="true">VJ</span>
+                <span class="brand__text">
+                    <span class="brand__name">Vedhanth</span>
+                    <span class="brand__tag">Admin</span>
+                </span>
+            </a>
+            <nav class="admin-nav">
+                <span class="admin-nav__label">Operations</span>
+                <a href="/admin" class="admin-nav__link">@await Html.PartialAsync("_Icon", "layout-dashboard") Dashboard</a>
+                <a href="/admin/volunteers" class="admin-nav__link">@await Html.PartialAsync("_Icon", "users") Volunteers</a>
+                <a href="/admin/activities" class="admin-nav__link">@await Html.PartialAsync("_Icon", "map-pin") Activities</a>
+                <span class="admin-nav__label">Insight</span>
+                @if (User.HasClaim("permission", AdminPermissions.ReportsRead))
+                {
+                    <a href="/admin/reports" class="admin-nav__link">@await Html.PartialAsync("_Icon", "chart-bar") Reports</a>
+                }
+                @if (User.HasClaim("permission", AdminPermissions.AuditRead))
+                {
+                    <a href="/admin/audit" class="admin-nav__link">@await Html.PartialAsync("_Icon", "shield-check") Audit trail</a>
+                }
+            </nav>
+            <div class="admin-sidebar__foot">
+                <a href="/" class="admin-nav__link">@await Html.PartialAsync("_Icon", "arrow-left") Public site</a>
+            </div>
+        </aside>
+
+        <div class="admin-content">
+            <header class="admin-topbar">
+                <div class="admin-topbar__left">
+                    <button type="button" class="admin-nav-toggle" aria-controls="admin-sidebar" aria-expanded="false" aria-label="Toggle navigation">Menu</button>
+                    <strong>@ViewData["Title"]</strong>
+                </div>
+                <div class="admin-topbar__right">
+                    <span class="admin-user">
+                        <span class="admin-user__avatar" aria-hidden="true">@(User.Identity?.Name?.Substring(0, 1).ToUpperInvariant())</span>
+                        <span class="admin-user__meta">@User.Identity?.Name</span>
+                    </span>
+                    <form method="post" action="/admin/account/logout">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn--ghost">Sign out</button>
+                    </form>
+                </div>
+            </header>
+
+            <main class="admin-main" id="admin-main">
+                @if (TempData["AdminSuccess"] is string ok)
+                {
+                    <div class="alert alert--success" role="status">@ok</div>
+                }
+                @if (TempData["AdminError"] is string problem)
+                {
+                    <div class="alert alert--error" role="alert">@problem</div>
+                }
+                @RenderBody()
+            </main>
+        </div>
+    </div>
+    <script src="/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

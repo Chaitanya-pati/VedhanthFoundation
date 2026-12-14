@@ -1,0 +1,60 @@
+@model IReadOnlyList<ReportDescriptor>
+@{
+    ViewData["Title"] = "Reports";
+    var scope = ViewData["Scope"] as AdminScope ?? AdminScope.None;
+}
+
+<header class="admin-head">
+    <div>
+        <p class="admin-head__eyebrow">Insight</p>
+        <h1>Reports</h1>
+        <p class="admin-head__lede">
+            Operational reporting over live records. Each report filters, sorts and pages on the server,
+            and exports to CSV or Excel with the current filters applied.
+        </p>
+    </div>
+</header>
+
+@if (Model.Count == 0)
+{
+    <div class="panel">
+        <div class="panel__body empty-state">
+            <h2>No reports available</h2>
+            <p class="text-muted">Your role does not include any reporting permission. Ask a Super Admin to grant the operations you need.</p>
+        </div>
+    </div>
+}
+else
+{
+    <div class="report-grid">
+        @foreach (var report in Model)
+        {
+            <a class="report-card" href="/admin/reports/@report.Key">
+                <span class="report-card__icon" aria-hidden="true">@await Html.PartialAsync("_Icon", report.Icon)</span>
+                <span class="report-card__body">
+                    <strong>@report.Title</strong>
+                    <span>@report.Description</span>
+                </span>
+                <span class="report-card__go" aria-hidden="true">Open</span>
+            </a>
+        }
+    </div>
+}
+
+<section class="panel report-notes" aria-labelledby="report-rules">
+    <div class="panel__head">
+        <h2 id="report-rules">How these figures are produced</h2>
+    </div>
+    <div class="panel__body">
+        <ul class="admin-list admin-list--plain">
+            <li>Money totals count only <strong>Confirmed</strong> donations; refunded and reversed rows stay visible but never add to a total.</li>
+            <li>Dates and times are displayed in IST; ranges are inclusive of both ends.</li>
+            <li>Donor PAN is masked to its last four characters in every report and export.</li>
+            <li>Exports record who exported what, with the active filters, in the audit trail.</li>
+            @if (!scope.Exports)
+            {
+                <li>Your role can read reports but not export them; ask a Super Admin if you need export permission.</li>
+            }
+        </ul>
+    </div>
+</section>

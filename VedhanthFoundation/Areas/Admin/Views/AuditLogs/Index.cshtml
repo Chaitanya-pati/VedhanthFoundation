@@ -1,0 +1,166 @@
+@model AuditPageViewModel
+@{
+    ViewData["Title"] = "Audit trail";
+}
+
+<header class="admin-head">
+    <div>
+        <p class="admin-head__eyebrow">Governance</p>
+        <h1>Audit trail</h1>
+        <p class="admin-head__lede">
+            Every recorded administrator action, newest first. Entries are append-only:
+            the portal has no interface, and the database layer refuses any change or deletion.
+        </p>
+    </div>
+    @if (Model.Scope.Exports)
+    {
+        <div class="page-head__actions">
+            <a class="btn btn--ghost" href="/admin/audit/export@(Model.QueryString())">
+                @await Html.PartialAsync("_Icon", "download") Export CSV
+            </a>
+        </div>
+    }
+</header>
+
+@if (Model.DataUnavailable)
+{
+    <div class="alert alert--warning" role="alert">
+        <strong>Audit trail unavailable.</strong> The database did not answer, so no entries can be listed right now.
+    </div>
+}
+
+<section class="card audit-filters" aria-labelledby="audit-filters-heading">
+    <h2 class="visually-hidden" id="audit-filters-heading">Filter the audit trail</h2>
+    <form method="get" action="/admin/audit" class="filter-bar" role="search">
+        <div class="field field--grow">
+            <label class="label" for="search">Search</label>
+            <input class="input" id="search" name="search" value="@Model.Search" placeholder="Summary, entity, administrator or correlation id" />
+        </div>
+        <div class="field">
+            <label class="label" for="action">Action</label>
+            <select class="select" id="action" name="action">
+                <option value="">Any</option>
+                @foreach (var action in Enum.GetValues<AuditAction>())
+                {
+                    <option value="@action" selected="@(string.Equals(Model.Action, action.ToString(), StringComparison.OrdinalIgnoreCase))">@AdminReportService.Humanize(action)</option>
+                }
+            </select>
+        </div>
+        <div class="field">
+            <label class="label" for="outcome">Outcome</label>
+            <select class="select" id="outcome" name="outcome">
+                <option value="">Any</option>
+                @foreach (var outcome in Enum.GetValues<AuditOutcome>())
+                {
+                    <option value="@outcome" selected="@(string.Equals(Model.Outcome, outcome.ToString(), StringComparison.OrdinalIgnoreCase))">@AdminReportService.Humanize(outcome)</option>
+                }
+            </select>
+        </div>
+        <div class="field">
+            <label class="label" for="entityType">Record type</label>
+            <select class="select" id="entityType" name="entityType">
+                <option value="">Any</option>
+                @foreach (var type in Model.EntityTypes)
+                {
+                    <option value="@type" selected="@(string.Equals(Model.EntityType, type, StringComparison.OrdinalIgnoreCase))">@type</option>
+                }
+            </select>
+        </div>
+        <div class="field">
+            <label class="label" for="userId">Administrator</label>
+            <select class="select" id="userId" name="userId">
+                <option value="">Anyone</option>
+                @foreach (var actor in Model.Actors)
+                {
+                    <option value="@actor.Id" selected="@(string.Equals(Model.UserId, actor.Id, StringComparison.Ordinal))">@actor.Name</option>
+                }
+            </select>
+        </div>
+        <div class="field">
+            <label class="label" for="days">Period</label>
+            <select class="select" id="days" name="days">
+                <option value="1" selected="@(Model.Days == 1)">Last 24 hours</option>
+                <option value="7" selected="@(Model.Days == 7)">Last 7 days</option>
+                <option value="30" selected="@(Model.Days == 30)">Last 30 days</option>
+                <option value="90" selected="@(Model.Days == 90)">Last 90 days</option>
+                <option value="0" selected="@(Model.Days is null or 0)">All time</option>
+            </select>
+        </div>
+        <div class="filter-bar__actions">
+            <button type="submit" class="btn btn--primary">Apply</button>
+            <a class="btn btn--ghost" href="/admin/audit">Reset</a>
+        </div>
+        <input type="hidden" name="sort" value="@Model.Sort" />
+        <input type="hidden" name="desc" value="@(Model.Descending ? "true" : "false")" />
+    </form>
+</section>
+
+<p class="report-meta">
+    <span>@Model.TotalCount.ToString("N0") entr@(Model.TotalCount == 1 ? "y" : "ies")</span>
+    <span>Page @Model.Page of @Model.TotalPages</span>
+</p>
+
+<div class="card" style="padding:0;overflow:auto;">
+    <table class="admin-table admin-table--audit">
+        <thead>
+            <tr>
+                <th scope="col">When</th>
+                <th scope="col">Administrator</th>
+                <th scope="col">Action</th>
+                <th scope="col">Outcome</th>
+                <th scope="col">Record</th>
+                <th scope="col">Summary</th>
+                <th scope="col"><span class="visually-hidden">Open</span></th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (Model.Entries.Count == 0)
+            {
+                <tr>
+                    <td colspan="7" class="text-muted">No audit entries match these filters.</td>
+                </tr>
+            }
+            @foreach (var entry in Model.Entries)
+            {
+                <tr>
+                    <td class="nowrap">@DateDisplay.ToIst(entry.OccurredAtUtc, "dd MMM yyyy HH:mm")</td>
+                    <td>@(entry.UserDisplayName ?? entry.UserId ?? "System")</td>
+                    <td>@AdminReportService.Humanize(entry.Action)</td>
+                    <td>
+                        <span class="status-pill status-pill--@(entry.Outcome == AuditOutcome.Success ? "ok" : entry.Outcome == AuditOutcome.Denied ? "denied" : "failed")">
+                            @AdminReportService.Humanize(entry.Outcome)
+                        </span>
+                    </td>
+                    <td>
+                        @entry.EntityType
+                        @if (!string.IsNullOrWhiteSpace(entry.EntityId))
+                        {
+                            <br /><code class="audit-id">@entry.EntityId</code>
+                        }
+                    </td>
+                    <td class="cell-wrap">@entry.Summary</td>
+                    <td><a class="table-link" href="/admin/audit/@entry.Id">Open</a></td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@if (Model.TotalPages > 1)
+{
+    <nav class="pagination mt-4" aria-label="Audit pages">
+        @if (Model.Page > 1)
+        {
+            <a class="pagination__link" href="/admin/audit@(Model.QueryString(Model.Page - 1))">Previous</a>
+        }
+        <span class="pagination__state">Page @Model.Page of @Model.TotalPages</span>
+        @if (Model.Page < Model.TotalPages)
+        {
+            <a class="pagination__link" href="/admin/audit@(Model.QueryString(Model.Page + 1))">Next</a>
+        }
+    </nav>
+}
+
+<p class="report-foot">
+    Passwords, tokens and long account numbers are removed before an entry is stored, and again when it is displayed.
+</p>

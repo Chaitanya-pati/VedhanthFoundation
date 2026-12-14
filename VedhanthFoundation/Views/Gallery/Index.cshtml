@@ -1,0 +1,38 @@
+@model GalleryPageViewModel
+@using VedhanthFoundation.Helpers
+
+<section class="page-hero">
+    <div class="container">
+        <div class="page-hero__inner" data-reveal>
+            <nav class="breadcrumbs" aria-label="Breadcrumb">
+                <a href="/">Home</a><span class="sep">/</span><span aria-current="page">Gallery</span>
+            </nav>
+            <span class="eyebrow">Photographs</span>
+            <h1 class="display-2">Images from the field.</h1>
+            <p class="lead">Photographs are published with consent. Where a person's identity must be protected, images are cropped or withheld.</p>
+        </div>
+    </div>
+</section>
+
+<section class="section section--white">
+    <div class="container">
+        @if (Model.Items.Count == 0)
+        {
+            <partial name="_EmptyState" model="@(("No photographs published yet", "Approved images appear here once consent and licensing are confirmed.", "image"))" />
+        }
+        else
+        {
+            <div class="gallery-grid" data-reveal-stagger>
+                @foreach (var item in Model.Items)
+                {
+                    <button class="gallery-item" type="button" data-lightbox aria-label="Open image: @item.Alt">
+                        @ContentImages.Picture(item.Src, item.Alt)
+                    </button>
+                }
+            </div>
+            <p class="text-muted mt-6" style="font-size:var(--fs-caption);">
+                Photographs are representative images used until the foundation's own approved photographs are supplied.
+            </p>
+        }
+    </div>
+</section>

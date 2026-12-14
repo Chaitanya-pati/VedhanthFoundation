@@ -1,0 +1,34 @@
+@model DonatePageViewModel
+
+<section class="section section--white" style="padding-block:clamp(3rem,6vw,5rem);">
+    <div class="container container--narrow">
+        <div class="card" data-reveal>
+            <div class="empty-state__icon" style="margin:0 0 var(--sp-5);"><partial name="_Icon" model="@("check")" /></div>
+            <span class="eyebrow">Pledge recorded</span>
+            <h1 class="display-2 mt-4" style="font-size:var(--fs-h1);">Thank you for standing with us.</h1>
+            <p class="lead">Your pledge is recorded. The office will confirm it against the bank statement and issue your receipt.</p>
+
+            @if (!string.IsNullOrWhiteSpace(Model.ReferenceNumber))
+            {
+                <div class="alert alert--neutral mt-6">
+                    <partial name="_Icon" model="@("file-badge")" />
+                    <span>Your receipt number is <strong>@Model.ReferenceNumber</strong>. Keep it for your records and quote it in any correspondence.</span>
+                </div>
+            }
+
+            <div class="prose mt-6">
+                <h2 style="font-size:var(--fs-h3);">What happens next</h2>
+                <ol>
+                    <li>The finance team verifies the payment against the bank statement, usually within three working days.</li>
+                    <li>A confirmation and, where requested, an 80G receipt is issued to the email address you provided.</li>
+                    <li>If the pledge is not paid within 14 days it is marked as lapsed and no receipt is issued.</li>
+                </ol>
+            </div>
+
+            <div class="cluster mt-6">
+                <a class="btn btn--primary" href="/">Back to home</a>
+                <a class="btn btn--outline" href="/transparency">See how funds are handled</a>
+            </div>
+        </div>
+    </div>
+</section>

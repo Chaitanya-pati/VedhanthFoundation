@@ -1,0 +1,34 @@
+@model PolicyPageViewModel
+
+<section class="page-hero">
+    <div class="container">
+        <div class="page-hero__inner">
+            <nav class="breadcrumbs" aria-label="Breadcrumb">
+                <a href="/">Home</a><span class="sep">/</span><span aria-current="page">@Model.Title</span>
+            </nav>
+            <span class="eyebrow">Policy</span>
+            <h1 class="display-2">@Model.Title</h1>
+            <p class="lead">@Model.Summary</p>
+        </div>
+    </div>
+</section>
+
+<section class="section section--white">
+    <div class="container container--narrow">
+        @if (Model.IsDraft)
+        {
+            <div class="draft-notice" role="note">
+                <partial name="_Icon" model="@("circle-alert")" />
+                <span><strong>Draft.</strong> This policy is pending review and approval by the foundation's trustees. It is published here for consultation and does not yet constitute a final statement of policy.</span>
+            </div>
+        }
+
+        <div class="prose">
+            @foreach (var section in Model.Sections)
+            {
+                @Html.Raw(section)
+            }
+            <p class="text-muted" style="font-size:var(--fs-small);">Last reviewed: pending trustee approval. Questions about this policy can be sent to the office through the <a href="/contact">contact page</a>.</p>
+        </div>
+    </div>
+</section>

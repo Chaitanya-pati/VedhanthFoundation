@@ -1,0 +1,38 @@
+@model HelpRequestPageViewModel
+
+<section class="section section--white" style="padding-block:clamp(3rem,6vw,5rem);">
+    <div class="container container--narrow">
+        <div class="card" style="border-color:var(--border-subtle);" data-reveal>
+            <div class="empty-state__icon" style="margin:0 0 var(--sp-5);">
+                <partial name="_Icon" model="@("check")" />
+            </div>
+            <span class="eyebrow">Request received</span>
+            <h1 class="display-2 mt-4" style="font-size:var(--fs-h1);">Thank you — your request is recorded.</h1>
+            <p class="lead">A coordinator will contact you using the details you provided, usually within two working days.</p>
+
+            <div class="alert alert--warning mt-6">
+                <partial name="_Icon" model="@("circle-alert")" />
+                <span><strong>Save these before you leave this page.</strong> The tracking code is the only way to view your request online. We cannot recover it for you.</span>
+            </div>
+
+            <dl class="definition-list mt-6">
+                <div>
+                    <dt>Reference</dt>
+                    <dd><strong style="font-size:1.15rem;letter-spacing:.04em;">@Model.ReferenceNumber</strong></dd>
+                </div>
+                <div>
+                    <dt>Tracking code</dt>
+                    <dd>
+                        <code id="tracking-token" style="word-break:break-all;background:var(--ivory-deep);padding:.35rem .5rem;border-radius:4px;">@Model.TrackingToken</code>
+                        <button type="button" class="btn btn--outline btn--sm mt-4" data-copy="#tracking-token">Copy code</button>
+                    </dd>
+                </div>
+            </dl>
+
+            <div class="cluster mt-6">
+                <a class="btn btn--primary" href="/track?reference=@Model.ReferenceNumber&amp;token=@Model.TrackingToken">Track this request</a>
+                <a class="btn btn--ghost" href="/">Back to home</a>
+            </div>
+        </div>
+    </div>
+</section>

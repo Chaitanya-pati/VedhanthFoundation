@@ -1,0 +1,78 @@
+@model bool
+@{    var controller = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+    var action = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+    var isHome = controller.Equals("Home", StringComparison.OrdinalIgnoreCase) && action.Equals("Index", StringComparison.OrdinalIgnoreCase);
+
+    string Current(string c, string? a = null) =>
+        controller.Equals(c, StringComparison.OrdinalIgnoreCase) &&
+        (a is null || action.Equals(a, StringComparison.OrdinalIgnoreCase)) ? "is-current" : "";
+
+    string CurrentPage(string c, string? a = null) =>
+        controller.Equals(c, StringComparison.OrdinalIgnoreCase) &&
+        (a is null || action.Equals(a, StringComparison.OrdinalIgnoreCase)) ? "page" : null!;
+}
+
+<header class="site-head">
+@if (Model)
+{
+    <div class="demo-ribbon" role="note">Development preview — sample content is shown and must not be published</div>
+}
+<div class="utility-bar">
+    <div class="container">
+        <div class="utility-bar__contact">
+            <span class="utility-bar__note"><partial name="_Icon" model="@("shield-check")" /> A registered charitable trust — certifications shown once verified</span>
+        </div>
+        <div class="utility-bar__contact">
+            <a href="/contact"><partial name="_Icon" model="@("phone")" /> Contact office</a>
+            <a href="/request-help"><partial name="_Icon" model="@("hand-heart")" /> Request help</a>
+        </div>
+    </div>
+</div>
+
+<div class="site-header">
+    <div class="container">
+        <div class="site-header__inner">
+            <a class="brand" href="/" aria-label="Vedhanth Janseva Foundation — home">
+                <span class="brand__mark" aria-hidden="true">VJF</span>
+                <span class="brand__text">
+                    <span class="brand__name">Vedhanth Janseva</span>
+                    <span class="brand__tag">Foundation</span>
+                </span>
+            </a>
+
+            <nav class="main-nav" aria-label="Primary">
+                <a href="/" class="@(isHome ? "is-current" : "")" aria-current="@(isHome ? "page" : null)">Home</a>
+                <a href="/about" class="@Current("About")" aria-current="@CurrentPage("About")">About</a>
+                <a href="/our-work" class="@Current("Services")" aria-current="@CurrentPage("Services")">Our Work</a>
+                <a href="/campaigns" class="@Current("Campaigns")" aria-current="@CurrentPage("Campaigns")">Campaigns</a>
+                <a href="/activities" class="@Current("Activities")" aria-current="@CurrentPage("Activities")">Activities</a>
+                <a href="/transparency" class="@Current("Transparency")" aria-current="@CurrentPage("Transparency")">Transparency</a>
+                <a href="/contact" class="@Current("Contact")" aria-current="@CurrentPage("Contact")">Contact</a>
+            </nav>
+
+            <div class="header-actions">
+                <a class="btn btn--outline btn--sm" href="/request-help">Request Help</a>
+                <a class="btn btn--gold btn--sm" href="/donate">Donate</a>
+                <button type="button" class="nav-toggle" aria-label="Open menu" aria-haspopup="true" aria-expanded="false" aria-controls="mobile-nav">
+                    <partial name="_Icon" model="@("menu")" />
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="mobile-nav" id="mobile-nav" aria-hidden="true" inert>
+        <div class="container">
+            <a href="/" aria-current="@(isHome ? "page" : null)">Home <partial name="_Icon" model="@("chevron-right")" /></a>
+            <a href="/about" aria-current="@CurrentPage("About")">About <partial name="_Icon" model="@("chevron-right")" /></a>
+            <a href="/our-work" aria-current="@CurrentPage("Services")">Our Work <partial name="_Icon" model="@("chevron-right")" /></a>
+            <a href="/campaigns" aria-current="@CurrentPage("Campaigns")">Campaigns <partial name="_Icon" model="@("chevron-right")" /></a>
+            <a href="/activities" aria-current="@CurrentPage("Activities")">Activities <partial name="_Icon" model="@("chevron-right")" /></a>
+            <a href="/gallery" aria-current="@CurrentPage("Gallery")">Gallery <partial name="_Icon" model="@("chevron-right")" /></a>
+            <a href="/transparency" aria-current="@CurrentPage("Transparency")">Transparency <partial name="_Icon" model="@("chevron-right")" /></a>
+            <a href="/contact" aria-current="@CurrentPage("Contact")">Contact <partial name="_Icon" model="@("chevron-right")" /></a>
+            <a class="btn btn--outline" href="/request-help">Request Help</a>
+            <a class="btn btn--gold" href="/donate">Donate Now</a>
+        </div>
+    </div>
+</div>
+</header>

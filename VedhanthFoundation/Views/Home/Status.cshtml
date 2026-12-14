@@ -1,0 +1,16 @@
+@{
+    ViewData["Title"] = "Something went wrong";
+    var code = ViewData["StatusCode"] as int? ?? 500;
+}
+
+<section class="section section--white" style="padding-block:clamp(4rem,8vw,7rem);">
+    <div class="container container--narrow text-center">
+        <span class="eyebrow eyebrow--plain">@code</span>
+        <h1 class="display-2 mt-4">We could not complete that request.</h1>
+        <p class="lead mt-4" style="margin-inline:auto;">The error has been logged. Please try again, or contact the office if it continues.</p>
+        <div class="cluster mt-6" style="justify-content:center;">
+            <a class="btn btn--primary" href="/">Return home</a>
+            <a class="btn btn--outline" href="/contact">Contact the office</a>
+        </div>
+    </div>
+</section>

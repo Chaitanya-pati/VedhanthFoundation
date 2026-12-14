@@ -1,0 +1,122 @@
+@model VolunteerFormModel
+
+<form method="post" action="/volunteer" data-stepper-form novalidate>
+    @Html.AntiForgeryToken()
+
+    <ol class="stepper" aria-label="Volunteer application progress">
+        <li class="is-active">About you</li>
+        <li>Availability</li>
+        <li>Review</li>
+    </ol>
+
+    <div asp-validation-summary="ModelOnly" class="validation-summary-errors" role="alert" aria-live="assertive"></div>
+
+    <section class="form-step is-active" aria-labelledby="vol-step-about">
+        <h2 id="vol-step-about" style="font-size:1.25rem;">Tell us about yourself</h2>
+        <div class="form-grid">
+            <div class="field field--half">
+                <label asp-for="FullName">Full name *</label>
+                <input class="input" asp-for="FullName" autocomplete="name" required data-error="Please enter your full name." />
+                <span asp-validation-for="FullName" class="field-error"></span>
+            </div>
+            <div class="field field--half">
+                <label asp-for="Phone">Phone *</label>
+                <input class="input" asp-for="Phone" type="tel" autocomplete="tel" required data-error="A contact phone number is required." />
+                <span asp-validation-for="Phone" class="field-error"></span>
+            </div>
+            <div class="field field--half">
+                <label asp-for="Email">Email</label>
+                <input class="input" asp-for="Email" type="email" autocomplete="email" />
+                <span asp-validation-for="Email" class="field-error"></span>
+            </div>
+            <div class="field field--third">
+                <label asp-for="Age">Age</label>
+                <input class="input" asp-for="Age" type="number" min="16" max="100" />
+                <span asp-validation-for="Age" class="field-error"></span>
+            </div>
+            <div class="field field--third">
+                <label asp-for="Gender">Gender</label>
+                <select class="select" asp-for="Gender">
+                    <option value="@Gender.NotSpecified">Prefer not to say</option>
+                    <option value="@Gender.Female">Female</option>
+                    <option value="@Gender.Male">Male</option>
+                    <option value="@Gender.Other">Other</option>
+                </select>
+            </div>
+            <div class="field field--half">
+                <label asp-for="City">City / village</label>
+                <input class="input" asp-for="City" autocomplete="address-level2" />
+            </div>
+            <div class="field field--half">
+                <label asp-for="State">State</label>
+                <input class="input" asp-for="State" autocomplete="address-level1" />
+            </div>
+        </div>
+    </section>
+
+    <section class="form-step" aria-labelledby="vol-step-availability">
+        <h2 id="vol-step-availability" style="font-size:1.25rem;">How you would like to help</h2>
+        <div class="form-grid">
+            <div class="field field--half">
+                <label asp-for="Occupation">Occupation</label>
+                <input class="input" asp-for="Occupation" />
+            </div>
+            <div class="field field--half">
+                <label asp-for="PreferredServiceArea">Preferred area</label>
+                <select class="select" asp-for="PreferredServiceArea">
+                    <option value="">Any</option>
+                    <option>Elderly care</option>
+                    <option>Child welfare</option>
+                    <option>Education</option>
+                    <option>Healthcare</option>
+                    <option>Shelter</option>
+                    <option>Office support</option>
+                </select>
+            </div>
+            <div class="field field--half">
+                <label asp-for="ParticipationMethod">How would you like to take part?</label>
+                <select class="select" asp-for="ParticipationMethod">
+                    <option value="@PreferredParticipationMethod.Either">In person or remote</option>
+                    <option value="@PreferredParticipationMethod.InPerson">In person</option>
+                    <option value="@PreferredParticipationMethod.Remote">Remote</option>
+                </select>
+            </div>
+            <div class="field field--half">
+                <label asp-for="AvailabilityNote">When are you usually available?</label>
+                <input class="input" asp-for="AvailabilityNote" placeholder="e.g. weekday mornings, alternate Saturdays" />
+                <span asp-validation-for="AvailabilityNote" class="field-error"></span>
+            </div>
+            <div class="field">
+                <label asp-for="SkillsCsv">Skills you can offer</label>
+                <input class="input" asp-for="SkillsCsv" placeholder="Teaching, nursing, driving, design (comma separated)" />
+            </div>
+            <div class="field">
+                <label asp-for="Motivation">Why would you like to volunteer?</label>
+                <textarea class="textarea" asp-for="Motivation" rows="3"></textarea>
+            </div>
+        </div>
+    </section>
+
+    <section class="form-step" aria-labelledby="vol-step-review">
+        <h2 id="vol-step-review" style="font-size:1.25rem;">Review and consent</h2>
+        <div class="alert alert--neutral mt-4">
+            <partial name="_Icon" model="@("lock")" />
+            <span>Your contact details are visible only to authorised coordinators. They are never published on this site and never shared with other organisations.</span>
+        </div>
+        <p class="text-muted mt-4" style="font-size:var(--fs-small);">Applications are reviewed by a coordinator. Assignments to activities that involve vulnerable beneficiaries also need safeguarding clearance before any work is scheduled.</p>
+
+        <label class="checkbox mt-6">
+            <input asp-for="ConsentGiven" type="checkbox" required data-error="Consent is required before submitting." />
+            <span>
+                I consent to the foundation storing these details to assess my volunteer application and contact me about opportunities.
+            </span>
+        </label>
+        <span asp-validation-for="ConsentGiven" class="field-error"></span>
+    </section>
+
+    <div class="modal__foot" style="position:static;background:var(--ivory);border:0;padding:var(--sp-6) 0 0;">
+        <button type="button" class="btn btn--ghost" data-step-back hidden>Back</button>
+        <button type="button" class="btn btn--primary" data-step-next>Continue <partial name="_Icon" model="@("arrow-right")" /></button>
+        <button type="submit" class="btn btn--gold" data-step-submit hidden data-loading-label="Submitting…">Submit application</button>
+    </div>
+</form>

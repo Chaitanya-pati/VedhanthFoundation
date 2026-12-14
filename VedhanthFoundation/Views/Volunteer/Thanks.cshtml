@@ -1,0 +1,22 @@
+@model VolunteerPageViewModel
+
+<section class="section section--white" style="padding-block:clamp(3rem,6vw,5rem);">
+    <div class="container container--narrow">
+        <div class="card" data-reveal>
+            <div class="empty-state__icon" style="margin:0 0 var(--sp-5);"><partial name="_Icon" model="@("check")" /></div>
+            <span class="eyebrow">Application received</span>
+            <h1 class="display-2 mt-4" style="font-size:var(--fs-h1);">Thank you for offering your time.</h1>
+            <p class="lead">Your volunteer application is recorded. A coordinator will review it and contact you about next steps and screening.</p>
+            @if (!string.IsNullOrWhiteSpace(Model.ReferenceNumber))
+            {
+                <dl class="definition-list mt-6">
+                    <div><dt>Reference</dt><dd><strong>@Model.ReferenceNumber</strong></dd></div>
+                </dl>
+            }
+            <div class="cluster mt-6">
+                <a class="btn btn--primary" href="/">Back to home</a>
+                <a class="btn btn--outline" href="/activities">See our activities</a>
+            </div>
+        </div>
+    </div>
+</section>

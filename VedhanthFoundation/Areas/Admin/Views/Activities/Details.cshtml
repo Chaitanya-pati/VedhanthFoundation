@@ -1,0 +1,308 @@
+@model VedhanthFoundation.Models.Entities.WelfareDrive
+@using VedhanthFoundation.Helpers
+@using VedhanthFoundation.Models.Enums
+@using VedhanthFoundation.Services.Workflows
+@{
+    var volunteers = (IReadOnlyList<VedhanthFoundation.Models.Entities.Volunteer>)ViewBag.Volunteers;
+    var media = (IReadOnlyList<VedhanthFoundation.Models.Entities.MediaAsset>)ViewBag.MediaAssets;
+    var requests = (IReadOnlyList<VedhanthFoundation.Models.Entities.HelpRequest>)ViewBag.HelpRequests;
+    var nextStates = (IReadOnlyList<DriveStatus>)ViewBag.NextStates;
+    var canPublish = (bool)ViewBag.CanPublish;
+    var gallery = Model.Media.OrderBy(m => m.DisplayOrder).ToList();
+}
+
+<div style="display:flex;justify-content:space-between;gap:var(--space-4);flex-wrap:wrap;align-items:flex-start;">
+    <div>
+        <p class="text-muted" style="margin:0 0 var(--space-1);"><a href="/admin/activities">← All activities</a></p>
+        <h1 style="font-size:var(--fs-h2);">@Model.Title</h1>
+        <p style="margin:0;">
+            <span class="badge badge--neutral">@Model.DriveState</span>
+            @if (Model.Status == ContentStatus.Published)
+            {
+                <span class="badge badge--success">Published</span>
+            }
+            else
+            {
+                <span class="badge badge--neutral">Unpublished</span>
+            }
+            @if (Model.Category is not null)
+            {
+                <span class="badge badge--neutral">@Model.Category</span>
+            }
+            @if (Model.RequiresSafeguarding)
+            {
+                <span class="badge badge--warning">Safeguarding required</span>
+            }
+        </p>
+    </div>
+    <div style="display:flex;gap:var(--space-2);flex-wrap:wrap;">
+        <a class="btn btn--ghost" href="/admin/activities/@Model.Id/edit">Edit details</a>
+        <form method="post" action="/admin/activities/@Model.Id/publish">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="published" value="@(Model.Status == ContentStatus.Published ? "false" : "true")" />
+            <button type="submit" class="btn btn--primary" disabled="@(Model.Status != ContentStatus.Published && !canPublish)">
+                @(Model.Status == ContentStatus.Published ? "Unpublish" : "Publish")
+            </button>
+        </form>
+    </div>
+</div>
+
+<div class="card" style="margin-top:var(--space-4);">
+    <h2 style="font-size:var(--fs-h3);margin:0 0 var(--space-2);">Lifecycle</h2>
+    <p style="display:flex;gap:var(--space-1);flex-wrap:wrap;align-items:center;">
+        @foreach (var state in DriveWorkflow.AllStates)
+        {
+            <span class="badge @(state == Model.DriveState ? "badge--success" : "badge--neutral")">@state</span>
+            if (state != DriveStatus.Archived)
+            {
+                <span aria-hidden="true" class="text-muted">→</span>
+            }
+        }
+    </p>
+    @if (nextStates.Count > 0)
+    {
+        <form method="post" action="/admin/activities/@Model.Id/state" style="display:flex;gap:var(--space-2);align-items:center;flex-wrap:wrap;">
+            @Html.AntiForgeryToken()
+            <label for="next-state" style="font-size:var(--fs-small);">Move to</label>
+            <select class="select" id="next-state" name="state">
+                @foreach (var state in nextStates)
+                {
+                    <option value="@state">@state</option>
+                }
+            </select>
+            <button type="submit" class="btn btn--primary">Apply</button>
+        </form>
+    }
+    else
+    {
+        <p class="text-muted" style="font-size:var(--fs-small);">This activity is archived; the record is read-only for reporting.</p>
+    }
+    @if (Model.Status != ContentStatus.Published && !canPublish)
+    {
+        <p class="text-muted" style="font-size:var(--fs-small);margin-bottom:0;">Publishing unlocks once the activity is past Draft (Scheduled or later).</p>
+    }
+</div>
+
+<div class="card" style="margin-top:var(--space-4);">
+    <h2 style="font-size:var(--fs-h3);margin:0 0 var(--space-2);">Overview</h2>
+    <dl style="display:grid;grid-template-columns:auto 1fr;gap:var(--space-1) var(--space-4);margin:0;">
+        <dt class="text-muted">Location</dt><dd style="margin:0;">@(string.IsNullOrWhiteSpace(Model.Location) ? "—" : Model.Location)</dd>
+        <dt class="text-muted">Starts</dt><dd style="margin:0;">@(Model.StartedAtUtc?.ToString("ddd, d MMM yyyy HH:mm 'UTC'") ?? "—")</dd>
+        <dt class="text-muted">Ends</dt><dd style="margin:0;">@(Model.EndsAtUtc?.ToString("ddd, d MMM yyyy HH:mm 'UTC'") ?? "—")</dd>
+        <dt class="text-muted">Completed</dt><dd style="margin:0;">@(Model.CompletedAtUtc?.ToString("d MMM yyyy") ?? "—")</dd>
+    </dl>
+    @if (Model.Coordinators.Count > 0)
+    {
+        <h3 style="font-size:var(--fs-small);margin:var(--space-3) 0 var(--space-1);">Coordinators</h3>
+        <ul style="margin:0;padding-left:1.2rem;">
+            @foreach (var coordinator in Model.Coordinators)
+            {
+                <li>@coordinator.DisplayName@(string.IsNullOrWhiteSpace(coordinator.Responsibility) ? "" : $" — {coordinator.Responsibility}")</li>
+            }
+        </ul>
+    }
+</div>
+
+<div class="card" style="margin-top:var(--space-4);">
+    <h2 style="font-size:var(--fs-h3);margin:0 0 var(--space-2);">Verified impact</h2>
+    @if (Model.Impacts.Count > 0)
+    {
+        <table class="admin-table" style="margin-bottom:var(--space-3);">
+            <thead>
+                <tr><th scope="col">Metric</th><th scope="col">Value</th><th scope="col">Verified</th><th scope="col">Totals</th><th scope="col"><span class="visually-hidden">Remove</span></th></tr>
+            </thead>
+            <tbody>
+                @foreach (var impact in Model.Impacts)
+                {
+                    <tr>
+                        <td>@impact.Metric@(string.IsNullOrWhiteSpace(impact.Unit) ? "" : $" ({impact.Unit})")</td>
+                        <td>@impact.Value</td>
+                        <td>@(impact.IsVerified ? "Yes" : "Pending")</td>
+                        <td>
+                            @(impact.CountsTowardTotals ? "Counted" : "Excluded")
+                            @if (!string.IsNullOrWhiteSpace(impact.DeduplicationKey))
+                            {
+                                <span class="text-muted" style="font-size:var(--fs-small);">· key @impact.DeduplicationKey</span>
+                            }
+                        </td>
+                        <td>
+                            <form method="post" action="/admin/activities/@Model.Id/impact/@impact.Id/remove">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn btn--ghost">Remove</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+    else
+    {
+        <p class="text-muted">No impact figures yet. Add them after each activity day so the public totals stay verifiable.</p>
+    }
+    <form method="post" action="/admin/activities/@Model.Id/impact">
+        @Html.AntiForgeryToken()
+        <div style="display:grid;grid-template-columns:2fr 1fr 1fr;gap:var(--space-2);">
+            <label class="field"><span class="field__label">Metric *</span><input class="input" name="Metric" required placeholder="Patients screened" /></label>
+            <label class="field"><span class="field__label">Value *</span><input class="input" name="Value" required placeholder="412" /></label>
+            <label class="field"><span class="field__label">Unit</span><input class="input" name="Unit" placeholder="people" /></label>
+        </div>
+        <label class="field"><span class="field__label">Source reference</span><input class="input" name="SourceReference" placeholder="Camp register 2026-07-12" /></label>
+        <label class="field field--check">
+            <input type="checkbox" name="IsVerified" value="true" />
+            <span>Verified against source records</span>
+        </label>
+        <label class="field field--check">
+            <input type="checkbox" name="CountsTowardTotals" value="true" />
+            <span>Count toward foundation-wide totals</span>
+        </label>
+        <label class="field">
+            <span class="field__label">Deduplication key</span>
+            <input class="input" name="DeduplicationKey" placeholder="e.g. pasthala-camp-2026" />
+            <span class="field__hint">Same people counted by two activities? Give both entries the same key; only one can count toward totals.</span>
+        </label>
+        <button type="submit" class="btn btn--primary">Add impact figure</button>
+    </form>
+</div>
+
+<div class="card" style="margin-top:var(--space-4);">
+    <h2 style="font-size:var(--fs-h3);margin:0 0 var(--space-2);">Photo gallery &amp; consent</h2>
+    @if (gallery.Count > 0)
+    {
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:var(--space-3);margin-bottom:var(--space-3);">
+            @foreach (var item in gallery)
+            {
+                <figure style="margin:0;border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;">
+                    <img src="/@item.MediaAsset.RelativePath.TrimStart('/')" alt="@(item.Caption ?? "Activity photograph")" style="width:100%;height:140px;object-fit:cover;display:block;" loading="lazy" />
+                    <figcaption style="padding:var(--space-2);font-size:var(--fs-small);">
+                        @item.Caption<br />
+                        @if (item.IsPublishableImage)
+                        {
+                            <span class="badge badge--success">Publishable</span>
+                        }
+                        else
+                        {
+                            <span class="badge badge--warning">Consent needed</span>
+                        }
+                        @if (item.IncludesMinors)
+                        {
+                            <span class="badge badge--neutral">Includes minors</span>
+                        }
+                        @if (!string.IsNullOrWhiteSpace(item.ConsentReference))
+                        {
+                            <span class="text-muted" style="display:block;">Consent: @item.ConsentReference</span>
+                        }
+                        <form method="post" action="/admin/activities/@Model.Id/media/@item.Id/remove" style="margin-top:var(--space-1);">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="btn btn--ghost">Remove</button>
+                        </form>
+                    </figcaption>
+                </figure>
+            }
+        </div>
+    }
+    else
+    {
+        <p class="text-muted">No gallery images yet.</p>
+    }
+    <form method="post" action="/admin/activities/@Model.Id/media">
+        @Html.AntiForgeryToken()
+        <label class="field">
+            <span class="field__label">Media asset *</span>
+            <select class="select" name="MediaAssetId" required>
+                <option value="">Choose from the media library</option>
+                @foreach (var asset in media)
+                {
+                    <option value="@asset.Id">@asset.Title</option>
+                }
+            </select>
+        </label>
+        <label class="field"><span class="field__label">Caption</span><input class="input" name="Caption" maxlength="300" /></label>
+        <label class="field field--check">
+            <input type="checkbox" name="ShowsIdentifiablePeople" value="true" />
+            <span>A person in this photograph can be identified</span>
+        </label>
+        <label class="field field--check">
+            <input type="checkbox" name="IncludesMinors" value="true" />
+            <span>Includes anyone under 18</span>
+        </label>
+        <label class="field field--check">
+            <input type="checkbox" name="PublicationConsentVerified" value="true" />
+            <span>Written publication consent verified for everyone identifiable</span>
+        </label>
+        <label class="field">
+            <span class="field__label">Consent reference</span>
+            <input class="input" name="ConsentReference" placeholder="Form ID / file reference" />
+            <span class="field__hint">Required when consent is claimed. Images of identifiable people without verified consent are never published; children are never identifiable without it.</span>
+        </label>
+        <button type="submit" class="btn btn--primary">Add image</button>
+    </form>
+</div>
+
+<div class="card" style="margin-top:var(--space-4);">
+    <h2 style="font-size:var(--fs-h3);margin:0 0 var(--space-2);">Participants</h2>
+    @if (Model.Participants.Count > 0)
+    {
+        <table class="admin-table" style="margin-bottom:var(--space-3);">
+            <thead>
+                <tr><th scope="col">Participant</th><th scope="col">Role</th><th scope="col">When</th><th scope="col"><span class="visually-hidden">Remove</span></th></tr>
+            </thead>
+            <tbody>
+                @foreach (var p in Model.Participants)
+                {
+                    <tr>
+                        <td>
+                            @(p.Volunteer?.FullName
+                                ?? (p.HelpRequest is null ? p.ParticipantLabel : $"Beneficiary request {p.HelpRequest.ReferenceNumber}"))
+                            @if (p.HelpRequest is not null)
+                            {
+                                <span class="text-muted" style="font-size:var(--fs-small);">— internal record, never published</span>
+                            }
+                        </td>
+                        <td>@(string.IsNullOrWhiteSpace(p.Role) ? "—" : p.Role)</td>
+                        <td>@(p.ParticipatedAtUtc?.ToString("d MMM yyyy") ?? "—")</td>
+                        <td>
+                            <form method="post" action="/admin/activities/@Model.Id/participants/@p.Id/remove">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn btn--ghost">Remove</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+    else
+    {
+        <p class="text-muted">No participants recorded yet. Volunteers assigned on the edit form appear here automatically.</p>
+    }
+    <form method="post" action="/admin/activities/@Model.Id/participants">
+        @Html.AntiForgeryToken()
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:var(--space-2);">
+            <label class="field">
+                <span class="field__label">Volunteer</span>
+                <select class="select" name="VolunteerId">
+                    <option value="">— none —</option>
+                    @foreach (var volunteer in volunteers)
+                    {
+                        <option value="@volunteer.Id">@volunteer.FullName</option>
+                    }
+                </select>
+            </label>
+            <label class="field">
+                <span class="field__label">Linked beneficiary request (internal)</span>
+                <select class="select" name="HelpRequestId">
+                    <option value="">— none —</option>
+                    @foreach (var request in requests)
+                    {
+                        <option value="@request.Id">@request.ReferenceNumber</option>
+                    }
+                </select>
+            </label>
+        </div>
+        <label class="field"><span class="field__label">Or describe the participant</span><input class="input" name="ParticipantLabel" maxlength="200" placeholder="Group visit — 12 residents of Pasthala elders' home" /></label>
+        <label class="field"><span class="field__label">Role</span><input class="input" name="Role" maxlength="100" placeholder="Coordinator / volunteer / beneficiary group" /></label>
+        <label class="field"><span class="field__label">Notes</span><input class="input" name="Notes" maxlength="500" /></label>
+        <button type="submit" class="btn btn--primary">Add participant</button>
+    </form>
+</div>

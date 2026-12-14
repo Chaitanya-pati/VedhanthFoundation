@@ -1,0 +1,51 @@
+@model VolunteerPageViewModel
+
+<section class="page-hero">
+    <div class="container">
+        <div class="page-hero__inner" data-reveal>
+            <nav class="breadcrumbs" aria-label="Breadcrumb">
+                <a href="/">Home</a><span class="sep">/</span><span aria-current="page">Volunteer</span>
+            </nav>
+            <span class="eyebrow">Get involved</span>
+            <h1 class="display-2">Become a volunteer.</h1>
+            <p class="lead">Register once. A coordinator will match you to work that fits your time, skills and location — no minimum hours.</p>
+            <button type="button" class="btn btn--gold" id="volunteer-open" data-modal-open="volunteer-dialog">Start registration <partial name="_Icon" model="@("arrow-right")" /></button>
+        </div>
+    </div>
+</section>
+
+<section class="section section--white">
+    <div class="container">
+        <div class="contact-grid" style="align-items:start;">
+            <div data-reveal>
+                <span class="eyebrow">Where volunteers help</span>
+                <h2 class="display-2 mt-4" style="font-size:var(--fs-h2);">Real work, clearly described.</h2>
+                <ul class="pull-list mt-6">
+                    <li><partial name="_Icon" model="@("calendar-days")" /><span><strong>Field drives</strong> — health camps, kit distributions, visits.</span></li>
+                    <li><partial name="_Icon" model="@("graduation-cap")" /><span><strong>Teaching support</strong> — evening study circles for students.</span></li>
+                    <li><partial name="_Icon" model="@("hand-heart")" /><span><strong>Elderly companionship</strong> — regular visits and phone check-ins.</span></li>
+                    <li><partial name="_Icon" model="@("clipboard-list")" /><span><strong>Office support</strong> — data entry, documentation, translation.</span></li>
+                </ul>
+                <div class="alert alert--neutral mt-6">
+                    <partial name="_Icon" model="@("shield-check")" />
+                    <span>Volunteers working with children are screened and supervised. Every role is recorded against a coordinator.</span>
+                </div>
+            </div>
+
+            <div id="volunteer-form-host">
+                <partial name="_VolunteerForm" model="@Model.Form" />
+            </div>
+        </div>
+    </div>
+</section>
+
+<div class="modal" data-modal id="volunteer-dialog" role="dialog" aria-modal="true" aria-labelledby="volunteer-dialog-title" aria-hidden="true">
+    <div class="modal__panel">
+        <div class="modal__head">
+            <h2 id="volunteer-dialog-title">Volunteer registration</h2>
+            <button type="button" class="btn btn--ghost" data-modal-close aria-label="Close registration">Close</button>
+        </div>
+        <div class="modal__body" data-modal-host></div>
+    </div>
+</div>
+<div class="modal-backdrop" data-modal-close data-modal-backdrop></div>

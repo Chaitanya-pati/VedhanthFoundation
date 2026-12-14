@@ -1,0 +1,27 @@
+@model PaginationModel
+@if (Model.TotalPages > 1)
+{
+    <nav class="pagination" aria-label="Pagination">
+        @{
+            var prevRoute = new Dictionary<string, string?>(Model.RouteValues) { ["page"] = (Model.Page - 1).ToString() };
+        }
+        <a class="@(Model.Page <= 1 ? "is-disabled" : "")"
+           asp-action="@Model.Action" asp-controller="@Model.Controller" asp-all-route-data="prevRoute"
+           aria-label="Previous page">&larr;</a>
+
+        @for (var i = 1; i <= Model.TotalPages; i++)
+        {
+            var route = new Dictionary<string, string?>(Model.RouteValues) { ["page"] = i.ToString() };
+            <a class="@(i == Model.Page ? "is-current" : "")"
+               asp-action="@Model.Action" asp-controller="@Model.Controller" asp-all-route-data="route"
+               aria-current="@(i == Model.Page ? "page" : "false")">@i</a>
+        }
+
+        @{
+            var nextRoute = new Dictionary<string, string?>(Model.RouteValues) { ["page"] = (Model.Page + 1).ToString() };
+        }
+        <a class="@(Model.Page >= Model.TotalPages ? "is-disabled" : "")"
+           asp-action="@Model.Action" asp-controller="@Model.Controller" asp-all-route-data="nextRoute"
+           aria-label="Next page">&rarr;</a>
+    </nav>
+}

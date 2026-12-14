@@ -1,0 +1,239 @@
+@model VolunteerProfileView
+@using VedhanthFoundation.Services.Workflows
+@{
+    var v = Model.Volunteer;
+    ViewData["Title"] = v.FullName;
+    var drives = ViewBag.Drives as IEnumerable<dynamic> ?? Enumerable.Empty<dynamic>();
+    var current = v.Status;
+    var days = new[] { "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday" };
+}
+
+<p><a href="/admin/volunteers" class="btn btn--ghost">Back to directory</a></p>
+
+<div class="card" style="display:flex;gap:var(--sp-6);justify-content:space-between;flex-wrap:wrap;align-items:flex-start;">
+    <div>
+        <span class="brand__tag">@v.ReferenceNumber</span>
+        <h1 style="margin:.25rem 0 .5rem;font-size:1.6rem;">@v.FullName</h1>
+        <p class="text-muted" style="margin:0;">
+            @(string.IsNullOrWhiteSpace(v.Email) ? "No email" : v.Email) ·
+            @v.Phone ·
+            @(string.IsNullOrWhiteSpace(v.City) ? "Location not given" : $"{v.City}{(string.IsNullOrWhiteSpace(v.State) ? "" : ", " + v.State)}")
+        </p>
+        <p style="margin:.75rem 0 0;display:flex;gap:.5rem;flex-wrap:wrap;">
+            <span class="status-pill">@current</span>
+            <span class="status-pill">@(v.SafeguardingCleared ? "Safeguarding cleared" : "No safeguarding clearance")</span>
+            <span class="status-pill">@(v.ParticipationMethod == PreferredParticipationMethod.NotSpecified ? "Participation not stated" : v.ParticipationMethod.ToString())</span>
+        </p>
+    </div>
+    <div style="text-align:right;">
+        <span class="admin-kpi__label">Verified hours</span>
+        <strong class="admin-kpi__value">@Model.VerifiedHours.ToString("0.#")</strong>
+    </div>
+</div>
+
+<div class="form-grid mt-6">
+    <section class="card">
+        <h2 style="font-size:1.05rem;">Status</h2>
+        <p class="text-muted" style="font-size:var(--fs-small);">Only valid transitions from <strong>@current</strong> are offered.</p>
+        <form method="post" action="/admin/volunteers/@v.Id/status" style="display:grid;gap:var(--sp-3);">
+            @Html.AntiForgeryToken()
+            <label class="visually-hidden" for="status-target">New status</label>
+            <select class="select" id="status-target" name="status" required>
+                @foreach (var candidate in Enum.GetValues<VolunteerStatus>())
+                {
+                    if (VolunteerWorkflow.CanTransition(current, candidate))
+                    {
+                        <option value="@candidate">Move to @candidate</option>
+                    }
+                }
+            </select>
+            <label class="visually-hidden" for="status-note">Note</label>
+            <textarea class="textarea" id="status-note" name="note" rows="2" placeholder="Reason (recorded in the status history)"></textarea>
+            <button type="submit" class="btn btn--primary">Apply status change</button>
+        </form>
+    </section>
+
+    <section class="card">
+        <h2 style="font-size:1.05rem;">Safeguarding</h2>
+        <p class="text-muted" style="font-size:var(--fs-small);">Required before assigning work that involves vulnerable beneficiaries.</p>
+        <form method="post" action="/admin/volunteers/@v.Id/safeguarding" style="display:grid;gap:var(--sp-3);">
+            @Html.AntiForgeryToken()
+            <label class="checkbox">
+                <input type="checkbox" name="cleared" value="true" checked="@v.SafeguardingCleared" />
+                <span>Clearance verified</span>
+            </label>
+            <label class="visually-hidden" for="safeguarding-note">Note</label>
+            <input class="input" id="safeguarding-note" name="note" value="@v.SafeguardingNote" placeholder="Reference or note (not shown publicly)" />
+            <button type="submit" class="btn btn--primary">Save safeguarding</button>
+        </form>
+    </section>
+
+    <section class="card">
+        <h2 style="font-size:1.05rem;">Skills</h2>
+        <form method="post" action="/admin/volunteers/@v.Id/skills" style="display:grid;gap:var(--sp-3);">
+            @Html.AntiForgeryToken()
+            <label class="visually-hidden" for="skills">Skills</label>
+            <input class="input" id="skills" name="skills" value="@string.Join(", ", v.Skills.Select(s => s.SkillName))" placeholder="Teaching, nursing, driving" />
+            <button type="submit" class="btn btn--primary">Save skills</button>
+        </form>
+    </section>
+
+    <section class="card">
+        <h2 style="font-size:1.05rem;">Availability</h2>
+        <form method="post" action="/admin/volunteers/@v.Id/availability" style="display:grid;gap:var(--sp-3);">
+            @Html.AntiForgeryToken()
+            <fieldset>
+                <legend class="visually-hidden">Usual days</legend>
+                @foreach (var day in days)
+                {
+                    <label class="checkbox">
+                        <input type="checkbox" name="days" value="@day" checked="@v.Availability.Any(a => a.DayOfWeek == day)" />
+                        <span>@day</span>
+                    </label>
+                }
+            </fieldset>
+            <label class="visually-hidden" for="availability-note">Availability note</label>
+            <input class="input" id="availability-note" name="note" value="@v.AvailabilityNote" placeholder="e.g. weekday mornings" />
+            <button type="submit" class="btn btn--primary">Save availability</button>
+        </form>
+    </section>
+</div>
+
+<div class="card mt-6">
+    <h2 style="font-size:1.05rem;">Profile</h2>
+    <dl class="admin-facts">
+        <dt>Age</dt><dd>@(v.Age?.ToString() ?? "—")</dd>
+        <dt>Gender</dt><dd>@v.Gender</dd>
+        <dt>Occupation</dt><dd>@(string.IsNullOrWhiteSpace(v.Occupation) ? "—" : v.Occupation)</dd>
+        <dt>Preferred area</dt><dd>@(string.IsNullOrWhiteSpace(v.PreferredServiceArea) ? "Any" : v.PreferredServiceArea)</dd>
+        <dt>Availability note</dt><dd>@(string.IsNullOrWhiteSpace(v.AvailabilityNote) ? "—" : v.AvailabilityNote)</dd>
+        <dt>Motivation</dt><dd>@(string.IsNullOrWhiteSpace(v.Motivation) ? "—" : v.Motivation)</dd>
+    </dl>
+</div>
+
+<section class="card mt-6">
+    <h2 style="font-size:1.05rem;">Assignments</h2>
+    <div style="overflow:auto;">
+        <table class="admin-table">
+            <thead><tr><th scope="col">Title</th><th scope="col">Scheduled</th><th scope="col">Status</th></tr></thead>
+            <tbody>
+            @if (Model.Assignments.Count == 0)
+            {
+                <tr><td colspan="3" class="text-muted">No assignments yet.</td></tr>
+            }
+            @foreach (var a in Model.Assignments)
+            {
+                <tr>
+                    <td>@a.Title</td>
+                    <td>@(a.ScheduledAtUtc?.ToString("dd MMM yyyy HH:mm") ?? "Unscheduled")</td>
+                    <td><span class="status-pill">@a.Status</span></td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+
+    <form method="post" action="/admin/volunteers/@v.Id/assignments" class="mt-4" style="display:grid;gap:var(--sp-3);">
+        @Html.AntiForgeryToken()
+        <div class="form-grid">
+            <div class="field field--half">
+                <label for="assign-title">Title *</label>
+                <input class="input" id="assign-title" name="title" required maxlength="200" />
+            </div>
+            <div class="field field--half">
+                <label for="assign-drive">Welfare activity</label>
+                <select class="select" id="assign-drive" name="driveId">
+                    <option value="">None</option>
+                    @foreach (var drive in drives)
+                    {
+                        <option value="@drive.Id">@drive.Title@(drive.RequiresSafeguarding ? " (safeguarding required)" : "")</option>
+                    }
+                </select>
+            </div>
+            <div class="field field--half">
+                <label for="assign-when">Scheduled for</label>
+                <input class="input" id="assign-when" name="scheduledAt" type="datetime-local" />
+            </div>
+            <div class="field field--half">
+                <label for="assign-desc">Notes</label>
+                <input class="input" id="assign-desc" name="description" maxlength="1000" />
+            </div>
+        </div>
+        <button type="submit" class="btn btn--primary" style="justify-self:start;">Add assignment</button>
+    </form>
+</section>
+
+<section class="card mt-6">
+    <h2 style="font-size:1.05rem;">Attendance and verified hours</h2>
+    <div style="overflow:auto;">
+        <table class="admin-table">
+            <thead><tr><th scope="col">Date</th><th scope="col">Hours</th><th scope="col">Status</th><th scope="col">Verified</th><th scope="col"><span class="visually-hidden">Action</span></th></tr></thead>
+            <tbody>
+            @if (Model.Attendance.Count == 0)
+            {
+                <tr><td colspan="5" class="text-muted">No attendance recorded.</td></tr>
+            }
+            @foreach (var entry in Model.Attendance)
+            {
+                <tr>
+                    <td>@entry.AttendanceDate.ToString("dd MMM yyyy")</td>
+                    <td>@entry.Hours.ToString("0.#")</td>
+                    <td>@entry.Status</td>
+                    <td>@(entry.IsVerified ? "Yes" : "No")</td>
+                    <td>
+                        <form method="post" action="/admin/volunteers/@v.Id/attendance/@entry.Id/verify">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="verified" value="@((!entry.IsVerified).ToString().ToLowerInvariant())" />
+                            <button type="submit" class="btn btn--ghost">@(entry.IsVerified ? "Withdraw" : "Verify")</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+
+    <form method="post" action="/admin/volunteers/@v.Id/attendance" class="mt-4" style="display:grid;gap:var(--sp-3);">
+        @Html.AntiForgeryToken()
+        <div class="form-grid">
+            <div class="field field--third">
+                <label for="att-date">Date *</label>
+                <input class="input" id="att-date" name="date" type="date" required />
+            </div>
+            <div class="field field--third">
+                <label for="att-hours">Hours *</label>
+                <input class="input" id="att-hours" name="hours" type="number" min="0" max="24" step="0.5" required />
+            </div>
+            <div class="field field--third">
+                <label for="att-status">Attendance</label>
+                <select class="select" id="att-status" name="status">
+                    <option value="Present">Present</option>
+                    <option value="Absent">Absent</option>
+                    <option value="Cancelled">Cancelled</option>
+                </select>
+            </div>
+            <div class="field field--half">
+                <label for="att-notes">Notes</label>
+                <input class="input" id="att-notes" name="notes" maxlength="1000" />
+            </div>
+        </div>
+        <button type="submit" class="btn btn--primary" style="justify-self:start;">Record attendance</button>
+    </form>
+</section>
+
+<section class="card mt-6">
+    <h2 style="font-size:1.05rem;">Status history</h2>
+    <ol style="display:grid;gap:var(--sp-3);padding-left:1rem;">
+        @foreach (var h in Model.StatusHistory)
+        {
+            <li>
+                <strong>@h.FromStatus → @h.ToStatus</strong>
+                <span class="text-muted"> · @h.CreatedAtUtc.ToString("dd MMM yyyy HH:mm") UTC</span>
+                @if (!string.IsNullOrWhiteSpace(h.Note))
+                {
+                    <div class="text-muted" style="font-size:var(--fs-small);">@h.Note</div>
+                }
+            </li>
+        }
+    </ol>
+</section>

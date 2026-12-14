@@ -1,0 +1,75 @@
+@model DonatePageViewModel
+@using VedhanthFoundation.Helpers
+
+<section class="page-hero">
+    <div class="container">
+        <div class="page-hero__inner" data-reveal>
+            <nav class="breadcrumbs" aria-label="Breadcrumb">
+                <a href="/">Home</a><span class="sep">/</span><span aria-current="page">Donate</span>
+            </nav>
+            <span class="eyebrow">Support the work</span>
+            <h1 class="display-2">Donate.</h1>
+            <p class="lead">Every donation is receipted with a unique number and applied to the purpose you choose. No card details are collected on this website.</p>
+        </div>
+    </div>
+</section>
+
+<section class="section section--white">
+    <div class="container">
+        <div class="contact-grid" style="align-items:start;">
+            <div data-reveal>
+                <span class="eyebrow">How your money is used</span>
+                <h2 class="display-2 mt-4" style="font-size:var(--fs-h2);">Clear, receipted, reconciled.</h2>
+                <ul class="pull-list mt-6">
+                    <li><partial name="_Icon" model="@("banknote")" /><span>Each pledge gets a receipt number immediately and is confirmed against the bank statement by the finance team.</span></li>
+                    <li><partial name="_Icon" model="@("file-badge")" /><span>80G receipts are issued where a valid PAN is provided, after the donation is confirmed.</span></li>
+                    <li><partial name="_Icon" model="@("shield-check")" /><span>Refunds and corrections are handled by reversal, never by editing a record.</span></li>
+                </ul>
+                <div class="alert alert--info mt-6">
+                    <partial name="_Icon" model="@("info")" />
+                    <span>Payment gateway integration is not yet configured. Pledges are recorded now and confirmed by the office; a secure online payment link will be added when the account is approved.</span>
+                </div>
+                <a class="btn-text mt-6" href="/policies/donation-refund">Read the donation &amp; refund policy <partial name="_Icon" model="@("arrow-right")" /></a>
+            </div>
+
+            <div class="card">
+                <span class="eyebrow">Record a pledge</span>
+                <h2 class="mt-4" style="font-size:var(--fs-h3);">Give what you can.</h2>
+                <div class="mt-6">
+                    <partial name="_DonationForm" model="@Model.Form" />
+                </div>
+            </div>
+        </div>
+
+        @if (Model.Campaigns.Count > 0)
+        {
+            <div class="section-header mt-8">
+                <div class="section-header__text">
+                    <span class="eyebrow">Live campaigns</span>
+                    <h2 class="display-2 mt-4">Or fund a specific need</h2>
+                </div>
+                <a class="btn-text" href="/campaigns">All campaigns <partial name="_Icon" model="@("arrow-right")" /></a>
+            </div>
+            <div class="campaign-grid">
+                @for (var i = 0; i < Model.Campaigns.Count; i++)
+                {
+                    var campaign = Model.Campaigns[i];
+                    var progress = campaign.TargetAmount <= 0 ? 0 : Math.Min(100, (int)Math.Round(campaign.RaisedAmount / campaign.TargetAmount * 100));
+                    <a class="campaign-card" href="/campaigns/@campaign.Slug">
+                        <div class="campaign-card__media">
+                            @ContentImages.Picture(ContentImages.ForCampaign(campaign, i), campaign.Title)
+                        </div>
+                        <div class="campaign-card__body">
+                            <h3>@campaign.Title</h3>
+                            <div class="progress"><div class="progress__bar" style="--progress-value:@(progress)%"></div></div>
+                            <div class="campaign-card__amounts">
+                                <span><strong>@ContentImages.Money(campaign.RaisedAmount)</strong></span>
+                                <span>of @ContentImages.Money(campaign.TargetAmount)</span>
+                            </div>
+                        </div>
+                    </a>
+                }
+            </div>
+        }
+    </div>
+</section>

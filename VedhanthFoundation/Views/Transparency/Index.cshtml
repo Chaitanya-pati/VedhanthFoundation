@@ -1,0 +1,124 @@
+@model TransparencyPageViewModel
+@using VedhanthFoundation.Helpers
+@{
+    var content = Model.Content;
+}
+
+<section class="page-hero">
+    <div class="container">
+        <div class="page-hero__inner" data-reveal>
+            <nav class="breadcrumbs" aria-label="Breadcrumb">
+                <a href="/">Home</a><span class="sep">/</span><span aria-current="page">Transparency</span>
+            </nav>
+            <span class="eyebrow">Accountability</span>
+            <h1 class="display-2">Transparency and certifications.</h1>
+            <p class="lead">Registration, tax-exemption and audit documents are published here once verified. Nothing unverified is presented as a claim.</p>
+        </div>
+    </div>
+</section>
+
+<section class="section section--white">
+    <div class="container">
+        <div class="section-header">
+            <div class="section-header__text">
+                <span class="eyebrow">Certifications</span>
+                <h2 class="display-2 mt-4">Statutory status</h2>
+            </div>
+        </div>
+
+        @if (content.Certifications.Count == 0)
+        {
+            <partial name="_EmptyState" model="@(("Certification details pending", "Registration, 12A and 80G references appear here once the documents are verified by the office.", "file-badge"))" />
+        }
+        else
+        {
+            <div class="grid-3" data-reveal-stagger>
+                @foreach (var cert in content.Certifications)
+                {
+                    <article class="card">
+                        <div class="split">
+                            <span class="badge @(cert.IsVerified ? "badge--success" : "badge--warning")">
+                                @(cert.IsVerified ? "Verified" : "Pending verification")
+                            </span>
+                            <span class="eyebrow eyebrow--plain" style="font-size:.66rem;">@cert.BadgeLabel</span>
+                        </div>
+                        <h3 class="mt-4" style="font-size:1.15rem;">@cert.Title</h3>
+                        @if (!string.IsNullOrWhiteSpace(cert.ReferenceNumber))
+                        {
+                            <p class="text-muted" style="font-size:var(--fs-small);">Reference: @cert.ReferenceNumber</p>
+                        }
+                        @if (!string.IsNullOrWhiteSpace(cert.IssuingAuthority))
+                        {
+                            <p class="text-muted" style="font-size:var(--fs-small);">Issued by @cert.IssuingAuthority</p>
+                        }
+                        @if (cert.ValidToUtc.HasValue)
+                        {
+                            <p class="text-muted" style="font-size:var(--fs-small);">Valid to @DateDisplay.ToIst(cert.ValidToUtc)</p>
+                        }
+                    </article>
+                }
+            </div>
+        }
+    </div>
+</section>
+
+<section class="section section--ivory">
+    <div class="container">
+        <div class="section-header">
+            <div class="section-header__text">
+                <span class="eyebrow">Documents</span>
+                <h2 class="display-2 mt-4">Reports and statements</h2>
+                <p class="lead mt-4">Audited statements and annual reports are published with the auditor's signature.</p>
+            </div>
+        </div>
+
+        @if (content.Documents.Count == 0)
+        {
+            <partial name="_EmptyState" model="@(("No documents published yet", "Signed annual reports and audited statements appear here once approved for release.", "scroll-text"))" />
+        }
+        else
+        {
+            <div class="table-wrap">
+                <table class="table">
+                    <thead>
+                        <tr><th>Document</th><th>Category</th><th>Period</th><th>Status</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var doc in content.Documents)
+                        {
+                            <tr>
+                                <td><strong>@doc.Title</strong></td>
+                                <td>@(doc.Category ?? "—")</td>
+                                <td>@DateDisplay.ToIst(doc.PeriodFromUtc) – @DateDisplay.ToIst(doc.PeriodToUtc)</td>
+                                <td>
+                                    @if (doc.DocumentMedia is not null)
+                                    {
+                                        <a class="btn btn--outline btn--sm" href="/@doc.DocumentMedia.RelativePath.TrimStart('/')">Download</a>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge badge--warning">Awaiting upload</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</section>
+
+<section class="section section--white">
+    <div class="container">
+        <div class="prose">
+            <h2>How funds are handled</h2>
+            <ul>
+                <li>Every donation is receipted with a unique number; corrections are made by reversal, never by editing a record.</li>
+                <li>Donations are applied to the campaign stated at the time of donation, or to closely related welfare work where a campaign closes oversubscribed.</li>
+                <li>Beneficiary payments are recorded against a case reference and reconciled monthly.</li>
+                <li>Audited statements are placed before the board and published once signed.</li>
+            </ul>
+        </div>
+    </div>
+</section>

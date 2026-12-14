@@ -1,0 +1,75 @@
+@model AuditLog
+@{
+    ViewData["Title"] = "Audit entry";
+    var changes = ViewData["Changes"] as string;
+}
+
+<nav class="breadcrumbs" aria-label="Breadcrumb">
+    <a href="/admin">Dashboard</a>
+    <span aria-hidden="true">/</span>
+    <a href="/admin/audit">Audit trail</a>
+    <span aria-hidden="true">/</span>
+    <span aria-current="page">@AdminReportService.Humanize(Model.Action)</span>
+</nav>
+
+<header class="admin-head">
+    <div>
+        <p class="admin-head__eyebrow">Audit entry</p>
+        <h1>@AdminReportService.Humanize(Model.Action) · @(Model.EntityType ?? "System")</h1>
+        <p class="admin-head__lede">@Model.Summary</p>
+    </div>
+    <div class="page-head__actions">
+        <a class="btn btn--ghost" href="/admin/audit">Back to trail</a>
+    </div>
+</header>
+
+<div class="detail-grid">
+    <section class="panel" aria-labelledby="entry-facts">
+        <div class="panel__head"><h2 id="entry-facts">Record</h2></div>
+        <div class="panel__body">
+            <dl class="admin-facts">
+                <dt>When</dt>
+                <dd>@DateDisplay.ToIst(Model.OccurredAtUtc, "dd MMM yyyy 'at' HH:mm") IST <span class="text-muted">(@Model.OccurredAtUtc.ToString("yyyy-MM-dd HH:mm:ss") UTC)</span></dd>
+                <dt>Administrator</dt>
+                <dd>@(Model.UserDisplayName ?? "System") @if (!string.IsNullOrWhiteSpace(Model.UserId)) { <span class="text-muted">(@Model.UserId)</span> }</dd>
+                <dt>Action</dt>
+                <dd>@AdminReportService.Humanize(Model.Action)</dd>
+                <dt>Outcome</dt>
+                <dd>
+                    <span class="status-pill status-pill--@(Model.Outcome == AuditOutcome.Success ? "ok" : Model.Outcome == AuditOutcome.Denied ? "denied" : "failed")">
+                        @AdminReportService.Humanize(Model.Outcome)
+                    </span>
+                </dd>
+                <dt>Record type</dt>
+                <dd>@(Model.EntityType ?? "—")</dd>
+                <dt>Record id</dt>
+                <dd><code>@(Model.EntityId ?? "—")</code></dd>
+                <dt>Correlation id</dt>
+                <dd><code>@(Model.CorrelationId ?? "—")</code></dd>
+                <dt>IP address</dt>
+                <dd>@(Model.IpAddress ?? "—")</dd>
+                <dt>User agent</dt>
+                <dd class="cell-wrap">@(Model.UserAgent ?? "—")</dd>
+                <dt>Entry id</dt>
+                <dd><code>@Model.Id</code></dd>
+            </dl>
+        </div>
+    </section>
+
+    <section class="panel" aria-labelledby="entry-changes">
+        <div class="panel__head"><h2 id="entry-changes">Recorded changes</h2></div>
+        <div class="panel__body">
+            @if (string.IsNullOrWhiteSpace(changes))
+            {
+                <p class="text-muted">This action recorded no field-level changes.</p>
+            }
+            else
+            {
+                <pre class="audit-json" tabindex="0" aria-label="Recorded change data">@changes</pre>
+            }
+            <p class="report-foot">
+                This entry cannot be edited or deleted. Sensitive values are redacted before storage.
+            </p>
+        </div>
+    </section>
+</div>

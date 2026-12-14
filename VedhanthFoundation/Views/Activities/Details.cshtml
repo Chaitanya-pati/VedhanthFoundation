@@ -1,0 +1,115 @@
+@model ActivityDetailViewModel
+@using VedhanthFoundation.Helpers
+@{
+    var drive = Model.Activity;
+}
+
+<section class="page-hero">
+    <div class="container">
+        <div class="page-hero__inner" data-reveal>
+            <nav class="breadcrumbs" aria-label="Breadcrumb">
+                <a href="/">Home</a><span class="sep">/</span><a href="/activities">Activities</a><span class="sep">/</span><span aria-current="page">@drive.Title</span>
+            </nav>
+            <span class="eyebrow">@(drive.Category?.Label() ?? "Activity")</span>
+            <h1 class="display-2">@drive.Title</h1>
+            <div class="cluster mt-4">
+                <span class="badge badge--neutral">@drive.DriveState.Label()</span>
+                <span class="text-muted" style="font-size:var(--fs-small);">@DateDisplay.ToIst(drive.StartedAtUtc ?? drive.CreatedAtUtc)</span>
+                @if (!string.IsNullOrWhiteSpace(drive.Location))
+                {
+                    <span class="text-muted" style="font-size:var(--fs-small);">· @drive.Location</span>
+                }
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="section section--white">
+    <div class="container">
+        <div class="split-section__media" style="aspect-ratio:16/8;margin-bottom:clamp(2rem,4vw,3rem);">
+            @ContentImages.Picture(ContentImages.ForDrive(drive), drive.Title, eager: true)
+        </div>
+
+        <div class="prose">
+            @if (!string.IsNullOrWhiteSpace(drive.Story))
+            {
+                <p>@drive.Story</p>
+            }
+            else
+            {
+                <p>@(drive.Summary ?? drive.Tagline)</p>
+            }
+        </div>
+
+        @if (drive.Impacts.Count > 0)
+        {
+            <div class="stats-grid mt-8" style="background:var(--border-subtle);border-color:var(--border-subtle);" data-reveal>
+                @foreach (var impact in drive.Impacts.Where(i => i.IsVerified))
+                {
+                    <div class="stat" style="background:var(--white);">
+                        <span class="stat__value" style="color:var(--forest);">@impact.Value<span class="stat__suffix">@impact.Unit</span></span>
+                        <span class="stat__label" style="color:var(--text-primary);">@impact.Metric</span>
+                        <span class="stat__context" style="color:var(--text-muted);">Verified</span>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+</section>
+
+@if (drive.Media.Any(m => m.IsPublishableImage))
+{
+    var publishable = drive.Media.Where(m => m.IsPublishableImage).OrderBy(m => m.DisplayOrder).ToList();
+    <section class="section section--ivory">
+        <div class="container">
+            <span class="eyebrow">Gallery</span>
+            <p class="text-muted" style="max-width:60ch;margin-top:var(--space-2);">
+                Every photograph here was taken with the consent of the people shown; images that include children
+                are published only when written consent from a guardian is on file.
+            </p>
+            <div class="gallery-grid mt-6">
+                @foreach (var media in publishable)
+                {
+                    <button class="gallery-item" type="button" data-lightbox aria-label="Open image: @(media.Caption ?? media.MediaAsset.AltText)">
+                        @ContentImages.Picture("/" + media.MediaAsset.RelativePath.TrimStart('/'), media.MediaAsset.AltText ?? media.Caption ?? string.Empty)
+                    </button>
+                }
+            </div>
+        </div>
+    </section>
+}
+
+@if (Model.Related.Count > 0)
+{
+    <section class="section section--white" aria-labelledby="related-title">
+        <div class="container">
+            <span class="eyebrow">Related activities</span>
+            <h2 id="related-title" class="display-3" style="font-size:clamp(1.5rem,3vw,2rem);margin:var(--space-2) 0 var(--space-5);">More from this work.</h2>
+            <div class="card-grid">
+                @foreach (var related in Model.Related)
+                {
+                    <article class="card">
+                        <span class="badge badge--neutral" style="margin-bottom:var(--space-2);">@(related.Category?.Label() ?? "Activity")</span>
+                        <h3 style="font-size:var(--fs-h3);margin:0 0 var(--space-2);"><a href="/activities/@related.Slug" style="color:inherit;">@related.Title</a></h3>
+                        <p style="margin:0;color:var(--text-muted);">@(related.Summary ?? related.Tagline ?? "Read the field record.")</p>
+                    </article>
+                }
+            </div>
+        </div>
+    </section>
+}
+
+<section class="section cta-band">
+    <div class="container">
+        <div class="cta-band__inner">
+            <div>
+                <h2 class="display-2">Support the next drive.</h2>
+                <p>Volunteers and contributions make each activity possible.</p>
+            </div>
+            <div class="cta-band__actions">
+                <a class="btn btn--inverse btn--lg" href="/volunteer">Volunteer</a>
+                <a class="btn btn--outline btn--lg" href="/donate">Donate</a>
+            </div>
+        </div>
+    </div>
+</section>

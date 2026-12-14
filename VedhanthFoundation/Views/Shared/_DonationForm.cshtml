@@ -1,0 +1,55 @@
+@model DonationFormModel
+<form method="post" action="/donate" class="stack" novalidate>
+    @Html.AntiForgeryToken()
+    <input type="hidden" asp-for="CampaignId" />
+
+    <div class="form-grid">
+        <div class="field field--half">
+            <label asp-for="Amount">Amount (INR)</label>
+            <input class="input" asp-for="Amount" type="number" min="1" step="100" inputmode="numeric" required />
+            <span asp-validation-for="Amount" class="field-error"></span>
+            <div class="cluster" style="gap:.4rem;">
+                <button type="button" class="chip" data-amount="500">₹500</button>
+                <button type="button" class="chip" data-amount="1000">₹1,000</button>
+                <button type="button" class="chip" data-amount="5000">₹5,000</button>
+                <button type="button" class="chip" data-amount="10000">₹10,000</button>
+            </div>
+        </div>
+        <div class="field field--half">
+            <label asp-for="DonorName">Your name</label>
+            <input class="input" asp-for="DonorName" autocomplete="name" required />
+            <span asp-validation-for="DonorName" class="field-error"></span>
+        </div>
+        <div class="field field--half">
+            <label asp-for="Email">Email</label>
+            <input class="input" asp-for="Email" type="email" autocomplete="email" />
+            <span asp-validation-for="Email" class="field-error"></span>
+        </div>
+        <div class="field field--half">
+            <label asp-for="Phone">Phone</label>
+            <input class="input" asp-for="Phone" type="tel" autocomplete="tel" />
+            <span asp-validation-for="Phone" class="field-error"></span>
+        </div>
+        <div class="field field--half">
+            <label asp-for="PanNumber">PAN (for 80G receipt)</label>
+            <input class="input" asp-for="PanNumber" style="text-transform:uppercase;" maxlength="10" />
+            <span class="hint">Required only if you need an 80G tax receipt.</span>
+        </div>
+        <div class="field field--half">
+            <label class="label">Options</label>
+            <label class="checkbox"><input asp-for="Wants80GReceipt" type="checkbox" /> <span>I need an 80G receipt</span></label>
+            <label class="checkbox"><input asp-for="IsAnonymous" type="checkbox" /> <span>Publish my donation anonymously</span></label>
+        </div>
+        <div class="field">
+            <label asp-for="DedicationNote">Dedication note (optional)</label>
+            <textarea class="textarea" asp-for="DedicationNote" rows="3" maxlength="2000"></textarea>
+        </div>
+    </div>
+
+    <div class="alert alert--info">
+        <partial name="_Icon" model="@("info")" />
+        <span>Donations are recorded as pledges and confirmed by the office against the bank statement. No card details are collected on this website.</span>
+    </div>
+
+    <button class="btn btn--gold btn--lg" type="submit">Record my pledge <partial name="_Icon" model="@("arrow-right")" /></button>
+</form>

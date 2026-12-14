@@ -1,0 +1,69 @@
+/* ==========================================================================
+   Motion — restrained reveals driven by GSAP; CSS fallbacks here
+   ========================================================================== */
+
+[data-reveal] {
+    opacity: 0;
+    transform: translateY(18px);
+    transition: opacity 700ms var(--ease-out), transform 700ms var(--ease-out);
+}
+
+[data-reveal].is-visible,
+.no-motion [data-reveal] {
+    opacity: 1;
+    transform: none;
+}
+
+[data-reveal-stagger] > * {
+    opacity: 0;
+    transform: translateY(16px);
+    transition: opacity 620ms var(--ease-out), transform 620ms var(--ease-out);
+}
+
+[data-reveal-stagger].is-visible > *,
+.no-motion [data-reveal-stagger] > * {
+    opacity: 1;
+    transform: none;
+}
+
+[data-reveal-stagger].is-visible > *:nth-child(2) { transition-delay: 80ms; }
+[data-reveal-stagger].is-visible > *:nth-child(3) { transition-delay: 160ms; }
+[data-reveal-stagger].is-visible > *:nth-child(4) { transition-delay: 240ms; }
+[data-reveal-stagger].is-visible > *:nth-child(5) { transition-delay: 320ms; }
+[data-reveal-stagger].is-visible > *:nth-child(6) { transition-delay: 400ms; }
+
+.hero__media[data-reveal] { transform: translateY(24px) scale(0.99); }
+
+/* Subtle parallax target */
+[data-parallax] { will-change: transform; }
+
+/* Progress bars animate in when revealed */
+.is-visible .progress__bar { transition: width 1100ms var(--ease-out); }
+
+@media (prefers-reduced-motion: reduce) {
+    [data-reveal],
+    [data-reveal-stagger] > * {
+        opacity: 1 !important;
+        transform: none !important;
+        transition: none !important;
+    }
+}
+
+/* Reveals are a progressive enhancement: never hide content from users
+   without scripting, or from print and reader-style renders. */
+@media (scripting: none) {
+    [data-reveal],
+    [data-reveal-stagger] > * {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+@media print {
+    [data-reveal],
+    [data-reveal-stagger] > * {
+        opacity: 1 !important;
+        transform: none !important;
+        transition: none !important;
+    }
+}

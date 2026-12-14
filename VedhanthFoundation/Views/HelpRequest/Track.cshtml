@@ -1,0 +1,96 @@
+@model TrackPageViewModel
+@using VedhanthFoundation.Helpers
+@{
+    var status = Model.Result?.Status;
+    var history = Model.Result?.Steps ?? Array.Empty<TrackingStep>();
+    var currentIndex = history.Count - 1;
+}
+
+<section class="page-hero">
+    <div class="container">
+        <div class="page-hero__inner" data-reveal>
+            <nav class="breadcrumbs" aria-label="Breadcrumb">
+                <a href="/">Home</a><span class="sep">/</span><span aria-current="page">Track a request</span>
+            </nav>
+            <span class="eyebrow">Private status</span>
+            <h1 class="display-2">Track your request.</h1>
+            <p class="lead">Enter the reference number and tracking code you received when you applied. Both are required — reference numbers alone cannot open a request.</p>
+        </div>
+    </div>
+</section>
+
+<section class="section section--white">
+    <div class="container container--narrow">
+        <form method="post" action="/track" class="card" style="display:grid;gap:var(--sp-4);">
+            @Html.AntiForgeryToken()
+            <div class="field">
+                <label for="reference">Reference number</label>
+                <input class="input" id="reference" name="reference" value="@Model.Reference" placeholder="VJF-HR-260101-AB12C" required autocomplete="off" />
+            </div>
+            <div class="field">
+                <label for="token">Tracking code</label>
+                <input class="input" id="token" name="token" value="@Model.Token" placeholder="Paste the tracking code" required autocomplete="off" />
+            </div>
+            @if (!string.IsNullOrWhiteSpace(Model.Error))
+            {
+                <div class="alert alert--danger" role="alert">
+                    <partial name="_Icon" model="@("circle-alert")" />
+                    <span>@Model.Error</span>
+                </div>
+            }
+            <button class="btn btn--primary" type="submit">Check status</button>
+        </form>
+
+        @if (Model.Result is not null)
+        {
+            <div class="card mt-6" data-reveal>
+                <div class="split">
+                    <div>
+                        <span class="eyebrow">@Model.Result.ReferenceNumber</span>
+                        <h2 class="mt-4" style="font-size:var(--fs-h3);">@HelpRequestWorkflow.ToPublicLabel(Model.Result.Status)</h2>
+                        <p class="text-muted" style="font-size:var(--fs-small);margin:0;">Submitted @DateDisplay.ToIst(Model.Result.SubmittedAtUtc, "dd MMM yyyy, HH:mm") IST</p>
+                    </div>
+                    <span class="badge @(status is HelpRequestStatus.Completed ? "badge--success" : status is HelpRequestStatus.Rejected or HelpRequestStatus.Cancelled ? "badge--danger" : "badge--info")">
+                        @HelpRequestWorkflow.ToPublicLabel(Model.Result.Status)
+                    </span>
+                </div>
+
+                @if (!string.IsNullOrWhiteSpace(Model.Result.PublicMessage))
+                {
+                    <div class="alert alert--neutral mt-6">
+                        <partial name="_Icon" model="@("info")" />
+                        <span>@Model.Result.PublicMessage</span>
+                    </div>
+                }
+
+                <ol class="timeline mt-6">
+                    @for (var i = 0; i < history.Count; i++)
+                    {
+                        var step = history[i];
+                        var cls = i == currentIndex ? "is-current" : i < currentIndex ? "is-done" : "";
+                        <li class="@cls">
+                            <time>@DateDisplay.ToIst(step.ChangedAtUtc, "dd MMM yyyy, HH:mm") IST</time>
+                            <strong>@HelpRequestWorkflow.ToPublicLabel(step.Status)</strong>
+                            @if (!string.IsNullOrWhiteSpace(step.Note))
+                            {
+                                <p>@step.Note</p>
+                            }
+                        </li>
+                    }
+                </ol>
+
+                <p class="text-muted mt-6" style="font-size:var(--fs-caption);">
+                    Internal notes and case discussions are never shown here. If you think something is wrong, call the office with your reference number.
+                </p>
+            </div>
+        }
+        else if (Model.Searched && Model.Error is null)
+        {
+            <div class="empty-state mt-6">
+                <div class="empty-state__icon"><partial name="_Icon" model="@("search")" /></div>
+                <h3>Enter both values</h3>
+                <p>A reference number and tracking code are both required to view a request.</p>
+            </div>
+        }
+    </div>
+</section>

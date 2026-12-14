@@ -1,0 +1,42 @@
+@model HelpRequestPageViewModel
+
+<section class="page-hero">
+    <div class="container">
+        <div class="page-hero__inner" data-reveal>
+            <nav class="breadcrumbs" aria-label="Breadcrumb">
+                <a href="/">Home</a><span class="sep">/</span><span aria-current="page">Request help</span>
+            </nav>
+            <span class="eyebrow">Confidential intake</span>
+            <h1 class="display-2">Request help.</h1>
+            <p class="lead">Four short steps. You will receive a reference number and a private tracking code immediately, and a coordinator will contact you usually within two working days.</p>
+        </div>
+    </div>
+</section>
+
+<section class="section section--white">
+    <div class="container container--narrow">
+        <div class="split" style="margin-bottom:var(--sp-6);">
+            <p class="text-muted" style="font-size:var(--fs-small);margin:0;">
+                <partial name="_Icon" model="@("lock")" /> Your details are never published.
+            </p>
+            <a class="btn-text" href="/track">Already applied? Track a request <partial name="_Icon" model="@("arrow-right")" /></a>
+        </div>
+
+        <partial name="_HelpRequestForm" model="@Model.Form" />
+    </div>
+</section>
+
+<section class="section section--ivory">
+    <div class="container container--narrow">
+        <div class="prose">
+            <h2>What happens next</h2>
+            <ol>
+                <li>A reference number and tracking code are issued as soon as you submit.</li>
+                <li>A coordinator calls using your preferred contact method.</li>
+                <li>Documents may be requested privately — never uploaded publicly.</li>
+                <li>A decision is recorded with reasons and shared with you.</li>
+            </ol>
+            <p class="text-muted">If you cannot use this form, call the office or visit during office hours. Our staff will complete it with you.</p>
+        </div>
+    </div>
+</section>

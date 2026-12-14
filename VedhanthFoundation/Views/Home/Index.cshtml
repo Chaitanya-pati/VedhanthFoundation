@@ -1,8 +1,411 @@
-﻿@{
-    ViewData["Title"] = "Home Page";
+﻿@model HomePageViewModel
+@using VedhanthFoundation.Helpers
+@{
+    var hero = Model.Content.Hero;
+    var org = Model.Content.Organization;
+    var services = Model.Content.Services;
+    var stats = Model.Content.Statistics;
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
-</div>
+<section class="hero" aria-labelledby="hero-title">
+    <div class="container">
+        <div class="hero__grid">
+            <div class="hero__copy">
+                <span class="eyebrow">Serving communities since the foundation's inception</span>
+                <h1 id="hero-title" class="display-1">
+                    @(hero?.Heading ?? "Every life deserves dignity, care and hope.")
+                </h1>
+                @if (!string.IsNullOrWhiteSpace(hero?.Description))
+                {
+                    <p class="hero__lead">@hero!.Description</p>
+                }
+                else
+                {
+                    <p class="hero__lead">We work alongside elderly persons, children, students and families facing hardship — with care that is consistent, documented and dignified.</p>
+                }
+
+                <div class="hero__actions">
+                    <a class="btn btn--primary btn--lg" href="/donate">
+                        Donate Now <partial name="_Icon" model="@("arrow-right")" />
+                    </a>
+                    <a class="btn btn--outline btn--lg" href="/request-help">Request Help</a>
+                </div>
+
+                <p class="hero__trust">
+                    <partial name="_Icon" model="@("shield-check")" />
+                    <span>@(hero?.TrustNote ?? "Registration and tax exemption details are published once verified")</span>
+                </p>
+            </div>
+
+            <div class="hero__media" data-reveal data-parallax data-parallax-strength="26">
+                <figure class="hero__figure">
+                    @ContentImages.Picture("/images/demo/child-welfare.jpg", "Children supported by the foundation's education programme", eager: true, sizes: "(max-width: 900px) 100vw, 45vw")
+                    <figcaption class="hero__caption">Care that stays — not a one-time gesture</figcaption>
+                </figure>
+                <div class="hero__badge" aria-hidden="true">
+                    <strong>5</strong>
+                    <span>Programme areas</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="trust-strip" aria-label="Registrations and certifications">
+    <div class="container">
+        <span class="trust-strip__label">Verified status</span>
+        @if (Model.Content.Certifications.Count > 0)
+        {
+            foreach (var cert in Model.Content.Certifications)
+            {
+                <a class="trust-item" href="/transparency">
+                    <span class="badge badge--gold">@(cert.BadgeLabel ?? "Verified")</span>
+                    <strong>@cert.Title</strong>
+                </a>
+            }
+        }
+        else
+        {
+            <span class="trust-item">
+                <partial name="_Icon" model="@("badge-check")" />
+                <span>Registration, 12A and 80G references are published here once the documents are verified.</span>
+                <a class="btn-text" href="/transparency">Transparency <partial name="_Icon" model="@("arrow-right")" /></a>
+            </span>
+        }
+    </div>
+</section>
+
+<section class="section section--ivory" aria-labelledby="about-title">
+    <div class="container">
+        <div class="split-section">
+            <div class="split-section__media" data-reveal>
+                @ContentImages.Picture("/images/demo/elderly-care.jpg", "An elderly person receiving support from a caregiver", sizes: "(max-width: 900px) 100vw, 45vw")
+                <div class="split-section__stat">
+                    <strong>Documented, individual care</strong>
+                    <span>Every case follows a written plan and a named coordinator.</span>
+                </div>
+            </div>
+            <div data-reveal>
+                <span class="eyebrow">01 — Who we are</span>
+                <h2 id="about-title" class="display-2 mt-4">A foundation built on steady, unglamorous service.</h2>
+                <p class="lead mt-4">
+                    @(org?.AboutSummary ?? "Vedhanth Janseva Foundation works alongside communities to provide elderly care, child welfare, education support, healthcare assistance and shelter support.")
+                </p>
+                <ul class="pull-list">
+                    <li><partial name="_Icon" model="@("check")" /><span>Requests are reviewed by a coordinator, never decided by an algorithm.</span></li>
+                    <li><partial name="_Icon" model="@("check")" /><span>Personal and beneficiary information stays private, always.</span></li>
+                    <li><partial name="_Icon" model="@("check")" /><span>Published numbers appear only after verification.</span></li>
+                </ul>
+                <div class="cluster mt-6">
+                    <a class="btn btn--outline" href="/about">About the foundation</a>
+                    <a class="btn-text" href="/about/mission">Mission &amp; values <partial name="_Icon" model="@("arrow-right")" /></a>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="section section--white" aria-labelledby="services-title">
+    <div class="container">
+        <div class="section-header">
+            <div class="section-header__text" data-reveal>
+                <span class="eyebrow">02 — Our work</span>
+                <h2 id="services-title" class="display-2 mt-4">Five programmes, each with its own discipline.</h2>
+                <p class="lead mt-4">Different needs require different responses. Each programme has defined eligibility, a documented process and a coordinator accountable for the outcome.</p>
+            </div>
+            <a class="btn-text" href="/our-work">All programmes <partial name="_Icon" model="@("arrow-right")" /></a>
+        </div>
+
+        @if (services.Count == 0)
+        {
+            <partial name="_EmptyState" model="@(("Programmes are being prepared", "Approved programme descriptions will appear here once published.", "folder-open"))" />
+        }
+        else
+        {
+            <div class="service-grid" data-reveal-stagger>
+                @for (var i = 0; i < Math.Min(services.Count, 5); i++)
+                {
+                    var service = services[i];
+                    <a class="service-card @(i == 0 ? "service-card--feature" : "")" href="/our-work/@service.Slug">
+                        <div class="service-card__media">
+                            @ContentImages.Picture(ContentImages.ForService(service), ContentImages.AltForService(service))
+                        </div>
+                        <div class="service-card__body">
+                            <span class="service-card__icon" aria-hidden="true">
+                                <partial name="_Icon" model="@(service.IconName ?? "hand-heart")" />
+                            </span>
+                            <h3>@service.Title</h3>
+                            <p>@service.Summary</p>
+                            <span class="service-card__link">Explore programme <partial name="_Icon" model="@("arrow-right")" /></span>
+                        </div>
+                    </a>
+                }
+            </div>
+        }
+    </div>
+</section>
+
+<section class="section section--forest stats-band" aria-labelledby="impact-title">
+    <div class="container">
+        <div class="stats-band__head" data-reveal>
+            <span class="eyebrow">03 — Impact</span>
+            <h2 id="impact-title" class="display-2 mt-4">Numbers we can stand behind.</h2>
+            <p>Only figures that have been verified against our records are published here. Where a figure is not yet approved, nothing is shown.</p>
+        </div>
+
+        @if (stats.Count == 0)
+        {
+            <div class="alert alert--neutral" role="status">
+                <partial name="_Icon" model="@("info")" />
+                <span>Verified impact figures will be published after the next internal audit. We do not publish estimates.</span>
+            </div>
+        }
+        else
+        {
+            <div class="stats-grid" data-reveal-stagger>
+                @foreach (var stat in stats)
+                {
+                    <div class="stat">
+                        <span class="stat__value">
+                            @if (int.TryParse(stat.Value, out var numeric))
+                            {
+                                <span data-count="@numeric">0</span>
+                            }
+                            else
+                            {
+                                @stat.Value
+                            }
+                            @if (!string.IsNullOrWhiteSpace(stat.Suffix))
+                            {
+                                <span class="stat__suffix">@stat.Suffix</span>
+                            }
+                        </span>
+                        <span class="stat__label">@stat.Label</span>
+                        <span class="stat__context">@(stat.Context ?? "Verified against foundation records")</span>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+</section>
+
+<section class="section section--ivory" aria-labelledby="campaigns-title">
+    <div class="container">
+        <div class="section-header">
+            <div class="section-header__text" data-reveal>
+                <span class="eyebrow">04 — Campaigns</span>
+                <h2 id="campaigns-title" class="display-2 mt-4">Where support is needed now.</h2>
+                <p class="lead mt-4">Every campaign states its purpose, its target and exactly how funds are used.</p>
+            </div>
+            <a class="btn-text" href="/campaigns">All campaigns <partial name="_Icon" model="@("arrow-right")" /></a>
+        </div>
+
+        @if (Model.Campaigns.Count == 0)
+        {
+            <partial name="_EmptyState" model="@(("No live campaigns right now", "Approved campaigns appear here when they open. You can still support general welfare work.", "megaphone"))" />
+        }
+        else
+        {
+            <div class="campaign-grid" data-reveal-stagger>
+                @for (var i = 0; i < Model.Campaigns.Count; i++)
+                {
+                    var campaign = Model.Campaigns[i];
+                    var progress = campaign.TargetAmount <= 0 ? 0 : Math.Min(100, (int)Math.Round(campaign.RaisedAmount / campaign.TargetAmount * 100));
+                    <a class="campaign-card" href="/campaigns/@campaign.Slug">
+                        <div class="campaign-card__media">
+                            @ContentImages.Picture(ContentImages.ForCampaign(campaign, i), campaign.Title)
+                            @if (campaign.IsUrgent)
+                            {
+                                <span class="badge badge--danger">Urgent</span>
+                            }
+                            else
+                            {
+                                <span class="badge">@campaign.CampaignState</span>
+                            }
+                        </div>
+                        <div class="campaign-card__body">
+                            <h3>@campaign.Title</h3>
+                            <p>@(campaign.ShortDescription ?? campaign.Tagline)</p>
+                            <div class="campaign-card__progress">
+                                <div class="progress" role="progressbar" aria-valuenow="@progress" aria-valuemin="0" aria-valuemax="100" aria-label="Fundraising progress">
+                                    <div class="progress__bar" style="--progress-value:@(progress)%"></div>
+                                </div>
+                                <div class="campaign-card__amounts">
+                                    <span><strong>@ContentImages.Money(campaign.RaisedAmount)</strong> raised</span>
+                                    <span>of @ContentImages.Money(campaign.TargetAmount)</span>
+                                </div>
+                                <div class="campaign-card__foot">
+                                    <span class="badge badge--neutral">@campaign.DonorCount donors</span>
+                                    <span class="btn-text">Support <partial name="_Icon" model="@("arrow-right")" /></span>
+                                </div>
+                            </div>
+                        </div>
+                    </a>
+                }
+            </div>
+        }
+    </div>
+</section>
+
+<section class="section section--white" aria-labelledby="activities-title">
+    <div class="container">
+        <div class="section-header">
+            <div class="section-header__text" data-reveal>
+                <span class="eyebrow">05 — Activities</span>
+                <h2 id="activities-title" class="display-2 mt-4">Work as it happened.</h2>
+                <p class="lead mt-4">A record of camps, distributions and visits — documented as they took place.</p>
+            </div>
+            <a class="btn-text" href="/activities">All activities <partial name="_Icon" model="@("arrow-right")" /></a>
+        </div>
+
+        @if (Model.Activities.Count == 0)
+        {
+            <partial name="_EmptyState" model="@(("No activities published yet", "Field activities are documented and published after each drive.", "calendar-days"))" />
+        }
+        else
+        {
+            <div class="activity-list">
+                @for (var i = 0; i < Model.Activities.Count; i++)
+                {
+                    var drive = Model.Activities[i];
+                    <article class="activity-row" data-reveal>
+                        <div class="activity-row__media">
+                            @ContentImages.Picture(ContentImages.ForDrive(drive, i), drive.Title)
+                        </div>
+                        <div>
+                            <div class="activity-row__meta">
+                                <span>@DateDisplay.ToIst(drive.StartedAtUtc ?? drive.CreatedAtUtc)</span>
+                                <span>·</span>
+                                <span>@(drive.Location ?? "Location to be confirmed")</span>
+                                <span class="badge badge--neutral">@drive.DriveState.Label()</span>
+                            </div>
+                            <h3>@drive.Title</h3>
+                            <p>@(drive.Summary ?? drive.Tagline)</p>
+                            <a class="btn-text" href="/activities/@drive.Slug">Read the record <partial name="_Icon" model="@("arrow-right")" /></a>
+                        </div>
+                    </article>
+                }
+            </div>
+        }
+    </div>
+</section>
+
+@if (Model.Content.Testimonials.Count > 0)
+{
+    <section class="section section--ivory" aria-label="Testimonial">
+        <div class="container">
+            @{
+                var quote = Model.Content.Testimonials[0];
+            }
+            <div class="quote-block" data-reveal>
+                <span class="quote-mark" aria-hidden="true">&ldquo;</span>
+                <div>
+                    <blockquote>@quote.Quote</blockquote>
+                    <cite>
+                        @(quote.AuthorName ?? "Beneficiary")
+                        @if (!string.IsNullOrWhiteSpace(quote.AuthorRole))
+                        {
+                            <text> · @quote.AuthorRole</text>
+                        }
+                    </cite>
+                </div>
+            </div>
+        </div>
+    </section>
+}
+
+<section class="section section--white" aria-labelledby="trustees-title">
+    <div class="container">
+        <div class="section-header">
+            <div class="section-header__text" data-reveal>
+                <span class="eyebrow">06 — Governance</span>
+                <h2 id="trustees-title" class="display-2 mt-4">The people accountable for this work.</h2>
+            </div>
+            <a class="btn-text" href="/about/trustees">Trustees &amp; leadership <partial name="_Icon" model="@("arrow-right")" /></a>
+        </div>
+
+        @if (Model.Content.Trustees.Count == 0)
+        {
+            <partial name="_EmptyState" model="@(("Trustee profiles pending approval", "Profiles are published only after written approval from the foundation.", "users"))" />
+        }
+        else
+        {
+            <div class="trustee-grid" data-reveal-stagger>
+                @foreach (var trustee in Model.Content.Trustees.Take(4))
+                {
+                    <article class="trustee-card">
+                        <div class="trustee-card__photo trustee-card__photo--placeholder">
+                            <span style="font-family:var(--font-display);font-size:2rem;">@ContentImages.Initials(trustee.FullName)</span>
+                        </div>
+                        <div class="trustee-card__body">
+                            <h3>@trustee.FullName</h3>
+                            <p>@(trustee.Role ?? "Trustee")</p>
+                            @if (!string.IsNullOrWhiteSpace(trustee.Biography))
+                            {
+                                <p class="bio">@trustee.Biography</p>
+                            }
+                        </div>
+                    </article>
+                }
+            </div>
+        }
+    </div>
+</section>
+
+<section class="section cta-band" aria-labelledby="volunteer-title">
+    <div class="container">
+        <div class="cta-band__inner">
+            <div data-reveal>
+                <span class="eyebrow" style="color:var(--gold-soft)">07 — Get involved</span>
+                <h2 id="volunteer-title" class="display-2 mt-4">Give time. It is the resource we need most.</h2>
+                <p>Volunteers support camps, distributions, visits and office work. Register once and a coordinator will match you to work in your area.</p>
+            </div>
+            <div class="cta-band__actions" data-reveal>
+                <a class="btn btn--inverse btn--lg" href="/volunteer">Become a volunteer</a>
+                <a class="btn btn--outline btn--lg" href="/donate">Donate instead</a>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="section section--ivory" aria-labelledby="location-title">
+    <div class="container">
+        <div class="contact-grid">
+            <div data-reveal>
+                <span class="eyebrow">08 — Visit us</span>
+                <h2 id="location-title" class="display-2 mt-4">Come in, or call first.</h2>
+                <p class="lead mt-4">Our office is the fastest route to a decision on a request. If travel is difficult, submit a request online and a coordinator will call you.</p>
+                <div class="cluster mt-6">
+                    <a class="btn btn--primary" href="/contact">Contact &amp; location</a>
+                    <a class="btn-text" href="/request-help">Request help online <partial name="_Icon" model="@("arrow-right")" /></a>
+                </div>
+            </div>
+            <div class="card" data-reveal>
+                <ul class="contact-list">
+                    <li>
+                        <span class="icon-wrap"><partial name="_Icon" model="@("map-pin")" /></span>
+                        <div>
+                            <strong>Office</strong>
+                            @if (org is not null && !string.IsNullOrWhiteSpace(org.City))
+                            {
+                                <span>@org.AddressLine1 @org.City @org.State</span>
+                            }
+                            else
+                            {
+                                <span>Address is published once confirmed by the foundation.</span>
+                            }
+                        </div>
+                    </li>
+                    <li>
+                        <span class="icon-wrap"><partial name="_Icon" model="@("phone")" /></span>
+                        <div><strong>Phone</strong><span>@(org?.PrimaryPhone ?? "Phone number to be published")</span></div>
+                    </li>
+                    <li>
+                        <span class="icon-wrap"><partial name="_Icon" model="@("clock")" /></span>
+                        <div><strong>Hours</strong><span>@(org?.OfficeHours ?? "Office hours to be published")</span></div>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</section>

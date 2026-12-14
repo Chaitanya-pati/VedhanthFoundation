@@ -1,0 +1,220 @@
+@model ReportPageViewModel
+@{
+    var descriptor = Model.Descriptor;
+    ViewData["Title"] = descriptor?.Title ?? "Report";
+    var result = Model.Result;
+
+    string Build(string? sort = null, bool? desc = null, int? page = null)
+    {
+        var parts = new List<string>();
+        void Add(string key, string? value)
+        {
+            if (!string.IsNullOrWhiteSpace(value)) parts.Add($"{key}={Uri.EscapeDataString(value)}");
+        }
+
+        Add("range", Model.Range.ToString());
+        Add("from", Model.From?.ToString("yyyy-MM-dd"));
+        Add("to", Model.To?.ToString("yyyy-MM-dd"));
+        Add("status", Model.Status);
+        Add("category", Model.Category);
+        Add("search", Model.Search);
+        Add("sort", sort ?? Model.Sort);
+        Add("desc", (desc ?? Model.Descending) ? "true" : "false");
+        Add("page", (page ?? Model.Page).ToString());
+        Add("pageSize", Model.PageSize.ToString());
+        return parts.Count == 0 ? string.Empty : "?" + string.Join("&", parts);
+    }
+}
+
+<nav class="breadcrumbs" aria-label="Breadcrumb">
+    <a href="/admin">Dashboard</a>
+    <span aria-hidden="true">/</span>
+    <a href="/admin/reports">Reports</a>
+    <span aria-hidden="true">/</span>
+    <span aria-current="page">@descriptor?.Title</span>
+</nav>
+
+<header class="admin-head">
+    <div>
+        <p class="admin-head__eyebrow">Report</p>
+        <h1>@descriptor?.Title</h1>
+        <p class="admin-head__lede">@descriptor?.Description</p>
+    </div>
+    <div class="page-head__actions">
+        @if (Model.Scope.Exports)
+        {
+            <a class="btn btn--ghost" href="/admin/reports/@descriptor?.Key/export@(Build())&format=csv">
+                @await Html.PartialAsync("_Icon", "download") Export CSV
+            </a>
+            <a class="btn btn--ghost" href="/admin/reports/@descriptor?.Key/export@(Build())&format=excel">
+                @await Html.PartialAsync("_Icon", "download") Export Excel
+            </a>
+        }
+        <a class="btn btn--primary" href="/admin/reports/@descriptor?.Key/print@(Build())" target="_blank" rel="noopener">
+            Print view
+        </a>
+    </div>
+</header>
+
+@if (Model.DataUnavailable)
+{
+    <div class="alert alert--warning" role="alert">
+        <strong>Nothing to show.</strong> @Model.Error
+    </div>
+}
+
+<section class="card report-filters" aria-labelledby="filters-heading">
+    <h2 class="visually-hidden" id="filters-heading">Report filters</h2>
+    <form method="get" action="/admin/reports/@descriptor?.Key" class="filter-bar" role="search">
+        <div class="field">
+            <label class="label" for="range">Period</label>
+            <select class="select" id="range" name="range">
+                <option value="Last7Days" selected="@(Model.Range == ReportRange.Last7Days)">Last 7 days</option>
+                <option value="Last30Days" selected="@(Model.Range == ReportRange.Last30Days)">Last 30 days</option>
+                <option value="Last90Days" selected="@(Model.Range == ReportRange.Last90Days)">Last 90 days</option>
+                <option value="YearToDate" selected="@(Model.Range == ReportRange.YearToDate)">Year to date</option>
+                <option value="AllTime" selected="@(Model.Range == ReportRange.AllTime)">All time</option>
+                <option value="Custom" selected="@(Model.Range == ReportRange.Custom)">Custom range</option>
+            </select>
+        </div>
+        <div class="field">
+            <label class="label" for="from">From</label>
+            <input class="input" type="date" id="from" name="from" value="@Model.From?.ToString("yyyy-MM-dd")" />
+        </div>
+        <div class="field">
+            <label class="label" for="to">To</label>
+            <input class="input" type="date" id="to" name="to" value="@Model.To?.ToString("yyyy-MM-dd")" />
+        </div>
+        @if (Model.StatusOptions.Count > 0)
+        {
+            <div class="field">
+                <label class="label" for="status">Status</label>
+                <select class="select" id="status" name="status">
+                    <option value="">Any</option>
+                    @foreach (var option in Model.StatusOptions)
+                    {
+                        <option value="@option.Value" selected="@(string.Equals(Model.Status, option.Value, StringComparison.OrdinalIgnoreCase))">@option.Label</option>
+                    }
+                </select>
+            </div>
+        }
+        @if (Model.CategoryOptions.Count > 0)
+        {
+            <div class="field">
+                <label class="label" for="category">Category</label>
+                <select class="select" id="category" name="category">
+                    <option value="">Any</option>
+                    @foreach (var option in Model.CategoryOptions)
+                    {
+                        <option value="@option.Value" selected="@(string.Equals(Model.Category, option.Value, StringComparison.OrdinalIgnoreCase))">@option.Label</option>
+                    }
+                </select>
+            </div>
+        }
+        <div class="field field--grow">
+            <label class="label" for="search">Search</label>
+            <input class="input" id="search" name="search" value="@Model.Search" placeholder="Reference, name or title" />
+        </div>
+        <div class="filter-bar__actions">
+            <button type="submit" class="btn btn--primary">Apply</button>
+            <a class="btn btn--ghost" href="/admin/reports/@descriptor?.Key">Reset</a>
+        </div>
+        <input type="hidden" name="sort" value="@Model.Sort" />
+        <input type="hidden" name="desc" value="@(Model.Descending ? "true" : "false")" />
+    </form>
+</section>
+
+@if (result is not null)
+{
+    <section class="summary-strip" aria-label="Report totals">
+        @foreach (var item in result.Summary)
+        {
+            <div class="summary">
+                <span class="summary__label">@item.Label</span>
+                <strong class="summary__value">@item.Value</strong>
+                @if (!string.IsNullOrWhiteSpace(item.Hint))
+                {
+                    <span class="summary__hint">@item.Hint</span>
+                }
+            </div>
+        }
+    </section>
+
+    <p class="report-meta">
+        <span>@result.TotalCount.ToString("N0") record(s) match</span>
+        <span>Window: @ReportExporter.DateWindow(result.FromUtc, result.ToUtc)</span>
+        <span>Generated @DateDisplay.ToIst(result.GeneratedAtUtc, "dd MMM yyyy HH:mm") IST</span>
+    </p>
+
+    @if (!string.IsNullOrWhiteSpace(result.Note))
+    {
+        <p class="report-note">@result.Note</p>
+    }
+
+    <div class="card" style="padding:0;overflow:auto;">
+        <table class="admin-table admin-table--report">
+            <thead>
+                <tr>
+                    @foreach (var column in result.Columns)
+                    {
+                        var isSorted = string.Equals(result.SortKey, column.Key, StringComparison.OrdinalIgnoreCase);
+                        <th scope="col" class="@(column.IsNumeric ? "num" : null)" aria-sort="@(isSorted ? (result.Descending ? "descending" : "ascending") : "none")">
+                            @if (column.Sortable)
+                            {
+                                <a class="sort-link" href="/admin/reports/@descriptor?.Key@(Build(sort: column.Key, desc: isSorted ? !result.Descending : true, page: 1))">
+                                    @column.Label
+                                    @if (isSorted)
+                                    {
+                                        <span aria-hidden="true">@(result.Descending ? "↓" : "↑")</span>
+                                    }
+                                </a>
+                            }
+                            else
+                            {
+                                @column.Label
+                            }
+                        </th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                @if (result.Rows.Count == 0)
+                {
+                    <tr>
+                        <td colspan="@result.Columns.Count" class="text-muted">No records match these filters.</td>
+                    </tr>
+                }
+                @foreach (var row in result.Rows)
+                {
+                    <tr>
+                        @for (var i = 0; i < row.Cells.Count; i++)
+                        {
+                            var column = i < result.Columns.Count ? result.Columns[i] : null;
+                            <td class="@(column?.IsNumeric == true ? "num" : null)">@row.Cells[i]</td>
+                        }
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    @if (result.TotalPages > 1)
+    {
+        <nav class="pagination mt-4" aria-label="Report pages">
+            @if (result.HasPrevious)
+            {
+                <a class="pagination__link" href="/admin/reports/@descriptor?.Key@(Build(page: result.Page - 1))">Previous</a>
+            }
+            <span class="pagination__state">Page @result.Page of @result.TotalPages</span>
+            @if (result.HasNext)
+            {
+                <a class="pagination__link" href="/admin/reports/@descriptor?.Key@(Build(page: result.Page + 1))">Next</a>
+            }
+        </nav>
+    }
+
+    <p class="report-foot">
+        CSV and Excel files contain every row that matches the filters, up to 5,000 rows.
+        Every export is recorded in the <a href="/admin/audit">audit trail</a>.
+    </p>
+}
