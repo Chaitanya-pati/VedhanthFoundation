@@ -151,6 +151,22 @@ public class R2StorageTests
     }
 
     [Fact]
+    public void ContentImagesServesKeysFromOtherFoldersThroughProxy()
+    {
+        ContentImages.Configure(null, "website", proxyR2: true);
+        Assert.Equal("/media/photos/old.webp", ContentImages.MediaUrl("photos/old.webp"));
+        Assert.Equal("/media/oldroot.webp", ContentImages.MediaUrl("oldroot.webp"));
+        Assert.Equal("/images/site/education-classroom.jpg", ContentImages.MediaUrl("images/site/education-classroom.jpg"));
+    }
+
+    [Fact]
+    public void ContentImagesKeepsStoredAbsoluteUrls()
+    {
+        ContentImages.Configure(null, "website", proxyR2: true);
+        Assert.Equal("https://media.example.org/a.webp", ContentImages.MediaUrl("https://media.example.org/a.webp"));
+    }
+
+    [Fact]
     public void ContentImagesUsesSameOriginProxyWhenNoPublicHost()
     {
         ContentImages.Configure(null, "website", proxyR2: true);

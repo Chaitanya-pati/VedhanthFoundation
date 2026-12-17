@@ -33,6 +33,9 @@ public static class ContentImages
     /// <summary>Turns a stored object key (MediaAsset.RelativePath) into a browser URL.</summary>
     public static string MediaUrl(string? relativePath)
     {
+        var raw = (relativePath ?? string.Empty).Trim();
+        if (raw.StartsWith("http://", StringComparison.OrdinalIgnoreCase) || raw.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+            return raw;
         var key = R2StorageService.NormalizeRelativeKey(relativePath);
         if (IsR2Key(key))
         {
@@ -49,11 +52,10 @@ public static class ContentImages
         if (key.Length == 0) return false;
         if (_r2FolderPrefix is not null && key.StartsWith(_r2FolderPrefix, StringComparison.OrdinalIgnoreCase))
             return key.Length > _r2FolderPrefix.Length;
-        if (key.StartsWith("media/", StringComparison.OrdinalIgnoreCase) && key.Length > "media/".Length)
-            return true;
-        if (key.StartsWith("uploads/", StringComparison.OrdinalIgnoreCase) && key.Length > "uploads/".Length)
-            return true;
-        return _r2FolderPrefix is null && !key.Contains('/');
+        if (_r2PublicBaseUrl is null && !_r2ProxyEnabled) return false;
+        // R2 display is active: anything outside the site's own static images folder is an
+        // R2 object, even if it was uploaded under an older folder setting.
+        return !key.StartsWith("images/", StringComparison.OrdinalIgnoreCase);
     }
     private static readonly Dictionary<string, string> DemoServiceImages = new(StringComparer.OrdinalIgnoreCase)
     {
