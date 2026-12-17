@@ -130,7 +130,11 @@ builder.Services.AddScoped<ICmsAdminService, CmsAdminService>();
 var r2Section = builder.Configuration.GetSection(R2Options.SectionName);
 builder.Services.Configure<R2Options>(r2Section);
 var r2Startup = r2Section.Get<R2Options>() ?? new R2Options();
-VedhanthFoundation.Helpers.ContentImages.Configure(r2Startup.ResolvePublicBaseUrl(), r2Startup.NormalizedFolder);
+// Only a public host (r2.dev or a custom domain) can be linked directly from an <img>.
+// The S3 API host (*.r2.cloudflarestorage.com) requires signed requests, so those images
+// are served same-origin through /media/<key> (MediaController -> signed R2 GET).
+var r2DirectBaseUrl = r2Startup.HasPublicHost ? r2Startup.ResolvePublicBaseUrl() : null;
+VedhanthFoundation.Helpers.ContentImages.Configure(r2DirectBaseUrl, r2Startup.NormalizedFolder, r2Startup.IsConfigured);
 builder.Services.AddSingleton<IR2StorageService, R2StorageService>();
 builder.Services.AddScoped<IMediaUploadService, MediaUploadService>();
 builder.Services.AddScoped<IDonationService, DonationService>();

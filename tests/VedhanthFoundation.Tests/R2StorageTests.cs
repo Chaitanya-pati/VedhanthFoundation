@@ -125,4 +125,37 @@ public class R2StorageTests
         ContentImages.Configure(null, "uploads");
         Assert.Equal("/images/photos/education.webp", ContentImages.MediaUrl("images/photos/education.webp"));
     }
+
+    [Fact]
+    public void CloudflareS3HostIsNotPublicButR2DevIs()
+    {
+        var s3Only = new R2Options
+        {
+            AccountId = "abc123",
+            Endpoint = "https://abc123.r2.cloudflarestorage.com",
+            Bucket = "site-media"
+        };
+        Assert.False(s3Only.HasPublicHost);
+
+        var withPublicBase = new R2Options
+        {
+            AccountId = "abc123",
+            Endpoint = "https://abc123.r2.cloudflarestorage.com",
+            Bucket = "site-media",
+            PublicBaseUrl = "https://pub-1234.r2.dev"
+        };
+        Assert.True(withPublicBase.HasPublicHost);
+
+        var publicEndpoint = new R2Options { Endpoint = "https://pub-1234.r2.dev", Bucket = "site-media" };
+        Assert.True(publicEndpoint.HasPublicHost);
+    }
+
+    [Fact]
+    public void ContentImagesUsesSameOriginProxyWhenNoPublicHost()
+    {
+        ContentImages.Configure(null, "website", proxyR2: true);
+        Assert.Equal("/media/website/a.webp", ContentImages.MediaUrl("website/a.webp"));
+        Assert.Equal("/media/website/a.webp", ContentImages.MediaUrl("/wwwroot/website/a.webp"));
+        Assert.Equal("/images/photos/education.webp", ContentImages.MediaUrl("images/photos/education.webp"));
+    }
 }

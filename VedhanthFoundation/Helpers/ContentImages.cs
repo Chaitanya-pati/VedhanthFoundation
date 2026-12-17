@@ -13,27 +13,33 @@ public static class ContentImages
 {
     private static string? _r2PublicBaseUrl;
     private static string? _r2FolderPrefix = "uploads/";
+    private static bool _r2ProxyEnabled;
 
     /// <summary>
-    /// Set once at startup from configuration ("R2:PublicBaseUrl" or the endpoint-derived
-    /// "Endpoint/Bucket" URL, plus "R2:Folder"). When present, media object keys under the
-    /// configured folder resolve to "BaseUrl/<key>", e.g. "Endpoint/Bucket/Folder/file.webp";
-    /// everything else keeps serving from the site's own files.
+    /// Set once at startup from configuration ("R2:Folder" and, when the bucket is served
+    /// publicly, "R2:PublicBaseUrl" or a public endpoint). Public hosts link to "BaseUrl/&lt;key&gt;".
+    /// When no public host is configured but R2 storage is, image URLs point at the app's
+    /// same-origin "/media/&lt;key&gt;" proxy, which reads the object from R2 with a signed GET.
+    /// Everything else keeps serving from the site's own files.
     /// </summary>
-    public static void Configure(string? r2PublicBaseUrl, string? r2Folder = null)
+    public static void Configure(string? r2PublicBaseUrl, string? r2Folder = null, bool proxyR2 = false)
     {
         _r2PublicBaseUrl = string.IsNullOrWhiteSpace(r2PublicBaseUrl) ? null : r2PublicBaseUrl.Trim().TrimEnd('/');
         var folder = (r2Folder ?? string.Empty).Trim().Trim('/');
         _r2FolderPrefix = folder.Length == 0 ? null : folder + "/";
+        _r2ProxyEnabled = proxyR2;
     }
 
     /// <summary>Turns a stored object key (MediaAsset.RelativePath) into a browser URL.</summary>
     public static string MediaUrl(string? relativePath)
     {
         var key = R2StorageService.NormalizeRelativeKey(relativePath);
-        if (_r2PublicBaseUrl is not null && IsR2Key(key))
+        if (IsR2Key(key))
         {
-            return $"{_r2PublicBaseUrl}/{key}";
+            if (_r2PublicBaseUrl is not null)
+                return $"{_r2PublicBaseUrl}/{key}";
+            if (_r2ProxyEnabled)
+                return "/media/" + string.Join("/", key.Split('/').Select(Uri.EscapeDataString));
         }
         return "/" + key;
     }

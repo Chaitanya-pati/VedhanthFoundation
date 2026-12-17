@@ -11,7 +11,7 @@
             <h2 id="cms-@Model.Kind-title">@Model.Title</h2>
             <p>@Model.Hint</p>
         </div>
-        <span class="badge badge--neutral">@liveCount of @rows.Count live</span>
+        <span class="badge badge--neutral" data-cms-live-count>@liveCount of @rows.Count live</span>
     </div>
 
     @if (rows.Count == 0)
@@ -45,7 +45,7 @@
                         {
                             var row = rows[i];
                             var published = row.Status == ContentStatus.Published;
-                            <tr data-cms-row>
+                            <tr data-cms-row data-cms-published="@(published ? "true" : "false")">
                                 <td>
                                     <input type="hidden" name="items[@i].Id" value="@row.Id" />
                                     <div class="cms-order">
@@ -87,6 +87,10 @@
                                 </td>
                                 <td>
                                     <div class="cell-actions">
+                                        @if (published && row.ShowOnWebsite && !string.IsNullOrWhiteSpace(row.Slug))
+                                        {
+                                            <a class="btn btn--ghost btn--sm" href="@Model.PublicBase/@row.Slug" target="_blank" rel="noopener">View</a>
+                                        }
                                         <a class="btn btn--ghost btn--sm" href="@Model.EditBase/@row.Id/edit">Edit</a>
                                     </div>
                                 </td>

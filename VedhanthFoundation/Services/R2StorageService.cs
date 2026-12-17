@@ -30,6 +30,21 @@ public sealed class R2Options
         && !string.IsNullOrWhiteSpace(Bucket)
         && (!string.IsNullOrWhiteSpace(Endpoint) || !string.IsNullOrWhiteSpace(AccountId));
 
+    /// <summary>
+    /// True when the resolved base URL is a public host (r2.dev URL or custom domain) the
+    /// browser can load directly. The S3 API host (*.r2.cloudflarestorage.com) is always
+    /// private, so those URLs are served through the app's /media proxy instead.
+    /// </summary>
+    public bool HasPublicHost
+    {
+        get
+        {
+            var baseUrl = ResolvePublicBaseUrl();
+            if (string.IsNullOrWhiteSpace(baseUrl) || !Uri.TryCreate(baseUrl, UriKind.Absolute, out var uri)) return false;
+            return !uri.Host.EndsWith(".r2.cloudflarestorage.com", StringComparison.OrdinalIgnoreCase);
+        }
+    }
+
     public string ServiceEndpoint => string.IsNullOrWhiteSpace(Endpoint)
         ? $"https://{AccountId.Trim()}.r2.cloudflarestorage.com"
         : Endpoint.Trim().TrimEnd('/');
@@ -74,6 +89,8 @@ public sealed class R2Options
 /// signing requests with AWS Signature Version 4 (region "auto", service "s3").
 /// Deliberately dependency-free: R2 needs nothing beyond plain HTTP + SigV4.
 /// </summary>
+public sealed record R2ObjectResult(byte[] Content, string ContentType);
+
 public interface IR2StorageService
 {
     bool IsConfigured { get; }
@@ -83,6 +100,8 @@ public interface IR2StorageService
     string BuildObjectKey(string relativeKey);
     Task<bool> PutObjectAsync(string key, byte[] content, string contentType, CancellationToken ct = default);
     Task<bool> DeleteObjectAsync(string key, CancellationToken ct = default);
+    /// <summary>Reads an object through the signed S3 API. Returns null when the object is missing.</summary>
+    Task<R2ObjectResult?> GetObjectAsync(string key, CancellationToken ct = default);
 }
 
 public sealed class R2StorageService : IR2StorageService
@@ -143,51 +162,7 @@ public sealed class R2StorageService : IR2StorageService
     {
         try
         {
-            var endpoint = new Uri(_options.EndpointBase);
-            var canonicalUri = CanonicalUri(endpoint.AbsolutePath, _options.Bucket, key);
-            var url = new Uri($"{endpoint.Scheme}://{endpoint.Host}{(endpoint.Port is 80 or 443 ? string.Empty : $":{endpoint.Port}")}{canonicalUri}");
-
-            var now = DateTime.UtcNow;
-            var amzDate = now.ToString("yyyyMMdd'T'HHmmss'Z'");
-            var dateStamp = now.ToString("yyyyMMdd");
-            var payloadHash = Sha256Hex(content);
-
-            var host = endpoint.Authority;
-            var signedHeaders = "host;x-amz-content-sha256;x-amz-date";
-            var canonicalHeaders =
-                $"host:{host}\n" +
-                $"x-amz-content-sha256:{payloadHash}\n" +
-                $"x-amz-date:{amzDate}\n";
-
-            var canonicalRequest = string.Join("\n",
-                method.Method,
-                canonicalUri,
-                string.Empty,
-                canonicalHeaders,
-                signedHeaders,
-                payloadHash);
-
-            var scope = $"{dateStamp}/auto/s3/aws4_request";
-            var stringToSign = string.Join("\n",
-                "AWS4-HMAC-SHA256",
-                amzDate,
-                scope,
-                Sha256Hex(Encoding.UTF8.GetBytes(canonicalRequest)));
-
-            var signingKey = Hmac(Hmac(Hmac(Hmac(Encoding.UTF8.GetBytes($"AWS4{_options.SecretAccessKey}"), dateStamp), "auto"), "s3"), "aws4_request");
-            var signature = ToHex(Hmac(signingKey, stringToSign));
-
-            var request = new HttpRequestMessage(method, url);
-            request.Headers.Host = host;
-            request.Headers.TryAddWithoutValidation("x-amz-date", amzDate);
-            request.Headers.TryAddWithoutValidation("x-amz-content-sha256", payloadHash);
-            request.Headers.TryAddWithoutValidation("Authorization",
-                $"AWS4-HMAC-SHA256 Credential={_options.AccessKeyId}/{scope}, SignedHeaders={signedHeaders}, Signature={signature}");
-            if (contentType is not null)
-                request.Content = new ByteArrayContent(content) { Headers = { ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue(contentType) } };
-            else if (content.Length > 0)
-                request.Content = new ByteArrayContent(content);
-
+            using var request = BuildSignedRequest(method, key, content, contentType);
             using var response = await Http.SendAsync(request, ct).ConfigureAwait(false);
             if (response.IsSuccessStatusCode) return true;
 
@@ -200,6 +175,80 @@ public sealed class R2StorageService : IR2StorageService
             _logger.LogWarning(ex, "R2 {Method} {Key} threw an exception.", method.Method, key);
             return false;
         }
+    }
+
+    public async Task<R2ObjectResult?> GetObjectAsync(string key, CancellationToken ct = default)
+    {
+        if (!IsConfigured) return null;
+        try
+        {
+            using var request = BuildSignedRequest(HttpMethod.Get, key, Array.Empty<byte>(), null);
+            using var response = await Http.SendAsync(request, ct).ConfigureAwait(false);
+            if (response.StatusCode == System.Net.HttpStatusCode.NotFound) return null;
+            if (!response.IsSuccessStatusCode)
+            {
+                var body = await response.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
+                _logger.LogWarning("R2 GET {Key} failed with {Status}: {Body}", key, (int)response.StatusCode, Summarize(body));
+                return null;
+            }
+            var bytes = await response.Content.ReadAsByteArrayAsync(ct).ConfigureAwait(false);
+            var contentType = response.Content.Headers.ContentType?.MediaType ?? "application/octet-stream";
+            return new R2ObjectResult(bytes, contentType);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "R2 GET {Key} threw an exception.", key);
+            return null;
+        }
+    }
+
+    private HttpRequestMessage BuildSignedRequest(HttpMethod method, string key, byte[] content, string? contentType)
+    {
+        var endpoint = new Uri(_options.EndpointBase);
+        var canonicalUri = CanonicalUri(endpoint.AbsolutePath, _options.Bucket, key);
+        var url = new Uri($"{endpoint.Scheme}://{endpoint.Host}{(endpoint.Port is 80 or 443 ? string.Empty : $":{endpoint.Port}")}{canonicalUri}");
+
+        var now = DateTime.UtcNow;
+        var amzDate = now.ToString("yyyyMMdd'T'HHmmss'Z'");
+        var dateStamp = now.ToString("yyyyMMdd");
+        var payloadHash = Sha256Hex(content);
+
+        var host = endpoint.Authority;
+        var signedHeaders = "host;x-amz-content-sha256;x-amz-date";
+        var canonicalHeaders =
+            $"host:{host}\n" +
+            $"x-amz-content-sha256:{payloadHash}\n" +
+            $"x-amz-date:{amzDate}\n";
+
+        var canonicalRequest = string.Join("\n",
+            method.Method,
+            canonicalUri,
+            string.Empty,
+            canonicalHeaders,
+            signedHeaders,
+            payloadHash);
+
+        var scope = $"{dateStamp}/auto/s3/aws4_request";
+        var stringToSign = string.Join("\n",
+            "AWS4-HMAC-SHA256",
+            amzDate,
+            scope,
+            Sha256Hex(Encoding.UTF8.GetBytes(canonicalRequest)));
+
+        var signingKey = Hmac(Hmac(Hmac(Hmac(Encoding.UTF8.GetBytes($"AWS4{_options.SecretAccessKey}"), dateStamp), "auto"), "s3"), "aws4_request");
+        var signature = ToHex(Hmac(signingKey, stringToSign));
+
+        var request = new HttpRequestMessage(method, url);
+        request.Headers.Host = host;
+        request.Headers.TryAddWithoutValidation("x-amz-date", amzDate);
+        request.Headers.TryAddWithoutValidation("x-amz-content-sha256", payloadHash);
+        request.Headers.TryAddWithoutValidation("Authorization",
+            $"AWS4-HMAC-SHA256 Credential={_options.AccessKeyId}/{scope}, SignedHeaders={signedHeaders}, Signature={signature}");
+        if (contentType is not null)
+            request.Content = new ByteArrayContent(content) { Headers = { ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue(contentType) } };
+        else if (content.Length > 0)
+            request.Content = new ByteArrayContent(content);
+        return request;
     }
 
     private static string CanonicalUri(string endpointPath, string bucket, string key)

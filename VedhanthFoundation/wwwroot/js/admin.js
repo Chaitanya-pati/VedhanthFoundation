@@ -742,4 +742,52 @@
             }
         });
     });
+
+    /* CMS visibility and order --------------------------------------------- */
+    $$("form[data-cms-form]").forEach((form) => {
+        const section = form.closest(".cms-section") || document;
+        const rows = () => $$("[data-cms-row]", form);
+        const orders = () => rows().map((row) => $("[data-cms-order]", row));
+
+        const updateLiveCount = () => {
+            const all = rows();
+            const live = all.filter((row) => row.dataset.cmsPublished === "true" && $(".cms-toggle input[type='checkbox']", row)?.checked).length;
+            const badge = $("[data-cms-live-count]", section);
+            if (badge) badge.textContent = `${live} of ${all.length} live`;
+        };
+
+        const submitForm = () => {
+            if (form.dataset.submitting === "true") return;
+            form.dataset.submitting = "true";
+            if (typeof form.requestSubmit === "function") form.requestSubmit();
+            else form.submit();
+        };
+
+        form.addEventListener("change", (event) => {
+            const box = event.target.closest(".cms-toggle input[type='checkbox']");
+            if (!box) return;
+            const label = box.closest(".cms-toggle")?.querySelector("span");
+            if (label) label.textContent = box.checked ? "Shown" : "Hidden";
+            updateLiveCount();
+        });
+
+        form.addEventListener("click", (event) => {
+            const btn = event.target.closest("[data-cms-move]");
+            if (!btn || btn.disabled) return;
+            const all = rows();
+            const row = btn.closest("[data-cms-row]");
+            const index = all.indexOf(row);
+            const target = btn.dataset.cmsMove === "up" ? index - 1 : index + 1;
+            if (index < 0 || target < 0 || target >= all.length) return;
+
+            const inputs = orders();
+            if ((Number(inputs[index].value) || 0) === (Number(inputs[target].value) || 0)) {
+                inputs.forEach((input, i) => { input.value = String(i + 1); });
+            }
+            const swap = inputs[index].value;
+            inputs[index].value = inputs[target].value;
+            inputs[target].value = swap;
+            submitForm();
+        });
+    });
 })();
