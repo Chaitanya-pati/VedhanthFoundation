@@ -57,10 +57,12 @@ public sealed record DriveParticipantInput(
     DateTime? ParticipatedAtUtc,
     string? Notes);
 
-public sealed record DriveActionResult(bool Success, Guid? Id, IReadOnlyList<string> Errors)
+public sealed record DriveActionResult(bool Success, Guid? Id, IReadOnlyList<string> Errors, IReadOnlyDictionary<string, string>? FieldErrors = null)
 {
     public static DriveActionResult Ok(Guid id) => new(true, id, Array.Empty<string>());
     public static DriveActionResult Fail(params string[] errors) => new(false, null, errors);
+    public static DriveActionResult Fail(IReadOnlyDictionary<string, string> fieldErrors) =>
+        new(false, null, fieldErrors.Values.ToList(), fieldErrors);
 }
 
 public sealed record DriveChangeResult(bool Success, string? Error)

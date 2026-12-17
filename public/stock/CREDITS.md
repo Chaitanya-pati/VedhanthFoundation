@@ -1,0 +1,3 @@
+- education-classroom.jpg: Photo by akshayapatra on Pixabay (https://pixabay.com/photos/children-india-education-classroom-876543/)
+- elderly-care-support.jpg: Photo by sabinevanerp on Pixabay (https://pixabay.com/photos/hands-old-old-age-senior-citizens-4344711/)
+- community-shelter-volunteers.jpg: Photo by criss_chengck10339 on Pixabay (https://pixabay.com/photos/children-india-volunteer-674513/)

@@ -12,35 +12,28 @@ public static class ContentImages
 {
     private static readonly Dictionary<string, string> DemoServiceImages = new(StringComparer.OrdinalIgnoreCase)
     {
-        ["elderly-care"] = "/images/demo/elderly-care.jpg",
-        ["child-welfare"] = "/images/demo/child-welfare.jpg",
-        ["student-education"] = "/images/demo/education.jpg",
-        ["healthcare"] = "/images/demo/healthcare.jpg",
-        ["shelter-rehabilitation"] = "/images/demo/shelter.jpg"
+        ["elderly-care"] = "/images/site/elderly-care-support.jpg",
+        ["child-welfare"] = "/images/site/community-shelter-volunteers.jpg",
+        ["student-education"] = "/images/site/education-classroom.jpg",
+        ["healthcare"] = "/images/site/elderly-care-support.jpg",
+        ["shelter-rehabilitation"] = "/images/site/community-shelter-volunteers.jpg"
     };
 
     private static readonly string[] CampaignFallback =
     {
-        "/images/demo/shelter.jpg", "/images/demo/child-welfare.jpg", "/images/demo/education.jpg"
+        "/images/site/community-shelter-volunteers.jpg",
+        "/images/site/education-classroom.jpg",
+        "/images/site/elderly-care-support.jpg"
     };
 
     private static readonly Dictionary<string, (int Width, int Height)> DemoDimensions = new(StringComparer.OrdinalIgnoreCase)
     {
-        ["/images/demo/child-welfare.jpg"] = (1280, 853),
-        ["/images/demo/education.jpg"] = (1280, 961),
-        ["/images/demo/elderly-care.jpg"] = (1280, 868),
-        ["/images/demo/healthcare.jpg"] = (1280, 854),
-        ["/images/demo/shelter.jpg"] = (1280, 512)
+        ["/images/site/education-classroom.jpg"] = (1920, 1280),
+        ["/images/site/elderly-care-support.jpg"] = (6000, 4000),
+        ["/images/site/community-shelter-volunteers.jpg"] = (4928, 3264)
     };
 
-    private static readonly Dictionary<string, string> DemoWebp = new(StringComparer.OrdinalIgnoreCase)
-    {
-        ["/images/demo/child-welfare.jpg"] = "/images/demo/child-welfare",
-        ["/images/demo/education.jpg"] = "/images/demo/education",
-        ["/images/demo/elderly-care.jpg"] = "/images/demo/elderly-care",
-        ["/images/demo/healthcare.jpg"] = "/images/demo/healthcare",
-        ["/images/demo/shelter.jpg"] = "/images/demo/shelter"
-    };
+    private static readonly Dictionary<string, string> DemoWebp = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
     /// Renders a responsive picture: a WebP srcset for the demo set, a lazy or eager image
@@ -86,7 +79,7 @@ public static class ContentImages
 
         return service.Slug is not null && DemoServiceImages.TryGetValue(service.Slug, out var path)
             ? path
-            : "/images/demo/child-welfare.jpg";
+            : "/images/site/community-shelter-volunteers.jpg";
     }
 
     public static string AltForService(WelfareService service) =>

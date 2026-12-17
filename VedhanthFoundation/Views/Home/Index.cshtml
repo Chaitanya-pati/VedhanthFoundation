@@ -39,7 +39,7 @@
 
             <div class="hero__media" data-reveal data-parallax data-parallax-strength="26">
                 <figure class="hero__figure">
-                    @ContentImages.Picture("/images/demo/child-welfare.jpg", "Children supported by the foundation's education programme", eager: true, sizes: "(max-width: 900px) 100vw, 45vw")
+                    @ContentImages.Picture("/images/site/education-classroom.jpg", "Children supported by the foundation's education programme", eager: true, sizes: "(max-width: 900px) 100vw, 45vw")
                     <figcaption class="hero__caption">Care that stays — not a one-time gesture</figcaption>
                 </figure>
                 <div class="hero__badge" aria-hidden="true">
@@ -56,7 +56,7 @@
         <span class="trust-strip__label">Visit us</span>
         <span class="trust-item">
             <partial name="_Icon" model="@("map-pin")" />
-            <span>Plot No. 15 &amp; 16, RS No. 61, Shahu Nagar Last Bus Stop, Shri Ram Colony, Kangrali BK, Belagavi – 590010, Karnataka</span>
+            <span>Plot No. 15 &amp; 16, RS No. 61, Shahu Nagar Last Bus Stop, Shri Ram Colony, Kangrali BK, Belagavi, Karnataka 590010</span>
         </span>
         <span class="trust-item">
             <partial name="_Icon" model="@("phone")" />
@@ -69,7 +69,7 @@
     <div class="container">
         <div class="split-section">
             <div class="split-section__media" data-reveal>
-                @ContentImages.Picture("/images/demo/elderly-care.jpg", "An elderly person receiving support from a caregiver", sizes: "(max-width: 900px) 100vw, 45vw")
+                @ContentImages.Picture("/images/site/elderly-care-support.jpg", "An elderly person receiving support from a caregiver", sizes: "(max-width: 900px) 100vw, 45vw")
                 <div class="split-section__stat">
                     <strong>Documented, individual care</strong>
                     <span>Every case follows a written plan and a named coordinator.</span>
@@ -378,11 +378,11 @@
                             <strong>Office</strong>
                             @if (org is not null && !string.IsNullOrWhiteSpace(org.City))
                             {
-                                <span>@org.AddressLine1, @org.AddressLine2, @org.City – @org.PostalCode, @org.State</span>
+                                <span>@org.AddressLine1, @org.AddressLine2, @org.City, @org.State @org.PostalCode</span>
                             }
                             else
                             {
-                                <span>Plot No. 15 &amp; 16, RS No. 61, Shahu Nagar Last Bus Stop, Shri Ram Colony, Kangrali BK, Belagavi – 590010, Karnataka</span>
+                                <span>Plot No. 15 &amp; 16, RS No. 61, Shahu Nagar Last Bus Stop, Shri Ram Colony, Kangrali BK, Belagavi, Karnataka 590010</span>
                             }
                         </div>
                     </li>

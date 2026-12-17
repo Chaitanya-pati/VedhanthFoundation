@@ -90,7 +90,7 @@ public sealed class SiteSeoService : ISiteSeoService
         }
     }
 
-    public string DefaultImageUrl => AbsoluteUrl(_options.DefaultImage ?? "/images/demo/child-welfare.jpg")!;
+    public string DefaultImageUrl => AbsoluteUrl(_options.DefaultImage ?? "/images/site/community-shelter-volunteers.jpg")!;
 
     public string AbsoluteUrl(string? path)
     {

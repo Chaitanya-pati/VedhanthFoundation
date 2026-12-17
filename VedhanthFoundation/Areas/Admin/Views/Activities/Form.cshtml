@@ -28,7 +28,8 @@
         <div class="form-grid">
             <div class="field">
                 <label class="field__label" for="drive-title">Title *</label>
-                <input class="input" id="drive-title" name="Drive.Title" value="@input.Title" required maxlength="200" />
+                <input class="input" id="drive-title" name="Drive.Title" value="@input.Title" required maxlength="200" aria-required="true" />
+                <span asp-validation-for="Drive.Title" class="field-error"></span>
             </div>
 
             <div class="field">
@@ -59,6 +60,7 @@
             <div class="field field--half">
                 <label class="field__label" for="drive-end">Ends (UTC)</label>
                 <input class="input" id="drive-end" type="datetime-local" name="Drive.EndsAtUtc" value="@(input.EndsAtUtc?.ToString("yyyy-MM-ddTHH:mm"))" />
+                <span asp-validation-for="Drive.EndsAtUtc" class="field-error"></span>
             </div>
 
             <div class="field">

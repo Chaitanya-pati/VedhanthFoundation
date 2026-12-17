@@ -121,8 +121,8 @@ public class DriveAdminService : IDriveAdminService
 
     public async Task<DriveActionResult> CreateAsync(DriveInput input, CancellationToken ct = default)
     {
-        var errors = Validate(input);
-        if (errors.Count > 0) return DriveActionResult.Fail(errors.ToArray());
+        var fieldErrors = ValidateFields(input);
+        if (fieldErrors.Count > 0) return DriveActionResult.Fail(fieldErrors);
 
         var coverMediaId = input.CoverMediaId;
         if (input.CoverImage is not null)
@@ -175,8 +175,8 @@ public class DriveAdminService : IDriveAdminService
             .FirstOrDefaultAsync(d => d.Id == id, ct);
         if (drive is null) return DriveActionResult.Fail("This drive no longer exists.");
 
-        var errors = Validate(input, drive.Id);
-        if (errors.Count > 0) return DriveActionResult.Fail(errors.ToArray());
+        var fieldErrors = ValidateFields(input);
+        if (fieldErrors.Count > 0) return DriveActionResult.Fail(fieldErrors);
 
         var coverMediaId = input.CoverMediaId;
         if (input.CoverImage is not null)
@@ -530,15 +530,16 @@ public class DriveAdminService : IDriveAdminService
         }
     }
 
-    private static List<string> Validate(DriveInput input, Guid? existingId = null)
+    /// <summary>Validates an activity and returns messages keyed to the form field, so the form can show them inline.</summary>
+    private static IReadOnlyDictionary<string, string> ValidateFields(DriveInput input)
     {
-        var errors = new List<string>();
-        if (string.IsNullOrWhiteSpace(input.Title)) errors.Add("A title is required.");
-        else if (input.Title.Trim().Length < 3) errors.Add("The title needs at least 3 characters.");
-        else if (input.Title.Trim().Length > 200) errors.Add("Keep the title under 200 characters.");
+        var fields = new Dictionary<string, string>();
+        if (string.IsNullOrWhiteSpace(input.Title)) fields["Drive.Title"] = "Title is required.";
+        else if (input.Title.Trim().Length < 3) fields["Drive.Title"] = "The title needs at least 3 characters.";
+        else if (input.Title.Trim().Length > 200) fields["Drive.Title"] = "Keep the title under 200 characters.";
         if (input.StartedAtUtc is not null && input.EndsAtUtc is not null && input.EndsAtUtc < input.StartedAtUtc)
-            errors.Add("The end date cannot be before the start date.");
-        return errors;
+            fields["Drive.EndsAtUtc"] = "The end date cannot be before the start date.";
+        return fields;
     }
 
     private void ApplyCoordinators(WelfareDrive drive, IReadOnlyList<DriveCoordinatorInput> coordinators)

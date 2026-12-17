@@ -19,12 +19,15 @@ public sealed class DemoContentSource
         MissionStatement = "To serve elderly persons, children, students and families in need with dignity, care and consistent support.",
         VisionStatement = "A society where every individual has access to basic care, education and a life of dignity.",
         AboutSummary = "Vedhanth Janseva Foundation works alongside communities to provide elderly care, child welfare, education support, healthcare assistance and shelter support.",
-        City = "Sample City",
-        State = "Sample State",
+        AddressLine1 = "Plot No. 15 & 16, RS No. 61, Shahu Nagar Last Bus Stop",
+        AddressLine2 = "Shri Ram Colony, Kangrali BK",
+        City = "Belagavi",
+        State = "Karnataka",
+        PostalCode = "590010",
         Country = "India",
-        PrimaryPhone = "+91 00000 00000",
-        PublicEmail = "contact@example.org",
-        OfficeHours = "Monday to Saturday, 10:00 to 18:00",
+        PrimaryPhone = "+91-9724805192",
+        PublicEmail = "contact@vedhanthfoundation.org",
+        OfficeHours = "Monday–Sunday, 7:00 AM – 11:00 PM",
         MapEmbedUrl = null,
         LastReviewedAtUtc = null
     };
@@ -86,32 +89,11 @@ public sealed class DemoContentSource
         }
     };
 
-    public IReadOnlyList<ImpactStatistic> Statistics { get; } = new List<ImpactStatistic>
-    {
-        new() { Label = "Families supported", Value = "Sample", Context = "Verified figures publish once approved", IsVerified = false, Status = ContentStatus.Published, DisplayOrder = 1 },
-        new() { Label = "Students in school", Value = "Sample", Context = "Verified figures publish once approved", IsVerified = false, Status = ContentStatus.Published, DisplayOrder = 2 },
-        new() { Label = "Elderly persons assisted", Value = "Sample", Context = "Verified figures publish once approved", IsVerified = false, Status = ContentStatus.Published, DisplayOrder = 3 },
-        new() { Label = "Volunteers engaged", Value = "Sample", Context = "Verified figures publish once approved", IsVerified = false, Status = ContentStatus.Published, DisplayOrder = 4 }
-    };
+    public IReadOnlyList<ImpactStatistic> Statistics { get; } = new List<ImpactStatistic>();
 
-    public IReadOnlyList<Trustee> Trustees { get; } = new List<Trustee>
-    {
-        new() { FullName = "Trustee name pending approval", Role = "Trustee", Biography = "Profiles are published only after written approval from the foundation.", IsLeadership = true, Status = ContentStatus.Published, DisplayOrder = 1 },
-        new() { FullName = "Trustee name pending approval", Role = "Trustee", Biography = "Profiles are published only after written approval from the foundation.", IsLeadership = true, Status = ContentStatus.Published, DisplayOrder = 2 },
-        new() { FullName = "Trustee name pending approval", Role = "Trustee", Biography = "Profiles are published only after written approval from the foundation.", IsLeadership = true, Status = ContentStatus.Published, DisplayOrder = 3 }
-    };
+    public IReadOnlyList<Trustee> Trustees { get; } = new List<Trustee>();
 
-    public IReadOnlyList<Testimonial> Testimonials { get; } = new List<Testimonial>
-    {
-        new()
-        {
-            Quote = "Sample testimonial text used for layout preview only. Real statements are published with the author's written consent.",
-            AuthorName = "Sample beneficiary",
-            AuthorRole = "Community member",
-            Status = ContentStatus.Published,
-            DisplayOrder = 1
-        }
-    };
+    public IReadOnlyList<Testimonial> Testimonials { get; } = new List<Testimonial>();
 
     public IReadOnlyList<CertificationDocument> Certifications { get; } = new List<CertificationDocument>
     {
@@ -126,64 +108,7 @@ public sealed class DemoContentSource
         new() { Title = "Audited financial statement (awaiting upload)", Category = "Financials", Summary = "Audited statements appear here once signed by the auditor.", Status = ContentStatus.Published, DisplayOrder = 2 }
     };
 
-    public IReadOnlyList<FundraisingCampaign> Campaigns { get; set; } = new List<FundraisingCampaign>
-    {
-        new()
-        {
-            Title = "Sample campaign — winter care kits",
-            Slug = "sample-winter-care-kits",
-            Tagline = "Layout preview campaign",
-            ShortDescription = "A sample campaign used to preview the listing and detail layouts. Replace with an approved campaign before publishing.",
-            Story = "This campaign exists only to preview the donation card, progress bar and detail page. Target and raised amounts are illustrative and are not claims about real fundraising.",
-            TargetAmount = 500000m,
-            RaisedAmount = 185000m,
-            DonorCount = 42,
-            CampaignState = CampaignStatus.Active,
-            Status = ContentStatus.Published,
-            Currency = "INR",
-            IsUrgent = false
-        },
-        new()
-        {
-            Title = "Sample campaign — school supplies",
-            Slug = "sample-school-supplies",
-            Tagline = "Layout preview campaign",
-            ShortDescription = "Second sample campaign for list and empty-state previews.",
-            Story = "Illustrative content for design review only.",
-            TargetAmount = 250000m,
-            RaisedAmount = 250000m,
-            DonorCount = 31,
-            CampaignState = CampaignStatus.Completed,
-            Status = ContentStatus.Published,
-            Currency = "INR"
-        }
-    };
+    public IReadOnlyList<FundraisingCampaign> Campaigns { get; set; } = new List<FundraisingCampaign>();
 
-    public IReadOnlyList<WelfareDrive> Drives { get; } = new List<WelfareDrive>
-    {
-        new()
-        {
-            Title = "Sample activity — community health camp",
-            Slug = "sample-community-health-camp",
-            Tagline = "Layout preview activity",
-            Summary = "Illustrative activity used to preview the editorial activity layout.",
-            Story = "Sample content for design review only. Replace with approved activity records.",
-            Location = "Sample location",
-            DriveState = DriveStatus.Completed,
-            Status = ContentStatus.Published,
-            Category = AssistanceCategory.Healthcare
-        },
-        new()
-        {
-            Title = "Sample activity — school kit distribution",
-            Slug = "sample-school-kit-distribution",
-            Tagline = "Layout preview activity",
-            Summary = "Illustrative activity used to preview the gallery grid.",
-            Story = "Sample content for design review only.",
-            Location = "Sample location",
-            DriveState = DriveStatus.InProgress,
-            Status = ContentStatus.Published,
-            Category = AssistanceCategory.StudentEducation
-        }
-    };
+    public IReadOnlyList<WelfareDrive> Drives { get; } = new List<WelfareDrive>();
 }

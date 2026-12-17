@@ -6,7 +6,7 @@
     var description = ViewData["Description"] as string
         ?? "Vedhanth Janseva Foundation works with elderly persons, children, students and families in need — offering care, education support, healthcare assistance and shelter support.";
     var canonical = Seo.CanonicalUrl(ViewData["Canonical"] as string);
-    var ogImage = Seo.AbsoluteUrl((ViewData["OgImage"] as string) ?? "/images/demo/child-welfare.jpg");
+    var ogImage = Seo.AbsoluteUrl((ViewData["OgImage"] as string) ?? "/images/site/community-shelter-volunteers.jpg");
     var ogType = ViewData["OgType"] as string ?? "website";
     var robots = ViewData["Robots"] as string ?? "index, follow, max-image-preview:large, max-snippet:-1";
     var jsonLd = ViewData["StructuredData"] as List<string> ?? new List<string>();

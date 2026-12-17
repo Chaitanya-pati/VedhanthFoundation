@@ -46,6 +46,8 @@ public class ActivitiesController : Controller
         var result = await _drives.CreateAsync(form.Drive, ct);
         if (!result.Success)
         {
+            if (result.FieldErrors is not null)
+                foreach (var e in result.FieldErrors) ModelState.AddModelError(e.Key, e.Value);
             foreach (var error in result.Errors) ModelState.AddModelError(string.Empty, error);
             await LoadOptionsAsync(ct);
             return View("Form", form);
@@ -73,6 +75,8 @@ public class ActivitiesController : Controller
         var result = await _drives.UpdateAsync(id, form.Drive, ct);
         if (!result.Success)
         {
+            if (result.FieldErrors is not null)
+                foreach (var e in result.FieldErrors) ModelState.AddModelError(e.Key, e.Value);
             foreach (var error in result.Errors) ModelState.AddModelError(string.Empty, error);
             await LoadOptionsAsync(ct);
             return View("Form", form);

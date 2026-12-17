@@ -1,5 +1,0 @@
-- child-welfare.jpg: Photo by akshayapatra on Pixabay (https://pixabay.com/photos/children-india-education-classroom-876543/)
-- healthcare.jpg: Photo by fernandozhiminaicela on Pixabay (https://pixabay.com/photos/treatment-hospital-clinic-medicine-4099432/)
-- elderly-care.jpg: Photo by MabelAmber on Pixabay (https://pixabay.com/photos/couple-love-marriage-elderly-3723548/)
-- education.jpg: Photo by lil_foot_ on Pixabay (https://pixabay.com/photos/open-book-library-education-read-1428428/)
-- shelter.jpg: Photo by geralt on Pixabay (https://pixabay.com/photos/integration-volunteer-hands-tree-3527263/)

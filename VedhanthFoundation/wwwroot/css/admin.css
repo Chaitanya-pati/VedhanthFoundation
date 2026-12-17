@@ -235,6 +235,10 @@
 .admin-table .cell-empty { padding: var(--sp-8) var(--sp-5); text-align: center; color: var(--text-muted); }
 
 /* Detail layout --------------------------------------------------------- */
+.card-row { display: grid; gap: var(--sp-5); grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); align-items: start; }
+@media (max-width: 700px) { .card-row { grid-template-columns: 1fr; } }
+.card-row > .card { min-width: 0; }
+
 .detail-grid { display: grid; gap: var(--sp-5); grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); align-items: start; }
 
 .definition-list { display: grid; gap: var(--sp-4); margin: 0; }
