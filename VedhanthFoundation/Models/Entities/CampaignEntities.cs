@@ -23,6 +23,32 @@ public class FundraisingCampaign : PublishableEntity
     public bool ShowOnWebsite { get; set; } = true;
     [MaxLength(450)] public string? OwnerUserId { get; set; }
     public ICollection<Donation> Donations { get; set; } = new List<Donation>();
+    public ICollection<FundraisingCampaignMedia> Media { get; set; } = new List<FundraisingCampaignMedia>();
+}
+
+public class FundraisingCampaignMedia : BaseEntity
+{
+    public Guid CampaignId { get; set; }
+    public FundraisingCampaign Campaign { get; set; } = null!;
+    public Guid MediaAssetId { get; set; }
+    public MediaAsset MediaAsset { get; set; } = null!;
+    [MaxLength(300)] public string? Caption { get; set; }
+    public int DisplayOrder { get; set; }
+
+    /// <summary>True when a person in the photograph can be identified (face, name tag, number plate…).</summary>
+    public bool ShowsIdentifiablePeople { get; set; }
+
+    /// <summary>True when the photograph includes anyone under 18.</summary>
+    public bool IncludesMinors { get; set; }
+
+    /// <summary>Written consent to publish is on file and covers every identifiable person.</summary>
+    public bool PublicationConsentVerified { get; set; }
+
+    [MaxLength(200)] public string? ConsentReference { get; set; }
+    public DateTime? ConsentVerifiedAtUtc { get; set; }
+
+    /// <summary>Safe to show on the public site: no identifiable people, or verified consent.</summary>
+    public bool IsPublishableImage => !ShowsIdentifiablePeople || PublicationConsentVerified;
 }
 
 public class Donor : ConcurrencyTrackedEntity

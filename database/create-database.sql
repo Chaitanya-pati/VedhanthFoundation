@@ -360,6 +360,27 @@ BEGIN
     );
 END;
 GO
+IF OBJECT_ID(N'[dbo].[FundraisingCampaignMedia]', N'U') IS NULL
+BEGIN
+    CREATE TABLE [FundraisingCampaignMedia] (
+        [Id] uniqueidentifier NOT NULL,
+        [CampaignId] uniqueidentifier NOT NULL,
+        [MediaAssetId] uniqueidentifier NOT NULL,
+        [Caption] nvarchar(300) NULL,
+        [DisplayOrder] int NOT NULL,
+        [ShowsIdentifiablePeople] bit NOT NULL,
+        [IncludesMinors] bit NOT NULL,
+        [PublicationConsentVerified] bit NOT NULL,
+        [ConsentReference] nvarchar(200) NULL,
+        [ConsentVerifiedAtUtc] datetime2 NULL,
+        [CreatedAtUtc] datetime2 NOT NULL,
+        [UpdatedAtUtc] datetime2 NULL,
+        CONSTRAINT [PK_FundraisingCampaignMedia] PRIMARY KEY ([Id]),
+        CONSTRAINT [FK_FundraisingCampaignMedia_FundraisingCampaigns_CampaignId] FOREIGN KEY ([CampaignId]) REFERENCES [FundraisingCampaigns] ([Id]) ON DELETE CASCADE,
+        CONSTRAINT [FK_FundraisingCampaignMedia_MediaAssets_MediaAssetId] FOREIGN KEY ([MediaAssetId]) REFERENCES [MediaAssets] ([Id]) ON DELETE CASCADE
+    );
+END;
+GO
 IF OBJECT_ID(N'[dbo].[HeroContents]', N'U') IS NULL
 BEGIN
     CREATE TABLE [HeroContents] (
@@ -1419,6 +1440,16 @@ BEGIN
     EXEC(N'CREATE UNIQUE INDEX [IX_WelfareServices_Slug] ON [WelfareServices] ([Slug]) WHERE [Slug] IS NOT NULL');
 END;
 GO
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE [name] = N'IX_FundraisingCampaignMedia_CampaignId' AND [object_id] = OBJECT_ID(N'[dbo].[FundraisingCampaignMedia]'))
+BEGIN
+    CREATE INDEX [IX_FundraisingCampaignMedia_CampaignId] ON [FundraisingCampaignMedia] ([CampaignId]);
+END;
+GO
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE [name] = N'IX_FundraisingCampaignMedia_MediaAssetId' AND [object_id] = OBJECT_ID(N'[dbo].[FundraisingCampaignMedia]'))
+BEGIN
+    CREATE INDEX [IX_FundraisingCampaignMedia_MediaAssetId] ON [FundraisingCampaignMedia] ([MediaAssetId]);
+END;
+GO
 
 IF NOT EXISTS (SELECT 1 FROM [__EFMigrationsHistory] WHERE [MigrationId] = N'20261217051430_InitialCreate')
    AND (SELECT COUNT(*) FROM sys.tables t
@@ -1427,6 +1458,14 @@ IF NOT EXISTS (SELECT 1 FROM [__EFMigrationsHistory] WHERE [MigrationId] = N'202
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
     VALUES (N'20261217051430_InitialCreate', N'8.0.11');
+END;
+GO
+
+IF NOT EXISTS (SELECT 1 FROM [__EFMigrationsHistory] WHERE [MigrationId] = N'20261217074347_AddCampaignMediaGallery')
+   AND OBJECT_ID(N'[dbo].[FundraisingCampaignMedia]', N'U') IS NOT NULL
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261217074347_AddCampaignMediaGallery', N'8.0.11');
 END;
 GO
 

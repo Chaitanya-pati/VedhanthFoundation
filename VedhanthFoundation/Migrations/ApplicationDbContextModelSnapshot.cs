@@ -873,6 +873,56 @@ namespace VedhanthFoundation.Migrations
                     b.ToTable("FundraisingCampaigns");
                 });
 
+            modelBuilder.Entity("VedhanthFoundation.Models.Entities.FundraisingCampaignMedia", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("CampaignId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Caption")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<string>("ConsentReference")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTime?>("ConsentVerifiedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("DisplayOrder")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IncludesMinors")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid>("MediaAssetId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("PublicationConsentVerified")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("ShowsIdentifiablePeople")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CampaignId");
+
+                    b.HasIndex("MediaAssetId");
+
+                    b.ToTable("FundraisingCampaignMedia");
+                });
+
             modelBuilder.Entity("VedhanthFoundation.Models.Entities.HelpRequest", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2970,6 +3020,25 @@ namespace VedhanthFoundation.Migrations
                     b.Navigation("CoverMedia");
                 });
 
+            modelBuilder.Entity("VedhanthFoundation.Models.Entities.FundraisingCampaignMedia", b =>
+                {
+                    b.HasOne("VedhanthFoundation.Models.Entities.FundraisingCampaign", "Campaign")
+                        .WithMany("Media")
+                        .HasForeignKey("CampaignId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("VedhanthFoundation.Models.Entities.MediaAsset", "MediaAsset")
+                        .WithMany()
+                        .HasForeignKey("MediaAssetId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Campaign");
+
+                    b.Navigation("MediaAsset");
+                });
+
             modelBuilder.Entity("VedhanthFoundation.Models.Entities.HelpRequest", b =>
                 {
                     b.HasOne("VedhanthFoundation.Models.Entities.ApplicationUser", "AssignedCoordinator")
@@ -3263,6 +3332,8 @@ namespace VedhanthFoundation.Migrations
             modelBuilder.Entity("VedhanthFoundation.Models.Entities.FundraisingCampaign", b =>
                 {
                     b.Navigation("Donations");
+
+                    b.Navigation("Media");
                 });
 
             modelBuilder.Entity("VedhanthFoundation.Models.Entities.HelpRequest", b =>

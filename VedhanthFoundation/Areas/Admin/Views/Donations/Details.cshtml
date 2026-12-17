@@ -58,34 +58,45 @@
     <div style="display:grid;gap:var(--sp-4);">
         @if (canWrite && Model.Status == DonationStatus.Pending)
         {
-            <div class="admin-detail-card">
-                <h2>Confirm payment</h2>
-                <form method="post" action="/admin/donations/@Model.Id/confirm" class="admin-form-card__section">
-                    @Html.AntiForgeryToken()
-                    <div class="field">
-                        <label class="field__label" for="confirm-ref">Payment reference</label>
-                        <input class="input" id="confirm-ref" name="paymentReference" maxlength="200" placeholder="UPI / bank / cheque reference" />
+            <div class="admin-detail-card admin-detail-card--pending">
+                <h2>Pending verification</h2>
+                <p class="text-muted" style="margin:0;font-size:var(--fs-small);line-height:1.55;">Check the payment reference or bank statement, then choose one action below. Confirming counts the donation toward campaign totals and issues the receipt.</p>
+                <div class="decision-grid">
+                    <div class="decision-card">
+                        <h3>Confirm payment</h3>
+                        <p>Money has arrived. Add the reference if you have it.</p>
+                        <form method="post" action="/admin/donations/@Model.Id/confirm" data-validate novalidate>
+                            @Html.AntiForgeryToken()
+                            <div class="field">
+                                <label class="field__label" for="confirm-ref">Payment reference</label>
+                                <input class="input" id="confirm-ref" name="paymentReference" maxlength="200" placeholder="UPI / bank / cheque reference" />
+                            </div>
+                            <div class="field">
+                                <label class="field__label" for="confirm-at">Received at (UTC)</label>
+                                <input class="input" id="confirm-at" name="receivedAtUtc" type="datetime-local" value="@DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm")" />
+                            </div>
+                            <button type="submit" class="btn btn--primary" data-saving-label="Confirming…">Confirm donation</button>
+                        </form>
                     </div>
-                    <div class="field">
-                        <label class="field__label" for="confirm-at">Received at (UTC)</label>
-                        <input class="input" id="confirm-at" name="receivedAtUtc" type="datetime-local" value="@DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm")" />
+                    <div class="decision-card">
+                        <h3>Mark as failed</h3>
+                        <p>Payment did not arrive or was cancelled. The donation leaves the pending queue.</p>
+                        <form method="post" action="/admin/donations/@Model.Id/fail" data-validate novalidate>
+                            @Html.AntiForgeryToken()
+                            <div class="field">
+                                <label class="field__label" for="fail-reason">Reason (optional)</label>
+                                <input class="input" id="fail-reason" name="reason" maxlength="500" placeholder="e.g. UPI payment not found" />
+                            </div>
+                            <button type="submit" class="btn btn--ghost" data-confirm="Mark this donation as failed?" data-saving-label="Updating…">Mark failed</button>
+                        </form>
                     </div>
-                    <button type="submit" class="btn btn--primary">Confirm donation</button>
-                </form>
-                <form method="post" action="/admin/donations/@Model.Id/fail" class="admin-form-card__section" style="border-top:1px solid var(--border-subtle);padding-top:var(--sp-4);">
-                    @Html.AntiForgeryToken()
-                    <div class="field">
-                        <label class="field__label" for="fail-reason">Or mark as failed</label>
-                        <input class="input" id="fail-reason" name="reason" maxlength="500" placeholder="Reason (optional)" />
-                    </div>
-                    <button type="submit" class="btn btn--ghost">Mark failed</button>
-                </form>
+                </div>
             </div>
         }
 
         @if (canWrite && Model.Status == DonationStatus.Confirmed)
         {
-            <div class="admin-detail-card">
+            <div class="admin-detail-card danger-zone">
                 <h2>Reverse or refund</h2>
                 <p class="text-muted" style="margin:0;font-size:var(--fs-small);">Reversed donations are excluded from totals and any issued receipt is voided. The record stays for audit.</p>
                 <form method="post" action="/admin/donations/@Model.Id/reverse" class="admin-form-card__section">
@@ -101,7 +112,7 @@
 
         @if (canWrite && Model.Status is DonationStatus.Pending or DonationStatus.Failed)
         {
-            <div class="admin-detail-card" style="border-color:rgba(150,50,47,0.28);">
+            <div class="admin-detail-card danger-zone">
                 <h2>Delete donation</h2>
                 <p class="text-muted" style="margin:0;font-size:var(--fs-small);">Pending and failed donations can be deleted. Confirmed donations must be reversed instead.</p>
                 <form method="post" action="/admin/donations/@Model.Id/delete" style="margin:0;">

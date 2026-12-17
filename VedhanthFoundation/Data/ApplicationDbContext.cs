@@ -29,6 +29,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, IdentityR
     public DbSet<AdmissionRecord> AdmissionRecords => Set<AdmissionRecord>();
 
     public DbSet<FundraisingCampaign> FundraisingCampaigns => Set<FundraisingCampaign>();
+    public DbSet<FundraisingCampaignMedia> FundraisingCampaignMedia => Set<FundraisingCampaignMedia>();
     public DbSet<Donor> Donors => Set<Donor>();
     public DbSet<Donation> Donations => Set<Donation>();
     public DbSet<PaymentTransaction> PaymentTransactions => Set<PaymentTransaction>();

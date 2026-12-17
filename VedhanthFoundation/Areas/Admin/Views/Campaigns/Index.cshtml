@@ -16,8 +16,12 @@
         CampaignStatus.Archived => "badge--neutral",
         _ => "badge--neutral"
     };
+    var canManageSite = User.HasClaim("permission", AdminPermissions.ContentRead);
     string Link(int page) =>
         $"/admin/campaigns?q={Uri.EscapeDataString(query.Search ?? "")}&state={query.State}&status={query.Status}&page={page}";
+    string TabLink(ContentStatus? status) =>
+        $"/admin/campaigns?q={Uri.EscapeDataString(query.Search ?? "")}&state={query.State}&status={(status?.ToString() ?? "")}";
+    var hasFilters = !string.IsNullOrWhiteSpace(query.Search) || query.State is not null || query.Status is not null;
 }
 
 <header class="admin-head">
@@ -26,13 +30,24 @@
         <h1>Campaigns</h1>
         <p>Create fundraising campaigns, add cover images and control what the website shows.</p>
     </div>
-    @if (canWrite)
-    {
-        <div class="admin-head__actions">
+    <div class="admin-head__actions">
+        @if (canManageSite)
+        {
+            <a class="btn btn--ghost" href="/admin/cms">Website visibility</a>
+        }
+        @if (canWrite)
+        {
             <a class="btn btn--primary" href="/admin/campaigns/new">New campaign</a>
-        </div>
-    }
+        }
+    </div>
 </header>
+
+<nav class="filter-tabs" aria-label="Filter campaigns by publication">
+    <a href="@TabLink(null)" class="@(query.Status is null ? "is-active" : "")" aria-current="@(query.Status is null ? "page" : null)">All campaigns</a>
+    <a href="@TabLink(ContentStatus.Draft)" class="@(query.Status == ContentStatus.Draft ? "is-active" : "")" aria-current="@(query.Status == ContentStatus.Draft ? "page" : null)">Drafts</a>
+    <a href="@TabLink(ContentStatus.Published)" class="@(query.Status == ContentStatus.Published ? "is-active" : "")" aria-current="@(query.Status == ContentStatus.Published ? "page" : null)">Published</a>
+    <a href="@TabLink(ContentStatus.Archived)" class="@(query.Status == ContentStatus.Archived ? "is-active" : "")" aria-current="@(query.Status == ContentStatus.Archived ? "page" : null)">Archived</a>
+</nav>
 
 <div class="admin-toolbar">
     <form method="get" action="/admin/campaigns" class="admin-search" role="search">
@@ -72,12 +87,16 @@
 @if (Model.Items.Count == 0)
 {
     <div class="admin-form-card">
-        <div class="admin-empty">
-            <strong>No campaigns match these filters</strong>
-            <span>Adjust the filters, or create a campaign to start raising funds on the website.</span>
-            @if (canWrite)
+        <div class="admin-empty empty-state">
+            <p class="empty-state__title">@(hasFilters ? "No campaigns match these filters" : "No campaigns yet")</p>
+            <p>@(hasFilters ? "Try another state, publication status or search term. Clearing the filters shows every campaign." : "Create a campaign to start raising funds on the website. You can save it as a draft and publish when it is ready.")</p>
+            @if (hasFilters)
             {
-                <a class="btn btn--primary" href="/admin/campaigns/new">New campaign</a>
+                <a class="btn btn--ghost" href="/admin/campaigns">Clear filters</a>
+            }
+            else if (canWrite)
+            {
+                <a class="btn btn--primary" href="/admin/campaigns/new">Create the first campaign</a>
             }
         </div>
     </div>
@@ -124,11 +143,11 @@ else
                         <td class="cell-num">@(row.DisplayOrder == 0 ? "—" : row.DisplayOrder.ToString())</td>
                         <td>
                             <div class="cell-actions">
-                                <a class="btn btn--ghost btn--sm" href="/admin/campaigns/@row.Id">View</a>
                                 @if (canWrite)
                                 {
-                                    <a class="btn btn--ghost btn--sm" href="/admin/campaigns/@row.Id/edit">Edit</a>
+                                    <a class="btn btn--primary btn--sm" href="/admin/campaigns/@row.Id/edit">Edit</a>
                                 }
+                                <a class="btn btn--ghost btn--sm" href="/admin/campaigns/@row.Id">View</a>
                             </div>
                         </td>
                     </tr>

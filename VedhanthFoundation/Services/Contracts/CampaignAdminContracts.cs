@@ -29,6 +29,24 @@ public sealed record CampaignInput(
 
 public sealed record CampaignListQuery(string? Search, CampaignStatus? State, ContentStatus? Status, int Page = 1);
 
+public sealed record CampaignMediaInput(
+    Guid MediaAssetId,
+    string? Caption,
+    int DisplayOrder,
+    bool ShowsIdentifiablePeople,
+    bool IncludesMinors,
+    bool PublicationConsentVerified,
+    string? ConsentReference,
+    IFormFile? ImageFile = null)
+{
+    public IReadOnlyList<IFormFile> ImageFiles =>
+        ImageFilesRaw is { Count: > 0 } ? ImageFilesRaw
+        : ImageFile is not null ? new[] { ImageFile }
+        : Array.Empty<IFormFile>();
+
+    public IFormFileCollection? ImageFilesRaw { get; init; }
+}
+
 public sealed record CampaignActionResult(bool Success, Guid? Id, IReadOnlyList<string> Errors)
 {
     public static CampaignActionResult Ok(Guid id) => new(true, id, Array.Empty<string>());
@@ -48,6 +66,8 @@ public interface ICampaignAdminService
     Task<CampaignActionResult> CreateAsync(CampaignInput input, CancellationToken ct = default);
     Task<CampaignActionResult> UpdateAsync(Guid id, CampaignInput input, CancellationToken ct = default);
     Task<CampaignChangeResult> SetPublishedAsync(Guid id, bool published, CancellationToken ct = default);
+    Task<CampaignChangeResult> AddMediaAsync(Guid campaignId, CampaignMediaInput input, CancellationToken ct = default);
+    Task<CampaignChangeResult> RemoveMediaAsync(Guid campaignId, Guid linkId, CancellationToken ct = default);
     Task<CampaignChangeResult> SetStateAsync(Guid id, CampaignStatus state, CancellationToken ct = default);
     Task<CampaignChangeResult> DeleteAsync(Guid id, CancellationToken ct = default);
     Task<IReadOnlyList<MediaAsset>> MediaOptionsAsync(CancellationToken ct = default);

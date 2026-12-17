@@ -38,7 +38,16 @@ public sealed record DriveMediaInput(
     bool IncludesMinors,
     bool PublicationConsentVerified,
     string? ConsentReference,
-    IFormFile? ImageFile = null);
+    IFormFile? ImageFile = null)
+{
+    /// <summary>All image files selected at once; ImageFile stays for the single-file path.</summary>
+    public IReadOnlyList<IFormFile> ImageFiles =>
+        ImageFilesRaw is { Count: > 0 } ? ImageFilesRaw
+        : ImageFile is not null ? new[] { ImageFile }
+        : Array.Empty<IFormFile>();
+
+    public IFormFileCollection? ImageFilesRaw { get; init; }
+}
 
 public sealed record DriveImpactInput(
     string Metric,

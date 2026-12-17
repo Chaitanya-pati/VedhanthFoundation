@@ -44,8 +44,12 @@ public class DriveMediaFormViewModel
     public bool PublicationConsentVerified { get; set; }
     public string? ConsentReference { get; set; }
     public IFormFile? ImageFile { get; set; }
+    public IFormFileCollection? ImageFiles { get; set; }
 
-    public DriveMediaInput ToInput() => new(MediaAssetId, Caption, DisplayOrder, ShowsIdentifiablePeople, IncludesMinors, PublicationConsentVerified, ConsentReference, ImageFile);
+    public DriveMediaInput ToInput() => new(MediaAssetId, Caption, DisplayOrder, ShowsIdentifiablePeople, IncludesMinors, PublicationConsentVerified, ConsentReference, ImageFile)
+    {
+        ImageFilesRaw = ImageFiles
+    };
 }
 
 public class DriveImpactFormViewModel

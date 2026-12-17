@@ -208,13 +208,13 @@
     <form method="post" enctype="multipart/form-data" action="/admin/activities/@Model.Id/media">
         @Html.AntiForgeryToken()
         <div class="field">
-            <span class="field__label">Upload a photo</span>
+            <span class="field__label">Upload photos (you can select several at once)</span>
             <div class="media-field">
                 <div class="media-field__row">
                     <img class="media-field__preview" id="gallery-preview" alt="Gallery image preview" width="148" height="96" hidden />
-                    <input type="file" id="gallery-file" name="ImageFile" accept="image/jpeg,image/png,image/webp,image/gif" data-image-preview="#gallery-preview" aria-describedby="gallery-hint" />
+                    <input type="file" id="gallery-file" name="ImageFiles" multiple accept="image/jpeg,image/png,image/webp,image/gif" data-image-preview="#gallery-preview" aria-describedby="gallery-hint" />
                 </div>
-                <p class="media-field__hint" id="gallery-hint">JPG, PNG, WebP or GIF up to 5 MB. Or leave empty and choose an existing image from the library below.</p>
+                <p class="media-field__hint" id="gallery-hint">JPG, PNG, WebP or GIF, up to 5 MB each, up to 12 at a time. The caption and consent answers below apply to all photos in this upload. Or leave empty and choose an existing image from the library below.</p>
             </div>
         </div>
         <label class="field">

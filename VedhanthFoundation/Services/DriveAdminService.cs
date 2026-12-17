@@ -283,35 +283,35 @@ public class DriveAdminService : IDriveAdminService
         var drive = await _db.WelfareDrives.AnyAsync(d => d.Id == driveId, ct);
         if (!drive) return DriveChangeResult.Fail("This drive no longer exists.");
 
+        var files = input.ImageFiles;
+        if (files.Count == 0 && input.MediaAssetId == Guid.Empty)
+            return DriveChangeResult.Fail("Upload an image file or choose a media asset from the library.");
+        if (files.Count > 12)
+            return DriveChangeResult.Fail("Upload at most 12 images at a time.");
+
         if (input.PublicationConsentVerified && (input.ShowsIdentifiablePeople || input.IncludesMinors) && string.IsNullOrWhiteSpace(input.ConsentReference))
             return DriveChangeResult.Fail("A consent reference (who consented, when, where filed) is required when consent is claimed.");
 
-        var mediaAssetId = input.MediaAssetId;
-        if (input.ImageFile is not null)
+        var added = 0;
+        foreach (var file in files)
         {
-            var upload = await _uploads.SaveImageAsync(input.ImageFile, input.Caption, input.Caption, ct);
-            if (!upload.Success) return DriveChangeResult.Fail(upload.Error!);
-            mediaAssetId = upload.Asset!.Id;
-        }
-        else
-        {
-            var assetExists = await _db.MediaAssets.AnyAsync(m => m.Id == mediaAssetId, ct);
-            if (!assetExists) return DriveChangeResult.Fail("Upload an image file or choose a media asset from the library.");
+            var upload = await _uploads.SaveImageAsync(file, input.Caption, input.Caption, ct);
+            if (!upload.Success) return added == 0 ? DriveChangeResult.Fail(upload.Error!) : DriveChangeResult.Fail($"{upload.Error} ({added} image(s) were added before the failure.)");
+
+            var link = NewDriveMediaLink(driveId, upload.Asset!.Id, input, added);
+            _db.WelfareDriveMedia.Add(link);
+            added++;
         }
 
-        var link = new WelfareDriveMedia
+        if (added == 0)
         {
-            DriveId = driveId,
-            MediaAssetId = mediaAssetId,
-            Caption = input.Caption?.Trim(),
-            DisplayOrder = input.DisplayOrder,
-            ShowsIdentifiablePeople = input.ShowsIdentifiablePeople,
-            IncludesMinors = input.IncludesMinors,
-            PublicationConsentVerified = input.PublicationConsentVerified,
-            ConsentReference = input.ConsentReference?.Trim(),
-            ConsentVerifiedAtUtc = input.PublicationConsentVerified ? DateTime.UtcNow : null
-        };
-        _db.WelfareDriveMedia.Add(link);
+            var assetExists = await _db.MediaAssets.AnyAsync(m => m.Id == input.MediaAssetId, ct);
+            if (!assetExists) return DriveChangeResult.Fail("Upload an image file or choose a media asset from the library.");
+
+            _db.WelfareDriveMedia.Add(NewDriveMediaLink(driveId, input.MediaAssetId, input, 0));
+            added = 1;
+        }
+
         try
         {
             await _db.SaveChangesAsync(ct);
@@ -323,9 +323,22 @@ public class DriveAdminService : IDriveAdminService
         }
 
         await _audit.LogAsync(AuditAction.Update, "WelfareDrive", driveId.ToString(),
-            $"Added gallery image (consent {(input.PublicationConsentVerified ? "verified" : "not verified")}).");
+            $"Added {added} gallery image(s) (consent {(input.PublicationConsentVerified ? "verified" : "not verified")}).");
         return DriveChangeResult.Ok();
     }
+
+    private static WelfareDriveMedia NewDriveMediaLink(Guid driveId, Guid mediaAssetId, DriveMediaInput input, int index) => new()
+    {
+        DriveId = driveId,
+        MediaAssetId = mediaAssetId,
+        Caption = input.Caption?.Trim(),
+        DisplayOrder = input.DisplayOrder + index,
+        ShowsIdentifiablePeople = input.ShowsIdentifiablePeople,
+        IncludesMinors = input.IncludesMinors,
+        PublicationConsentVerified = input.PublicationConsentVerified,
+        ConsentReference = input.ConsentReference?.Trim(),
+        ConsentVerifiedAtUtc = input.PublicationConsentVerified ? DateTime.UtcNow : null
+    };
 
     public async Task<DriveChangeResult> RemoveMediaAsync(Guid driveId, Guid linkId, CancellationToken ct = default)
     {

@@ -73,6 +73,7 @@ public sealed class CampaignAdminService : ICampaignAdminService
         {
             return await _db.FundraisingCampaigns.AsNoTracking()
                 .Include(c => c.CoverMedia)
+                .Include(c => c.Media).ThenInclude(m => m.MediaAsset)
                 .FirstOrDefaultAsync(c => c.Id == id, ct);
         }
         catch (Exception ex)
@@ -306,6 +307,86 @@ public sealed class CampaignAdminService : ICampaignAdminService
             return Array.Empty<MediaAsset>();
         }
     }
+
+    public async Task<CampaignChangeResult> AddMediaAsync(Guid campaignId, CampaignMediaInput input, CancellationToken ct = default)
+    {
+        var campaign = await _db.FundraisingCampaigns.AnyAsync(c => c.Id == campaignId, ct);
+        if (!campaign) return CampaignChangeResult.Fail("This campaign no longer exists.");
+
+        var files = input.ImageFiles;
+        if (files.Count == 0 && input.MediaAssetId == Guid.Empty)
+            return CampaignChangeResult.Fail("Upload an image file or choose a media asset from the library.");
+        if (files.Count > 12)
+            return CampaignChangeResult.Fail("Upload at most 12 images at a time.");
+        if (input.PublicationConsentVerified && (input.ShowsIdentifiablePeople || input.IncludesMinors) && string.IsNullOrWhiteSpace(input.ConsentReference))
+            return CampaignChangeResult.Fail("A consent reference (who consented, when, where filed) is required when consent is claimed.");
+
+        var added = 0;
+        foreach (var file in files)
+        {
+            var upload = await _uploads.SaveImageAsync(file, input.Caption, input.Caption, ct);
+            if (!upload.Success) return added == 0 ? CampaignChangeResult.Fail(upload.Error!) : CampaignChangeResult.Fail($"{upload.Error} ({added} image(s) were added before the failure.)");
+
+            _db.FundraisingCampaignMedia.Add(NewCampaignMediaLink(campaignId, upload.Asset!.Id, input, added));
+            added++;
+        }
+
+        if (added == 0)
+        {
+            var assetExists = await _db.MediaAssets.AnyAsync(m => m.Id == input.MediaAssetId, ct);
+            if (!assetExists) return CampaignChangeResult.Fail("Upload an image file or choose a media asset from the library.");
+
+            _db.FundraisingCampaignMedia.Add(NewCampaignMediaLink(campaignId, input.MediaAssetId, input, 0));
+            added = 1;
+        }
+
+        try
+        {
+            await _db.SaveChangesAsync(ct);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Campaign media add failed for {CampaignId}.", campaignId);
+            return CampaignChangeResult.Fail("The image could not be added. Please try again.");
+        }
+
+        await _audit.LogAsync(AuditAction.Update, "FundraisingCampaign", campaignId.ToString(),
+            $"Added {added} gallery image(s) (consent {(input.PublicationConsentVerified ? "verified" : "not verified")}).");
+        return CampaignChangeResult.Ok();
+    }
+
+    public async Task<CampaignChangeResult> RemoveMediaAsync(Guid campaignId, Guid linkId, CancellationToken ct = default)
+    {
+        var link = await _db.FundraisingCampaignMedia.FirstOrDefaultAsync(m => m.Id == linkId && m.CampaignId == campaignId, ct);
+        if (link is null) return CampaignChangeResult.Fail("This gallery image no longer exists.");
+
+        _db.FundraisingCampaignMedia.Remove(link);
+        try
+        {
+            await _db.SaveChangesAsync(ct);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Campaign media remove failed for {CampaignId}.", campaignId);
+            return CampaignChangeResult.Fail("The image could not be removed. Please try again.");
+        }
+
+        await _audit.LogAsync(AuditAction.Update, "FundraisingCampaign", campaignId.ToString(), "Removed a gallery image.");
+        return CampaignChangeResult.Ok();
+    }
+
+    private static FundraisingCampaignMedia NewCampaignMediaLink(Guid campaignId, Guid mediaAssetId, CampaignMediaInput input, int index) => new()
+    {
+        CampaignId = campaignId,
+        MediaAssetId = mediaAssetId,
+        Caption = input.Caption?.Trim(),
+        DisplayOrder = input.DisplayOrder + index,
+        ShowsIdentifiablePeople = input.ShowsIdentifiablePeople,
+        IncludesMinors = input.IncludesMinors,
+        PublicationConsentVerified = input.PublicationConsentVerified,
+        ConsentReference = input.ConsentReference?.Trim(),
+        ConsentVerifiedAtUtc = input.PublicationConsentVerified ? DateTime.UtcNow : null
+    };
 
     private async Task<string> ResolveSlugAsync(string? requested, string title, Guid? excludeId, CancellationToken ct)
     {

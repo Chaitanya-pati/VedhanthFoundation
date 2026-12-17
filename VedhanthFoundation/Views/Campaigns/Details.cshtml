@@ -34,6 +34,30 @@
                         <p>Contact the foundation office on +91-9724805192 for full details of this campaign.</p>
                     }
                 </div>
+                @{
+                    var gallery = campaign.Media
+                        .Where(m => m.IsPublishableImage)
+                        .OrderBy(m => m.DisplayOrder)
+                        .ToList();
+                }
+                @if (gallery.Count > 0)
+                {
+                    <div class="campaign-gallery mt-6" data-reveal>
+                        <h2 class="h3">Photos from this campaign</h2>
+                        <div class="gallery-grid">
+                            @foreach (var m in gallery)
+                            {
+                                <figure class="gallery-item">
+                                    <img src="@ContentImages.Url(m.MediaAsset)" alt="@(m.MediaAsset.AltText ?? m.Caption ?? campaign.Title)" loading="lazy" />
+                                    @if (!string.IsNullOrWhiteSpace(m.Caption))
+                                    {
+                                        <figcaption class="gallery-item__caption">@m.Caption</figcaption>
+                                    }
+                                </figure>
+                            }
+                        </div>
+                    </div>
+                }
             </div>
 
             <aside class="card" style="position:sticky;top:110px;" data-reveal>

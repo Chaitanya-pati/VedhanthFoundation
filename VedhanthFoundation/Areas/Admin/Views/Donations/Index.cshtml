@@ -17,6 +17,9 @@
     };
     string Link(int page) =>
         $"/admin/donations?q={Uri.EscapeDataString(query.Search ?? "")}&status={query.Status}&campaign={query.CampaignId}&page={page}";
+    string TabLink(DonationStatus? status) =>
+        $"/admin/donations?q={Uri.EscapeDataString(query.Search ?? "")}&status={(status?.ToString() ?? "")}&campaign={query.CampaignId}";
+    var hasFilters = !string.IsNullOrWhiteSpace(query.Search) || query.Status is not null || query.CampaignId is not null;
 }
 
 <header class="admin-head">
@@ -32,6 +35,14 @@
         </div>
     }
 </header>
+
+<nav class="filter-tabs" aria-label="Filter donations by status">
+    <a href="@TabLink(null)" class="@(query.Status is null ? "is-active" : "")" aria-current="@(query.Status is null ? "page" : null)">All donations</a>
+    <a href="@TabLink(DonationStatus.Pending)" class="@(query.Status == DonationStatus.Pending ? "is-active" : "")" aria-current="@(query.Status == DonationStatus.Pending ? "page" : null)">Pending verification</a>
+    <a href="@TabLink(DonationStatus.Confirmed)" class="@(query.Status == DonationStatus.Confirmed ? "is-active" : "")" aria-current="@(query.Status == DonationStatus.Confirmed ? "page" : null)">Confirmed</a>
+    <a href="@TabLink(DonationStatus.Failed)" class="@(query.Status == DonationStatus.Failed ? "is-active" : "")" aria-current="@(query.Status == DonationStatus.Failed ? "page" : null)">Failed</a>
+    <a href="@TabLink(DonationStatus.Refunded)" class="@(query.Status == DonationStatus.Refunded ? "is-active" : "")" aria-current="@(query.Status == DonationStatus.Refunded ? "page" : null)">Refunded</a>
+</nav>
 
 <div class="admin-toolbar">
     <form method="get" action="/admin/donations" class="admin-search" role="search">
@@ -85,7 +96,27 @@
         <tbody>
             @if (Model.Items.Count == 0)
             {
-                <tr><td colspan="8" class="cell-empty">No donations match these filters yet.</td></tr>
+                <tr>
+                    <td colspan="8" class="cell-empty">
+                        <div class="empty-state">
+                            @if (hasFilters)
+                            {
+                                <p class="empty-state__title">No donations match these filters</p>
+                                <p>Try a different status, campaign or search term — or clear the filters to see every donation.</p>
+                                <a class="btn btn--ghost" href="/admin/donations">Clear filters</a>
+                            }
+                            else
+                            {
+                                <p class="empty-state__title">No donations recorded yet</p>
+                                <p>Record an offline gift, cheque or cash donation here. Each one gets a receipt number automatically.</p>
+                                @if (canWrite)
+                                {
+                                    <a class="btn btn--primary" href="/admin/donations/new">Record the first donation</a>
+                                }
+                            }
+                        </div>
+                    </td>
+                </tr>
             }
             @foreach (var row in Model.Items)
             {
@@ -113,7 +144,18 @@
                             <span class="badge badge--warning">Due</span>
                         }
                     </td>
-                    <td><div class="cell-actions"><a class="btn btn--ghost btn--sm" href="/admin/donations/@row.Id">Open</a></div></td>
+                    <td>
+                        <div class="cell-actions">
+                            @if (row.Status == DonationStatus.Pending)
+                            {
+                                <a class="btn btn--primary btn--sm" href="/admin/donations/@row.Id">Review</a>
+                            }
+                            else
+                            {
+                                <a class="btn btn--ghost btn--sm" href="/admin/donations/@row.Id">Open</a>
+                            }
+                        </div>
+                    </td>
                 </tr>
             }
         </tbody>

@@ -14,14 +14,29 @@
     <a class="skip-link" href="#admin-main">Skip to main content</a>
     @{
         var path = (Context.Request.Path.Value ?? string.Empty).TrimEnd('/').ToLowerInvariant();
-        string NavClass(string prefix)
+        string NavLinkClass(string href)
         {
-            var active = prefix == "/admin"
-                ? path == "/admin" || path.Length == 0
-                : path == prefix || path.StartsWith(prefix + "/");
+            var parts = href.Split('?', 2);
+            var targetPath = parts[0].TrimEnd('/').ToLowerInvariant();
+            var onPath = targetPath == "/admin" ? path == "/admin" || path.Length == 0 : path == targetPath;
+            bool active;
+            if (parts.Length > 1)
+            {
+                var expected = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(parts[1]);
+                active = onPath && expected.All(pair =>
+                    string.Equals(Context.Request.Query[pair.Key].ToString(), pair.Value.ToString(), StringComparison.OrdinalIgnoreCase));
+            }
+            else if (targetPath == "/admin/donations")
+            {
+                active = onPath && !string.Equals(Context.Request.Query["status"].ToString(), "Pending", StringComparison.OrdinalIgnoreCase);
+            }
+            else
+            {
+                active = onPath;
+            }
             return active ? "admin-nav__link is-active" : "admin-nav__link";
         }
-        string NavCurrent(string prefix) => NavClass(prefix).EndsWith("is-active") ? "page" : null!;
+        string NavCurrentLink(string href) => NavLinkClass(href).EndsWith("is-active") ? "page" : null!;
         var displayName = User.Identity?.Name ?? "Admin";
         var initial = string.IsNullOrWhiteSpace(displayName) ? "A" : displayName.Substring(0, 1).ToUpperInvariant();
         var roleName = User.FindFirst("role")?.Value ?? "Administrator";
@@ -42,49 +57,78 @@
             </div>
 
             <nav class="admin-nav" aria-label="Admin sections">
-                <span class="admin-nav__label">Operations</span>
-                <a href="/admin" class="@NavClass("/admin")" aria-current="@NavCurrent("/admin")" title="Dashboard">
+                <a href="/admin" class="@NavLinkClass("/admin")" aria-current="@NavCurrentLink("/admin")" title="Dashboard">
                     @await Html.PartialAsync("_Icon", "layout-dashboard")
                     <span class="admin-nav__text">Dashboard</span>
                 </a>
+
                 @if (User.HasClaim("permission", AdminPermissions.DonationsRead))
                 {
-                    <a href="/admin/donations" class="@NavClass("/admin/donations")" aria-current="@NavCurrent("/admin/donations")" title="Donations">
-                        @await Html.PartialAsync("_Icon", "banknote")
-                        <span class="admin-nav__text">Donations</span>
-                    </a>
-                }
-                @if (User.HasClaim("permission", AdminPermissions.VolunteersRead))
-                {
-                    <a href="/admin/volunteers" class="@NavClass("/admin/volunteers")" aria-current="@NavCurrent("/admin/volunteers")" title="Volunteers">
-                        @await Html.PartialAsync("_Icon", "users")
-                        <span class="admin-nav__text">Volunteers</span>
-                    </a>
-                }
-                @if (User.HasClaim("permission", AdminPermissions.ActivitiesRead))
-                {
-                    <a href="/admin/activities" class="@NavClass("/admin/activities")" aria-current="@NavCurrent("/admin/activities")" title="Activities">
-                        @await Html.PartialAsync("_Icon", "map-pin")
-                        <span class="admin-nav__text">Activities</span>
-                    </a>
+                    <div class="nav-group" data-nav-group="donations">
+                        <button type="button" class="nav-group__toggle" data-nav-toggle aria-expanded="true" aria-controls="nav-group-donations" title="Donations">
+                            @await Html.PartialAsync("_Icon", "banknote")
+                            <span class="admin-nav__text">Donations</span>
+                            <span class="nav-group__chevron">@await Html.PartialAsync("_Icon", "chevron-right")</span>
+                        </button>
+                        <div class="nav-group__panel" id="nav-group-donations" data-nav-panel>
+                            <a href="/admin/donations" class="@NavLinkClass("/admin/donations")" aria-current="@NavCurrentLink("/admin/donations")" title="All donations">All donations</a>
+                            <a href="/admin/donations?status=Pending" class="@NavLinkClass("/admin/donations?status=Pending")" aria-current="@NavCurrentLink("/admin/donations?status=Pending")" title="Pending verification">Pending verification</a>
+                            @if (User.HasClaim("permission", AdminPermissions.DonationsWrite))
+                            {
+                                <a href="/admin/donations/new" class="@NavLinkClass("/admin/donations/new")" aria-current="@NavCurrentLink("/admin/donations/new")" title="Record donation">Record donation</a>
+                            }
+                        </div>
+                    </div>
                 }
 
-                @if (User.HasClaim("permission", AdminPermissions.ContentRead) || User.HasClaim("permission", AdminPermissions.CampaignsRead))
+                @if (User.HasClaim("permission", AdminPermissions.ActivitiesRead))
                 {
-                    <span class="admin-nav__label">Website</span>
+                    <div class="nav-group" data-nav-group="activities">
+                        <button type="button" class="nav-group__toggle" data-nav-toggle aria-expanded="true" aria-controls="nav-group-activities" title="Activities">
+                            @await Html.PartialAsync("_Icon", "map-pin")
+                            <span class="admin-nav__text">Activities</span>
+                            <span class="nav-group__chevron">@await Html.PartialAsync("_Icon", "chevron-right")</span>
+                        </button>
+                        <div class="nav-group__panel" id="nav-group-activities" data-nav-panel>
+                            <a href="/admin/activities" class="@NavLinkClass("/admin/activities")" aria-current="@NavCurrentLink("/admin/activities")" title="All activities">All activities</a>
+                            @if (User.HasClaim("permission", AdminPermissions.ActivitiesWrite))
+                            {
+                                <a href="/admin/activities/new" class="@NavLinkClass("/admin/activities/new")" aria-current="@NavCurrentLink("/admin/activities/new")" title="New activity">New activity</a>
+                            }
+                        </div>
+                    </div>
                 }
-                @if (User.HasClaim("permission", AdminPermissions.ContentRead))
+
+                @if (User.HasClaim("permission", AdminPermissions.CampaignsRead) || User.HasClaim("permission", AdminPermissions.ContentRead))
                 {
-                    <a href="/admin/cms" class="@NavClass("/admin/cms")" aria-current="@NavCurrent("/admin/cms")" title="CMS — website visibility and order">
-                        @await Html.PartialAsync("_Icon", "newspaper")
-                        <span class="admin-nav__text">CMS</span>
-                    </a>
+                    <div class="nav-group" data-nav-group="campaigns">
+                        <button type="button" class="nav-group__toggle" data-nav-toggle aria-expanded="true" aria-controls="nav-group-campaigns" title="Campaigns and website">
+                            @await Html.PartialAsync("_Icon", "megaphone")
+                            <span class="admin-nav__text">Campaigns</span>
+                            <span class="nav-group__chevron">@await Html.PartialAsync("_Icon", "chevron-right")</span>
+                        </button>
+                        <div class="nav-group__panel" id="nav-group-campaigns" data-nav-panel>
+                            @if (User.HasClaim("permission", AdminPermissions.CampaignsRead))
+                            {
+                                <a href="/admin/campaigns" class="@NavLinkClass("/admin/campaigns")" aria-current="@NavCurrentLink("/admin/campaigns")" title="All campaigns">All campaigns</a>
+                            }
+                            @if (User.HasClaim("permission", AdminPermissions.CampaignsWrite))
+                            {
+                                <a href="/admin/campaigns/new" class="@NavLinkClass("/admin/campaigns/new")" aria-current="@NavCurrentLink("/admin/campaigns/new")" title="New campaign">New campaign</a>
+                            }
+                            @if (User.HasClaim("permission", AdminPermissions.ContentRead))
+                            {
+                                <a href="/admin/cms" class="@NavLinkClass("/admin/cms")" aria-current="@NavCurrentLink("/admin/cms")" title="Website visibility and order">Website visibility</a>
+                            }
+                        </div>
+                    </div>
                 }
-                @if (User.HasClaim("permission", AdminPermissions.CampaignsRead))
+
+                @if (User.HasClaim("permission", AdminPermissions.VolunteersRead))
                 {
-                    <a href="/admin/campaigns" class="@NavClass("/admin/campaigns")" aria-current="@NavCurrent("/admin/campaigns")" title="Campaigns">
-                        @await Html.PartialAsync("_Icon", "megaphone")
-                        <span class="admin-nav__text">Campaigns</span>
+                    <a href="/admin/volunteers" class="@NavLinkClass("/admin/volunteers")" aria-current="@NavCurrentLink("/admin/volunteers")" title="Volunteers">
+                        @await Html.PartialAsync("_Icon", "users")
+                        <span class="admin-nav__text">Volunteers</span>
                     </a>
                 }
 
@@ -94,14 +138,14 @@
                 }
                 @if (User.HasClaim("permission", AdminPermissions.ReportsRead))
                 {
-                    <a href="/admin/reports" class="@NavClass("/admin/reports")" aria-current="@NavCurrent("/admin/reports")" title="Reports">
+                    <a href="/admin/reports" class="@NavLinkClass("/admin/reports")" aria-current="@NavCurrentLink("/admin/reports")" title="Reports">
                         @await Html.PartialAsync("_Icon", "chart-bar")
                         <span class="admin-nav__text">Reports</span>
                     </a>
                 }
                 @if (User.HasClaim("permission", AdminPermissions.AuditRead))
                 {
-                    <a href="/admin/audit" class="@NavClass("/admin/audit")" aria-current="@NavCurrent("/admin/audit")" title="Audit trail">
+                    <a href="/admin/audit" class="@NavLinkClass("/admin/audit")" aria-current="@NavCurrentLink("/admin/audit")" title="Audit trail">
                         @await Html.PartialAsync("_Icon", "shield-check")
                         <span class="admin-nav__text">Audit trail</span>
                     </a>
@@ -110,7 +154,7 @@
 
             <div class="admin-sidebar__foot">
                 <a href="/" class="admin-nav__link" title="Public site">
-                    @await Html.PartialAsync("_Icon", "arrow-left")
+                    @await Html.PartialAsync("_Icon", "arrow-right")
                     <span class="admin-nav__text">Public site</span>
                 </a>
             </div>
@@ -127,6 +171,38 @@
                     <strong class="admin-topbar__title">@ViewData["Title"]</strong>
                 </div>
                 <div class="admin-topbar__right">
+                    @if (User.HasClaim("permission", AdminPermissions.DonationsWrite) || User.HasClaim("permission", AdminPermissions.ActivitiesWrite) || User.HasClaim("permission", AdminPermissions.CampaignsWrite))
+                    {
+                        <details class="quick-create" data-quick-create>
+                            <summary>
+                                @await Html.PartialAsync("_Icon", "plus")
+                                <span>New record</span>
+                            </summary>
+                            <div class="quick-create__menu">
+                                @if (User.HasClaim("permission", AdminPermissions.DonationsWrite))
+                                {
+                                    <a href="/admin/donations/new">
+                                        @await Html.PartialAsync("_Icon", "banknote")
+                                        <span>Record donation<small>Offline gift, cheque or cash</small></span>
+                                    </a>
+                                }
+                                @if (User.HasClaim("permission", AdminPermissions.ActivitiesWrite))
+                                {
+                                    <a href="/admin/activities/new">
+                                        @await Html.PartialAsync("_Icon", "map-pin")
+                                        <span>New activity<small>Plan a drive or camp</small></span>
+                                    </a>
+                                }
+                                @if (User.HasClaim("permission", AdminPermissions.CampaignsWrite))
+                                {
+                                    <a href="/admin/campaigns/new">
+                                        @await Html.PartialAsync("_Icon", "megaphone")
+                                        <span>New campaign<small>Start a fundraising appeal</small></span>
+                                    </a>
+                                }
+                            </div>
+                        </details>
+                    }
                     <span class="admin-user">
                         <span class="admin-user__avatar" aria-hidden="true">@initial</span>
                         <span class="admin-user__meta">
@@ -155,6 +231,7 @@
         </div>
     </div>
     <script src="/js/site.js" asp-append-version="true"></script>
+    <script src="/js/admin.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

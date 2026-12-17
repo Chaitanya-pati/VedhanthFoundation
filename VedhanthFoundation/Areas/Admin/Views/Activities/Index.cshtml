@@ -6,6 +6,10 @@
     var categories = (List<AssistanceCategory>)ViewBag.Categories;
     string Link(int page) =>
         $"/admin/activities?q={Uri.EscapeDataString(query.Search ?? "")}&state={query.State}&status={query.Status}&category={query.Category}&page={page}";
+    string TabLink(DriveStatus? state, ContentStatus? status = null) =>
+        $"/admin/activities?q={Uri.EscapeDataString(query.Search ?? "")}&state={(state?.ToString() ?? "")}&status={(status?.ToString() ?? "")}&category={query.Category}";
+    var hasFilters = !string.IsNullOrWhiteSpace(query.Search) || query.State is not null || query.Status is not null || query.Category is not null;
+    var canWrite = User.HasClaim("permission", AdminPermissions.ActivitiesWrite);
 }
 
 <header class="admin-head">
@@ -18,6 +22,14 @@
         <a class="btn btn--primary" href="/admin/activities/new">New activity</a>
     </div>
 </header>
+
+<nav class="filter-tabs" aria-label="Filter activities">
+    <a href="@TabLink(null)" class="@(query.State is null && query.Status is null ? "is-active" : "")" aria-current="@(query.State is null && query.Status is null ? "page" : null)">All activities</a>
+    <a href="@TabLink(DriveStatus.Draft)" class="@(query.State == DriveStatus.Draft ? "is-active" : "")" aria-current="@(query.State == DriveStatus.Draft ? "page" : null)">Drafts</a>
+    <a href="@TabLink(DriveStatus.Scheduled)" class="@(query.State == DriveStatus.Scheduled ? "is-active" : "")" aria-current="@(query.State == DriveStatus.Scheduled ? "page" : null)">Scheduled</a>
+    <a href="@TabLink(DriveStatus.Completed)" class="@(query.State == DriveStatus.Completed ? "is-active" : "")" aria-current="@(query.State == DriveStatus.Completed ? "page" : null)">Completed</a>
+    <a href="@TabLink(null, ContentStatus.Published)" class="@(query.Status == ContentStatus.Published && query.State is null ? "is-active" : "")" aria-current="@(query.Status == ContentStatus.Published && query.State is null ? "page" : null)">Published on website</a>
+</nav>
 
 <div class="admin-toolbar">
     <form method="get" action="/admin/activities" class="admin-search" role="search">
@@ -78,7 +90,22 @@
         <tbody>
             @if (Model.Items.Count == 0)
             {
-                <tr><td colspan="6" class="cell-empty">No activities match these filters yet. Create the first one with “New activity”.</td></tr>
+                <tr>
+                    <td colspan="6" class="cell-empty">
+                        <div class="empty-state">
+                            <p class="empty-state__title">@(hasFilters ? "No activities match these filters" : "No activities yet")</p>
+                            <p>@(hasFilters ? "Try another state, category or search term — or clear the filters to see every activity." : "Plan a welfare drive or camp here. Only the title is required to start — add dates, photos and people whenever you are ready.")</p>
+                            @if (hasFilters)
+                            {
+                                <a class="btn btn--ghost" href="/admin/activities">Clear filters</a>
+                            }
+                            else if (canWrite)
+                            {
+                                <a class="btn btn--primary" href="/admin/activities/new">Create the first activity</a>
+                            }
+                        </div>
+                    </td>
+                </tr>
             }
             @foreach (var drive in Model.Items)
             {
@@ -106,7 +133,15 @@
                             <span class="badge badge--neutral">Unpublished</span>
                         }
                     </td>
-                    <td><div class="cell-actions"><a class="btn btn--ghost btn--sm" href="/admin/activities/@drive.Id">Open</a></div></td>
+                    <td>
+                        <div class="cell-actions">
+                            @if (canWrite)
+                            {
+                                <a class="btn btn--primary btn--sm" href="/admin/activities/@drive.Id/edit">Edit</a>
+                            }
+                            <a class="btn btn--ghost btn--sm" href="/admin/activities/@drive.Id">Open</a>
+                        </div>
+                    </td>
                 </tr>
             }
         </tbody>

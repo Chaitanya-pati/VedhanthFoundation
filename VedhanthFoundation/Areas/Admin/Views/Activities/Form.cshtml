@@ -7,85 +7,119 @@
     var isEdit = string.Equals(ViewContext.RouteData.Values["action"]?.ToString(), "Edit", StringComparison.OrdinalIgnoreCase);
     var coordinatorCount = Math.Max(1, input.Coordinators.Count + 1);
     var currentCover = media.FirstOrDefault(m => m.Id == input.CoverMediaId);
+    var cancelUrl = isEdit ? $"/admin/activities/{ViewContext.RouteData.Values["id"]}" : "/admin/activities";
 }
 
 <header class="admin-head">
     <div class="admin-head__text">
-        <p class="admin-head__eyebrow"><a href="/admin/activities">← All activities</a></p>
+        <p class="admin-head__eyebrow"><a href="@cancelUrl">← @(isEdit ? "Back to activity" : "All activities")</a></p>
         <h1>@(isEdit ? "Edit activity" : "New welfare activity")</h1>
-        <p>@(isEdit ? "Update the plan, people and publication details for this activity." : "Activities start as drafts. You can schedule, publish and record impact after saving.")</p>
+        <p>@(isEdit ? "Update the plan, people and publication details for this activity." : "Only the title is required to start. Add dates, photo and people now or come back to them — the activity saves as a draft you can schedule and publish later.")</p>
     </div>
 </header>
 
-<div class="admin-form-card">
-    <form method="post" enctype="multipart/form-data" action="@(isEdit ? $"/admin/activities/{ViewContext.RouteData.Values["id"]}/edit" : "/admin/activities/new")" novalidate>
-        @Html.AntiForgeryToken()
+<form method="post" enctype="multipart/form-data" action="@(isEdit ? $"/admin/activities/{ViewContext.RouteData.Values["id"]}/edit" : "/admin/activities/new")" class="form-layout" data-validate novalidate>
+    @Html.AntiForgeryToken()
+    <div class="form-layout__main">
         @if (!ViewData.ModelState.IsValid)
         {
             <div asp-validation-summary="All" class="alert alert--error" role="alert"></div>
         }
+        <div class="form-alert" data-form-alert role="alert" hidden></div>
 
-        <div class="form-grid">
+        <section class="form-section" aria-labelledby="drive-sec-basics">
+            <div class="form-section__head">
+                <span class="form-section__step" aria-hidden="true">01</span>
+                <div class="form-section__titles">
+                    <h2 class="form-section__title" id="drive-sec-basics">Activity basics</h2>
+                    <p class="form-section__desc">What is happening and where. A clear title and one-line tagline are enough to recognise it in the list.</p>
+                </div>
+            </div>
+            <div class="form-grid">
+                <div class="field">
+                    <div class="field__label-row">
+                        <label class="field__label" for="drive-title">Title</label>
+                        <span class="field__required">Required</span>
+                    </div>
+                    <input class="input" id="drive-title" name="Drive.Title" value="@input.Title" required maxlength="200" aria-required="true"
+                           data-label="Activity title" data-required-message="Enter an activity title." autocomplete="off" />
+                    <span asp-validation-for="Drive.Title" class="field-error"></span>
+                </div>
+                <div class="field field--half">
+                    <label class="field__label" for="drive-tagline">Tagline</label>
+                    <input class="input" id="drive-tagline" name="Drive.Tagline" value="@input.Tagline" maxlength="200" placeholder="e.g. Free health check-up camp for 120 families" />
+                </div>
+                <div class="field field--half">
+                    <label class="field__label" for="drive-category">Category</label>
+                    <select class="select" id="drive-category" name="Drive.Category">
+                        <option value="">Unspecified</option>
+                        @foreach (var category in Enum.GetValues<AssistanceCategory>())
+                        {
+                            <option value="@category" selected="@(input.Category == category)">@category</option>
+                        }
+                    </select>
+                </div>
+                <div class="field">
+                    <label class="field__label" for="drive-location">Location</label>
+                    <input class="input" id="drive-location" name="Drive.Location" value="@input.Location" maxlength="300" placeholder="Village, town or venue" />
+                    <span class="field__hint">Shown on the public activity page so people know where to come.</span>
+                </div>
+            </div>
+        </section>
+
+        <section class="form-section" aria-labelledby="drive-sec-when">
+            <div class="form-section__head">
+                <span class="form-section__step" aria-hidden="true">02</span>
+                <div class="form-section__titles">
+                    <h2 class="form-section__title" id="drive-sec-when">Schedule</h2>
+                    <p class="form-section__desc">Add the start and end in UTC. Leave both blank if the date has not been fixed yet.</p>
+                </div>
+            </div>
+            <div class="form-grid">
+                <div class="field field--half">
+                    <label class="field__label" for="drive-start">Starts (UTC)</label>
+                    <input class="input" id="drive-start" type="datetime-local" name="Drive.StartedAtUtc" value="@(input.StartedAtUtc?.ToString("yyyy-MM-ddTHH:mm"))" />
+                </div>
+                <div class="field field--half">
+                    <label class="field__label" for="drive-end">Ends (UTC)</label>
+                    <input class="input" id="drive-end" type="datetime-local" name="Drive.EndsAtUtc" value="@(input.EndsAtUtc?.ToString("yyyy-MM-ddTHH:mm"))"
+                           data-after="#drive-start" data-label="End date" data-after-message="The end date must be after the start date." />
+                    <span asp-validation-for="Drive.EndsAtUtc" class="field-error"></span>
+                </div>
+            </div>
+        </section>
+
+        <section class="form-section" aria-labelledby="drive-sec-story">
+            <div class="form-section__head">
+                <span class="form-section__step" aria-hidden="true">03</span>
+                <div class="form-section__titles">
+                    <h2 class="form-section__title" id="drive-sec-story">Story and cover image</h2>
+                    <p class="form-section__desc">A summary for cards and listing pages, plus one cover photo for the activity page.</p>
+                </div>
+            </div>
             <div class="field">
-                <label class="field__label" for="drive-title">Title *</label>
-                <input class="input" id="drive-title" name="Drive.Title" value="@input.Title" required maxlength="200" aria-required="true" />
-                <span asp-validation-for="Drive.Title" class="field-error"></span>
-            </div>
-
-            <div class="field">
-                <label class="field__label" for="drive-tagline">Tagline</label>
-                <input class="input" id="drive-tagline" name="Drive.Tagline" value="@input.Tagline" maxlength="200" />
-            </div>
-
-            <div class="field field--half">
-                <label class="field__label" for="drive-category">Category</label>
-                <select class="select" id="drive-category" name="Drive.Category">
-                    <option value="">Unspecified</option>
-                    @foreach (var category in Enum.GetValues<AssistanceCategory>())
-                    {
-                        <option value="@category" selected="@(input.Category == category)">@category</option>
-                    }
-                </select>
-            </div>
-
-            <div class="field field--half">
-                <label class="field__label" for="drive-location">Location</label>
-                <input class="input" id="drive-location" name="Drive.Location" value="@input.Location" maxlength="300" placeholder="Village, town or venue" />
-            </div>
-
-            <div class="field field--half">
-                <label class="field__label" for="drive-start">Starts (UTC)</label>
-                <input class="input" id="drive-start" type="datetime-local" name="Drive.StartedAtUtc" value="@(input.StartedAtUtc?.ToString("yyyy-MM-ddTHH:mm"))" />
-            </div>
-            <div class="field field--half">
-                <label class="field__label" for="drive-end">Ends (UTC)</label>
-                <input class="input" id="drive-end" type="datetime-local" name="Drive.EndsAtUtc" value="@(input.EndsAtUtc?.ToString("yyyy-MM-ddTHH:mm"))" />
-                <span asp-validation-for="Drive.EndsAtUtc" class="field-error"></span>
-            </div>
-
-            <div class="field">
-                <label class="field__label" for="drive-summary">Public summary</label>
-                <textarea class="textarea" id="drive-summary" name="Drive.Summary" rows="3" maxlength="1000">@input.Summary</textarea>
+                <div class="field__label-row">
+                    <label class="field__label" for="drive-summary">Public summary</label>
+                    <span class="field__counter" data-counter="#drive-summary">0 / 1000</span>
+                </div>
+                <textarea class="textarea" id="drive-summary" name="Drive.Summary" rows="3" maxlength="1000" placeholder="One or two sentences describing the activity.">@input.Summary</textarea>
                 <span class="field__hint">Shown on cards and listing pages.</span>
             </div>
-
             <div class="field">
-                <label class="field__label" for="drive-story">Full story</label>
-                <textarea class="textarea" id="drive-story" name="Drive.Story" rows="8">@input.Story</textarea>
-                <span class="field__hint">HTML allowed; shown on the public activity page.</span>
+                <div class="field__label-row">
+                    <label class="field__label" for="drive-story">Full story</label>
+                    <span class="field__counter" data-counter="#drive-story">0 characters</span>
+                </div>
+                <textarea class="textarea" id="drive-story" name="Drive.Story" rows="8" placeholder="What happened, who took part and what changed.">@input.Story</textarea>
+                <span class="field__hint">Basic HTML is allowed; shown on the public activity page.</span>
             </div>
-
             <div class="field">
                 <span class="field__label">Cover image</span>
-                <div class="media-field">
-                    <div class="media-field__row">
-                        <img class="media-field__preview" id="drive-cover-preview" src="@(currentCover is not null ? $"/{currentCover.RelativePath.TrimStart('/')}" : "")" alt="@(currentCover?.AltText ?? currentCover?.Title ?? "Cover image preview")" width="148" height="96" hidden="@(currentCover is null)" />
-                        <div style="display:grid;gap:var(--sp-2);min-width:0;flex:1 1 260px;">
-                            <input type="file" id="drive-cover-file" name="Drive.CoverImage" accept="image/jpeg,image/png,image/webp,image/gif" data-image-preview="#drive-cover-preview" aria-describedby="drive-cover-hint" />
-                            <input class="input" id="drive-cover-alt" name="Drive.CoverImageAlt" value="@input.CoverImageAlt" maxlength="300" placeholder="Alt text — describe what the image shows" aria-label="Cover image alt text" />
-                        </div>
-                    </div>
-                    <p class="media-field__hint" id="drive-cover-hint">Upload a JPG, PNG, WebP or GIF up to 5 MB and it becomes the cover on save. No upload? Pick an existing image from the library.</p>
+                <div class="media-drop">
+                    <img class="media-field__preview" id="drive-cover-preview" src="@(currentCover is not null ? $"/{currentCover.RelativePath.TrimStart('/')}" : "")" alt="@(currentCover?.AltText ?? currentCover?.Title ?? "Cover image preview")" width="148" height="96" hidden="@(currentCover is null)" style="border-radius:6px;object-fit:cover;" />
+                    <input type="file" id="drive-cover-file" name="Drive.CoverImage" accept="image/jpeg,image/png,image/webp,image/gif" data-image-preview="#drive-cover-preview" aria-describedby="drive-cover-hint" />
+                    <input class="input" id="drive-cover-alt" name="Drive.CoverImageAlt" value="@input.CoverImageAlt" maxlength="300" placeholder="Alt text — describe what the image shows" aria-label="Cover image alt text" />
+                    <p class="media-drop__hint" id="drive-cover-hint">JPG, PNG, WebP or GIF up to 5 MB. It becomes the cover when you save. Or pick an existing image from the library below.</p>
                     <select class="select" id="drive-cover" name="Drive.CoverMediaId" aria-label="Cover image from library">
                         <option value="">No library image</option>
                         @foreach (var asset in media)
@@ -95,54 +129,133 @@
                     </select>
                 </div>
             </div>
+        </section>
 
-            <div class="field">
-                <span class="field__label">Safeguarding</span>
-                <label class="field--check" style="min-height:50px;">
-                    <input type="checkbox" name="Drive.RequiresSafeguarding" value="true" checked="@(input.RequiresSafeguarding)" />
-                    <span>Requires safeguarding clearance for volunteers</span>
-                </label>
+        <section class="form-section" aria-labelledby="drive-sec-people">
+            <div class="form-section__head">
+                <span class="form-section__step" aria-hidden="true">04</span>
+                <div class="form-section__titles">
+                    <h2 class="form-section__title" id="drive-sec-people">People</h2>
+                    <p class="form-section__desc">Add at least one coordinator and tick the volunteers joining. Search filters the volunteer list as you type.</p>
+                </div>
             </div>
-
-            <div class="field">
-                <label class="field__label" for="drive-notes">Internal notes (never published)</label>
-                <textarea class="textarea" id="drive-notes" name="Drive.InternalNotes" rows="3" maxlength="4000">@input.InternalNotes</textarea>
-            </div>
-
-            <fieldset class="field" style="border:0;padding:0;margin:0;">
-                <legend class="field__label">Assigned coordinators</legend>
-                @for (var i = 0; i < coordinatorCount; i++)
-                {
-                    var existing = i < input.Coordinators.Count ? input.Coordinators[i] : null;
-                    <div class="form-grid" style="margin-bottom:var(--sp-3);">
-                        <input class="input field--third" name="Drive.Coordinators[@i].DisplayName" value="@existing?.DisplayName" placeholder="Name" aria-label="Coordinator name" />
-                        <input class="input field--third" name="Drive.Coordinators[@i].ContactEmail" value="@existing?.ContactEmail" placeholder="Email (optional)" aria-label="Coordinator email" />
-                        <input class="input field--third" name="Drive.Coordinators[@i].Responsibility" value="@existing?.Responsibility" placeholder="Responsibility (optional)" aria-label="Coordinator responsibility" />
+            <div data-repeater-wrap>
+                <fieldset class="field" style="border:0;padding:0;margin:0;">
+                    <legend class="field__label">Assigned coordinators</legend>
+                    <div class="repeater" data-repeater>
+                        @for (var i = 0; i < coordinatorCount; i++)
+                        {
+                            var existing = i < input.Coordinators.Count ? input.Coordinators[i] : null;
+                            <div class="repeater__row" data-repeater-row>
+                                <div class="field">
+                                    <label class="field__label" for="coord-name-@i">Name</label>
+                                    <input class="input" id="coord-name-@i" name="Drive.Coordinators[@i].DisplayName" value="@existing?.DisplayName" placeholder="Coordinator name" aria-label="Coordinator name" />
+                                </div>
+                                <div class="field">
+                                    <label class="field__label" for="coord-email-@i">Email</label>
+                                    <input class="input" id="coord-email-@i" name="Drive.Coordinators[@i].ContactEmail" value="@existing?.ContactEmail" placeholder="Email (optional)" type="email" aria-label="Coordinator email" />
+                                </div>
+                                <div class="field">
+                                    <label class="field__label" for="coord-role-@i">Responsibility</label>
+                                    <input class="input" id="coord-role-@i" name="Drive.Coordinators[@i].Responsibility" value="@existing?.Responsibility" placeholder="Role (optional)" aria-label="Coordinator responsibility" />
+                                </div>
+                                <button type="button" class="repeater__remove" data-repeater-remove aria-label="Remove this coordinator row">Remove</button>
+                            </div>
+                        }
                     </div>
+                    <button type="button" class="btn btn--ghost btn--sm repeater__add" data-repeater-add>+ Add another coordinator</button>
+                </fieldset>
+                <template data-repeater-template>
+                    <div class="repeater__row" data-repeater-row>
+                        <div class="field">
+                            <label class="field__label" for="coord-name-__index__">Name</label>
+                            <input class="input" id="coord-name-__index__" name="Drive.Coordinators[__index__].DisplayName" value="" placeholder="Coordinator name" aria-label="Coordinator name" />
+                        </div>
+                        <div class="field">
+                            <label class="field__label" for="coord-email-__index__">Email</label>
+                            <input class="input" id="coord-email-__index__" name="Drive.Coordinators[__index__].ContactEmail" value="" placeholder="Email (optional)" type="email" aria-label="Coordinator email" />
+                        </div>
+                        <div class="field">
+                            <label class="field__label" for="coord-role-__index__">Responsibility</label>
+                            <input class="input" id="coord-role-__index__" name="Drive.Coordinators[__index__].Responsibility" value="" placeholder="Role (optional)" aria-label="Coordinator responsibility" />
+                        </div>
+                        <button type="button" class="repeater__remove" data-repeater-remove aria-label="Remove this coordinator row">Remove</button>
+                    </div>
+                </template>
+            </div>
+
+            <fieldset class="field" style="border:0;padding:0;margin:0;" data-filter-scope>
+                <legend class="field__label">Assigned volunteers</legend>
+                @if (volunteers.Count > 0)
+                {
+                    <div class="pick-toolbar">
+                        <input class="input" type="search" placeholder="Search volunteers by name or city" aria-label="Search volunteers" data-filter-input data-filter-list="#drive-volunteer-list" />
+                        <div class="pick-toolbar__meta">
+                            <span class="pick-toolbar__count" data-filter-count>@volunteers.Count available</span>
+                            <button type="button" class="btn btn--ghost btn--sm" data-select-visible>Select shown</button>
+                        </div>
+                    </div>
+                    <div class="pick-list" id="drive-volunteer-list">
+                        @foreach (var volunteer in volunteers)
+                        {
+                            var city = string.IsNullOrWhiteSpace(volunteer.City) ? "no city" : volunteer.City;
+                            <label class="pick-item" data-filter-item data-filter-text="@volunteer.FullName @city">
+                                <input type="checkbox" name="Drive.VolunteerIds" value="@volunteer.Id" checked="@(input.VolunteerIds.Contains(volunteer.Id))" />
+                                <span>@volunteer.FullName <small>@city</small></span>
+                            </label>
+                        }
+                    </div>
+                    <p class="pick-empty" data-filter-empty hidden>No volunteers match that search. Clear it to see everyone.</p>
+                }
+                else
+                {
+                    <p class="pick-empty">No active volunteers yet. Add volunteers first, then assign them to activities.</p>
                 }
             </fieldset>
+        </section>
 
-            <fieldset class="field" style="border:0;padding:0;margin:0;">
-                <legend class="field__label">Assigned volunteers</legend>
-                <div class="admin-detail-card" style="max-height:240px;overflow:auto;padding:var(--sp-4);">
-                    @foreach (var volunteer in volunteers)
-                    {
-                        <label class="field--check" style="padding:var(--sp-1) 0;">
-                            <input type="checkbox" name="Drive.VolunteerIds" value="@volunteer.Id" checked="@(input.VolunteerIds.Contains(volunteer.Id))" />
-                            <span>@volunteer.FullName <span class="text-muted">(@(string.IsNullOrWhiteSpace(volunteer.City) ? "no city" : volunteer.City))</span></span>
-                        </label>
-                    }
-                    @if (volunteers.Count == 0)
-                    {
-                        <p class="text-muted" style="margin:0;">No active volunteers yet.</p>
-                    }
+        <section class="form-section" aria-labelledby="drive-sec-notes">
+            <div class="form-section__head">
+                <span class="form-section__step" aria-hidden="true">05</span>
+                <div class="form-section__titles">
+                    <h2 class="form-section__title" id="drive-sec-notes">Safeguarding and internal notes</h2>
+                    <p class="form-section__desc">Internal notes are never shown on the public website.</p>
                 </div>
-            </fieldset>
-        </div>
+            </div>
+            <label class="toggle-card">
+                <input type="checkbox" name="Drive.RequiresSafeguarding" value="true" checked="@(input.RequiresSafeguarding)" />
+                <span class="toggle-card__switch" aria-hidden="true"></span>
+                <span class="toggle-card__text">
+                    <strong>Requires safeguarding clearance for volunteers</strong>
+                    <small>Only cleared volunteers should be assigned when this is on.</small>
+                </span>
+            </label>
+            <div class="field">
+                <div class="field__label-row">
+                    <label class="field__label" for="drive-notes">Internal notes (never published)</label>
+                    <span class="field__counter" data-counter="#drive-notes">0 / 4000</span>
+                </div>
+                <textarea class="textarea" id="drive-notes" name="Drive.InternalNotes" rows="3" maxlength="4000" placeholder="Anything the team needs to know before the activity.">@input.InternalNotes</textarea>
+            </div>
+        </section>
 
-        <div class="admin-form-actions" style="margin-top:var(--sp-5);">
-            <button type="submit" class="btn btn--primary">Save activity</button>
-            <a class="btn btn--ghost" href="@(isEdit ? $"/admin/activities/{ViewContext.RouteData.Values["id"]}" : "/admin/activities")">Cancel</a>
+        <div class="form-actions">
+            <p class="form-actions__hint">Saving keeps the activity in its current state. Schedule and publish from the activity page.</p>
+            <button type="submit" class="btn btn--primary" data-saving-label="Saving…">Save activity</button>
+            <a class="btn btn--ghost" href="@cancelUrl">Cancel</a>
         </div>
-    </form>
-</div>
+    </div>
+
+    <aside class="form-layout__aside" aria-label="Activity checklist">
+        <div class="summary-card">
+            <p class="summary-card__eyebrow">Quick guide</p>
+            <h2>Only the title is required</h2>
+            <ul class="summary-tips">
+                <li>Start with a title — you can save immediately and fill in the rest later.</li>
+                <li>Dates are optional until the schedule is confirmed.</li>
+                <li>Add a cover photo so the activity looks complete on the public site.</li>
+                <li>After saving, use “Move to…” on the activity page to schedule and publish.</li>
+            </ul>
+        </div>
+    </aside>
+</form>

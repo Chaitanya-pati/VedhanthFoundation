@@ -58,6 +58,94 @@
     </div>
 
     <div style="display:grid;gap:var(--sp-4);">
+        <div class="admin-detail-card">
+            <h2>Photo gallery</h2>
+            @if (Model.Media.Count == 0)
+            {
+                <p class="text-muted">No gallery images yet.</p>
+            }
+            else
+            {
+                <div class="gallery-grid">
+                    @foreach (var m in Model.Media.OrderBy(m => m.DisplayOrder))
+                    {
+                        <figure class="gallery-item">
+                            <img src="@ContentImages.Url(m.MediaAsset)" alt="@(m.MediaAsset.AltText ?? m.Caption ?? "Campaign photo")" loading="lazy" />
+                            <figcaption>
+                                @if (!string.IsNullOrWhiteSpace(m.Caption))
+                                {
+                                    <span>@m.Caption</span>
+                                }
+                                <span class="badge @(m.IsPublishableImage ? "badge--success" : "badge--warning")">
+                                    @(m.IsPublishableImage ? "Shown on website" : "Needs consent")
+                                </span>
+                            </figcaption>
+                            @if (canWrite)
+                            {
+                                <form method="post" action="/admin/campaigns/@Model.Id/media/@m.Id/remove" style="margin:0;">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="btn btn--ghost btn--sm" data-confirm="Remove this image from the gallery?">Remove</button>
+                                </form>
+                            }
+                        </figure>
+                    }
+                </div>
+            }
+            @if (canWrite)
+            {
+                var mediaAssets = (IReadOnlyList<MediaAsset>)ViewBag.MediaAssets;
+                <form method="post" enctype="multipart/form-data" action="/admin/campaigns/@Model.Id/media" style="margin-top:var(--sp-4);">
+                    @Html.AntiForgeryToken()
+                    <div class="field">
+                        <span class="field__label">Upload photos (you can select several at once)</span>
+                        <div class="media-field">
+                            <div class="media-field__row">
+                                <img class="media-field__preview" id="campaign-gallery-preview" alt="Gallery image preview" width="148" height="96" hidden />
+                                <input type="file" id="campaign-gallery-file" name="ImageFiles" multiple accept="image/jpeg,image/png,image/webp,image/gif" data-image-preview="#campaign-gallery-preview" aria-describedby="campaign-gallery-hint" />
+                            </div>
+                            <p class="media-field__hint" id="campaign-gallery-hint">JPG, PNG, WebP or GIF, up to 5 MB each, up to 12 at a time. The caption and consent answers below apply to all photos in this upload. Or leave empty and choose an existing image from the library below.</p>
+                        </div>
+                    </div>
+                    <div class="field">
+                        <span class="field__label">Caption</span>
+                        <input class="input" name="Caption" maxlength="300" />
+                    </div>
+                    <div class="field">
+                        <span class="field__label">Website order (lower shows first)</span>
+                        <input class="input" name="DisplayOrder" type="number" value="0" min="0" />
+                    </div>
+                    <label class="field field--check">
+                        <input type="checkbox" name="ShowsIdentifiablePeople" value="true" />
+                        <span>A person in these photographs can be identified</span>
+                    </label>
+                    <label class="field field--check">
+                        <input type="checkbox" name="IncludesMinors" value="true" />
+                        <span>Includes anyone under 18</span>
+                    </label>
+                    <label class="field field--check">
+                        <input type="checkbox" name="PublicationConsentVerified" value="true" />
+                        <span>Written publication consent verified for everyone identifiable</span>
+                    </label>
+                    <div class="field">
+                        <span class="field__label">Consent reference</span>
+                        <input class="input" name="ConsentReference" placeholder="Form ID / file reference" />
+                        <span class="field__hint">Required when consent is claimed. Images of identifiable people without verified consent are never published; children are never identifiable without it. Applies to every photo in this upload.</span>
+                    </div>
+                    <div class="field">
+                        <span class="field__label">Or pick an existing image from the library</span>
+                        <select class="input" name="MediaAssetId">
+                            <option value="">— Use uploaded photos —</option>
+                            @foreach (var asset in mediaAssets)
+                            {
+                                <option value="@asset.Id">@asset.Title</option>
+                            }
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn--primary">Add to gallery</button>
+                </form>
+            }
+        </div>
+
         @if (canWrite)
         {
             <div class="admin-detail-card">

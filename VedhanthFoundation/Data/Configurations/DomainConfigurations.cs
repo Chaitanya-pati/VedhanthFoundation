@@ -55,6 +55,10 @@ public class CampaignConfiguration : IEntityTypeConfiguration<FundraisingCampaig
             .WithOne(x => x.Campaign)
             .HasForeignKey(x => x.CampaignId)
             .OnDelete(DeleteBehavior.Restrict);
+        b.HasMany(x => x.Media)
+            .WithOne(x => x.Campaign)
+            .HasForeignKey(x => x.CampaignId)
+            .OnDelete(DeleteBehavior.Cascade);
     }
 }
 

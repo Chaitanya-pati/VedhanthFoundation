@@ -62,6 +62,7 @@ public class CampaignsController : Controller
     {
         var campaign = await _campaigns.GetAsync(id, ct);
         if (campaign is null) return NotFound();
+        ViewBag.MediaAssets = await _campaigns.MediaOptionsAsync(ct);
         ViewData["Title"] = campaign.Title;
         return View(campaign);
     }
@@ -133,6 +134,32 @@ public class CampaignsController : Controller
 
         TempData["AdminSuccess"] = "Campaign deleted.";
         return Redirect("/admin/campaigns");
+    }
+
+    [HttpPost("/admin/campaigns/{id:guid}/media")]
+    [Authorize(Policy = AdminPermissions.CampaignsWrite)]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> AddMedia(Guid id, CampaignMediaFormViewModel form, CancellationToken ct = default)
+    {
+        form.ImageFiles = Request.Form.Files;
+        var result = await _campaigns.AddMediaAsync(id, form.ToInput(), ct);
+        var count = form.ImageFiles.Count;
+        TempData[result.Success ? "AdminSuccess" : "AdminError"] = result.Success
+            ? count > 1 ? $"{count} images added to the gallery." : "Image added to the gallery."
+            : result.Error;
+        return Redirect($"/admin/campaigns/{id}");
+    }
+
+    [HttpPost("/admin/campaigns/{id:guid}/media/{linkId:guid}/remove")]
+    [Authorize(Policy = AdminPermissions.CampaignsWrite)]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> RemoveMedia(Guid id, Guid linkId, CancellationToken ct)
+    {
+        var result = await _campaigns.RemoveMediaAsync(id, linkId, ct);
+        TempData[result.Success ? "AdminSuccess" : "AdminError"] = result.Success
+            ? "Image removed from the gallery."
+            : result.Error;
+        return Redirect($"/admin/campaigns/{id}");
     }
 
     private async Task LoadOptionsAsync(CancellationToken ct)

@@ -85,6 +85,8 @@ public static class ContentImages
     public static string AltForService(WelfareService service) =>
         service.CoverMedia?.AltText ?? service.Title;
 
+    public static string Url(MediaAsset asset) => "/" + asset.RelativePath.TrimStart('/');
+
     public static string ForCampaign(FundraisingCampaign campaign, int index = 0)
     {
         if (campaign.CoverMedia is not null)

@@ -198,6 +198,7 @@ public class CampaignService : ICampaignService
         {
             var campaign = await _db.FundraisingCampaigns.AsNoTracking()
                 .Include(c => c.CoverMedia)
+                .Include(c => c.Media).ThenInclude(m => m.MediaAsset)
                 .FirstOrDefaultAsync(c => c.Slug == slug && c.ShowOnWebsite && c.Status == ContentStatus.Published && c.CampaignState != CampaignStatus.Archived, ct);
             if (campaign is not null) return campaign;
         }

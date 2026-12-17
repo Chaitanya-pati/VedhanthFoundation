@@ -5,8 +5,7 @@ using VedhanthFoundation.Services.Contracts;
 namespace VedhanthFoundation.ViewModels;
 
 public class CampaignFormViewModel
-{
-    public CampaignInput Campaign { get; set; } = Empty();
+{    public CampaignInput Campaign { get; set; } = Empty();
 
     public static CampaignInput Empty() => new(
         Title: string.Empty,
@@ -55,5 +54,23 @@ public class CampaignFormViewModel
             c.SeoTitle,
             c.SeoDescription,
             null)
+    };
+}
+
+public class CampaignMediaFormViewModel
+{
+    public Guid MediaAssetId { get; set; }
+    public string? Caption { get; set; }
+    public int DisplayOrder { get; set; }
+    public bool ShowsIdentifiablePeople { get; set; }
+    public bool IncludesMinors { get; set; }
+    public bool PublicationConsentVerified { get; set; }
+    public string? ConsentReference { get; set; }
+    public IFormFile? ImageFile { get; set; }
+    public IFormFileCollection? ImageFiles { get; set; }
+
+    public CampaignMediaInput ToInput() => new(MediaAssetId, Caption, DisplayOrder, ShowsIdentifiablePeople, IncludesMinors, PublicationConsentVerified, ConsentReference, ImageFile)
+    {
+        ImageFilesRaw = ImageFiles
     };
 }

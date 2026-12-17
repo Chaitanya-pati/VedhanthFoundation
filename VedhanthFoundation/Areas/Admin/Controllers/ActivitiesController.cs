@@ -141,9 +141,11 @@ public class ActivitiesController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> AddMedia(Guid id, DriveMediaFormViewModel form, CancellationToken ct = default)
     {
+        form.ImageFiles = Request.Form.Files;
         var result = await _drives.AddMediaAsync(id, form.ToInput(), ct);
+        var count = form.ImageFiles.Count;
         TempData[result.Success ? "AdminSuccess" : "AdminError"] = result.Success
-            ? "Image added to the gallery."
+            ? count > 1 ? $"{count} images added to the gallery." : "Image added to the gallery."
             : result.Error;
         return RedirectToAction(nameof(Details), new { id });
     }
