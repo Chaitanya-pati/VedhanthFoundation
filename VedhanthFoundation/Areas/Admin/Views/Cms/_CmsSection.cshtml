@@ -1,0 +1,107 @@
+@model VedhanthFoundation.ViewModels.CmsSectionModel
+@using VedhanthFoundation.Models.Enums
+@{
+    var rows = Model.Items;
+    var liveCount = rows.Count(i => i.ShowOnWebsite && i.Status == ContentStatus.Published);
+}
+
+<section class="cms-section admin-form-card" aria-labelledby="cms-@Model.Kind-title">
+    <div class="cms-section__head">
+        <div>
+            <h2 id="cms-@Model.Kind-title">@Model.Title</h2>
+            <p>@Model.Hint</p>
+        </div>
+        <span class="badge badge--neutral">@liveCount of @rows.Count live</span>
+    </div>
+
+    @if (rows.Count == 0)
+    {
+        <div class="admin-empty">
+            <strong>Nothing here yet</strong>
+            <span>@Model.EmptyText</span>
+            @if (Model.CanEdit)
+            {
+                <a class="btn btn--ghost btn--sm" href="@Model.EditBase/new">Add the first one</a>
+            }
+        </div>
+    }
+    else
+    {
+        <form method="post" action="@Model.Action" data-cms-form>
+            @Html.AntiForgeryToken()
+            <div class="table-scroll">
+                <table class="admin-table cms-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Order</th>
+                            <th scope="col">@(Model.Kind == "campaigns" ? "Campaign" : "Activity")</th>
+                            <th scope="col">Publication</th>
+                            <th scope="col">Show on website</th>
+                            <th scope="col"><span class="visually-hidden">Edit</span></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @for (var i = 0; i < rows.Count; i++)
+                        {
+                            var row = rows[i];
+                            var published = row.Status == ContentStatus.Published;
+                            <tr data-cms-row>
+                                <td>
+                                    <input type="hidden" name="items[@i].Id" value="@row.Id" />
+                                    <div class="cms-order">
+                                        <button type="button" class="cms-order__btn" data-cms-move="up" aria-label="Move @row.Title up" disabled="@(i == 0 || !Model.CanEdit)">↑</button>
+                                        <input class="input cms-order__input" type="number" min="0" max="999" name="items[@i].DisplayOrder" value="@row.DisplayOrder" data-cms-order aria-label="Display order for @row.Title" disabled="@(!Model.CanEdit)" />
+                                        <button type="button" class="cms-order__btn" data-cms-move="down" aria-label="Move @row.Title down" disabled="@(i == rows.Count - 1 || !Model.CanEdit)">↓</button>
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="cms-title-cell">
+                                        @if (!string.IsNullOrWhiteSpace(row.CoverPath))
+                                        {
+                                            <img class="thumb" src="/@row.CoverPath!.TrimStart('/')" alt="@(row.CoverAlt ?? row.Title)" width="56" height="40" />
+                                        }
+                                        else
+                                        {
+                                            <span class="thumb thumb--empty" aria-hidden="true">No image</span>
+                                        }
+                                        <span>
+                                            <a href="@Model.EditBase/@row.Id">@row.Title</a>
+                                            <small>@(string.IsNullOrWhiteSpace(row.Slug) ? row.State : $"{Model.PublicBase}/{row.Slug}")</small>
+                                        </span>
+                                    </div>
+                                </td>
+                                <td>
+                                    <span class="badge @(published ? "badge--success" : "badge--neutral")">@row.Status</span>
+                                    <span class="badge badge--neutral">@row.State</span>
+                                    @if (!published)
+                                    {
+                                        <small class="text-muted" style="display:block;margin-top:4px;">Publish it to go live</small>
+                                    }
+                                </td>
+                                <td>
+                                    <label class="cms-toggle">
+                                        <input type="checkbox" name="items[@i].ShowOnWebsite" value="true" checked="@row.ShowOnWebsite" disabled="@(!Model.CanEdit)" />
+                                        <span>@(row.ShowOnWebsite ? "Shown" : "Hidden")</span>
+                                    </label>
+                                    <input type="hidden" name="items[@i].ShowOnWebsite" value="false" />
+                                </td>
+                                <td>
+                                    <div class="cell-actions">
+                                        <a class="btn btn--ghost btn--sm" href="@Model.EditBase/@row.Id/edit">Edit</a>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            @if (Model.CanEdit)
+            {
+                <div class="admin-form-actions" style="margin-top:var(--sp-4);display:flex;gap:var(--sp-3);align-items:center;flex-wrap:wrap;">
+                    <button type="submit" class="btn btn--primary">Save @Model.Title order</button>
+                    <span class="field__hint">Use ↑ / ↓ to move an item and save automatically, or type an order number and save.</span>
+                </div>
+            }
+        </form>
+    }
+</section>

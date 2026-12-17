@@ -20,6 +20,7 @@ public class FundraisingCampaign : PublishableEntity
     public DateTime? EndsAtUtc { get; set; }
     public bool IsUrgent { get; set; }
     public bool DonationsEnabled { get; set; } = true;
+    public bool ShowOnWebsite { get; set; } = true;
     [MaxLength(450)] public string? OwnerUserId { get; set; }
     public ICollection<Donation> Donations { get; set; } = new List<Donation>();
 }

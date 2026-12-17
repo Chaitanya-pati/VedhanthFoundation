@@ -88,13 +88,13 @@
             <div class="admin-detail-card">
                 <h2>Reverse or refund</h2>
                 <p class="text-muted" style="margin:0;font-size:var(--fs-small);">Reversed donations are excluded from totals and any issued receipt is voided. The record stays for audit.</p>
-                <form method="post" action="/admin/donations/@Model.Id/reverse" class="admin-form-card__section" onsubmit="return confirm('Reverse this donation? It will be excluded from all totals.');">
+                <form method="post" action="/admin/donations/@Model.Id/reverse" class="admin-form-card__section">
                     @Html.AntiForgeryToken()
                     <div class="field">
                         <label class="field__label" for="reverse-reason">Reason *</label>
                         <input class="input" id="reverse-reason" name="reason" required maxlength="500" placeholder="Why is it being refunded or reversed?" />
                     </div>
-                    <button type="submit" class="btn btn--danger">Reverse donation</button>
+                    <button type="submit" class="btn btn--danger" data-confirm="Reverse this donation? It will be excluded from all totals.">Reverse donation</button>
                 </form>
             </div>
         }
@@ -104,9 +104,9 @@
             <div class="admin-detail-card" style="border-color:rgba(150,50,47,0.28);">
                 <h2>Delete donation</h2>
                 <p class="text-muted" style="margin:0;font-size:var(--fs-small);">Pending and failed donations can be deleted. Confirmed donations must be reversed instead.</p>
-                <form method="post" action="/admin/donations/@Model.Id/delete" onsubmit="return confirm('Delete this donation permanently?');" style="margin:0;">
+                <form method="post" action="/admin/donations/@Model.Id/delete" style="margin:0;">
                     @Html.AntiForgeryToken()
-                    <button type="submit" class="btn btn--danger">Delete donation</button>
+                    <button type="submit" class="btn btn--danger" data-confirm="Delete this donation permanently?">Delete donation</button>
                 </form>
             </div>
         }

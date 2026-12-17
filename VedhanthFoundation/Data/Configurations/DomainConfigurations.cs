@@ -45,6 +45,8 @@ public class CampaignConfiguration : IEntityTypeConfiguration<FundraisingCampaig
     {
         b.HasIndex(x => x.Slug).IsUnique().HasFilter("[Slug] IS NOT NULL");
         b.HasIndex(x => new { x.Status, x.CampaignState });
+        b.HasIndex(x => new { x.ShowOnWebsite, x.DisplayOrder });
+        b.Property(x => x.ShowOnWebsite).HasDefaultValue(true);
         b.Property(x => x.TargetAmount).HasPrecision(18, 2);
         b.Property(x => x.RaisedAmount).HasPrecision(18, 2);
         b.Property(x => x.Currency).HasMaxLength(3);
@@ -147,6 +149,8 @@ public class WelfareDriveConfiguration : IEntityTypeConfiguration<WelfareDrive>
     {
         b.HasIndex(x => x.Slug).IsUnique().HasFilter("[Slug] IS NOT NULL");
         b.HasIndex(x => new { x.Status, x.DriveState });
+        b.HasIndex(x => new { x.ShowOnWebsite, x.DisplayOrder });
+        b.Property(x => x.ShowOnWebsite).HasDefaultValue(true);
         b.HasIndex(x => new { x.DriveState, x.StartedAtUtc });
         b.HasIndex(x => x.CompletedAtUtc);
         b.HasIndex(x => new { x.Category, x.StartedAtUtc });

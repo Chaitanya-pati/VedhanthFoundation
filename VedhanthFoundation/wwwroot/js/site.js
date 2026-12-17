@@ -378,4 +378,51 @@
             }
         });
     });
+
+    /* Image upload preview (admin forms) ---------------------------------- */
+    $$("input[type='file'][data-image-preview]").forEach((input) => {
+        input.addEventListener("change", () => {
+            const preview = $(input.dataset.imagePreview);
+            if (!preview) return;
+            const file = input.files && input.files[0];
+            if (!file) return;
+            if (preview.dataset.objectUrl) URL.revokeObjectURL(preview.dataset.objectUrl);
+            const url = URL.createObjectURL(file);
+            preview.dataset.objectUrl = url;
+            preview.src = url;
+            preview.hidden = false;
+        });
+    });
+
+    /* CMS ordering: move a row up/down, renumber and save ------------------ */
+    $$("[data-cms-move]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+            const form = btn.closest("form");
+            const row = btn.closest("tr[data-cms-row]");
+            if (!form || !row) return;
+            const rows = Array.from(form.querySelectorAll("tr[data-cms-row]"));
+            const index = rows.indexOf(row);
+            const target = rows[index + (btn.dataset.cmsMove === "up" ? -1 : 1)];
+            if (!target) return;
+            if (btn.dataset.cmsMove === "up") row.parentNode.insertBefore(row, target);
+            else row.parentNode.insertBefore(target, row);
+            Array.from(form.querySelectorAll("tr[data-cms-row]")).forEach((r, i) => {
+                const input = r.querySelector("input[data-cms-order]");
+                if (input) input.value = i + 1;
+                const up = r.querySelector('[data-cms-move="up"]');
+                const down = r.querySelector('[data-cms-move="down"]');
+                if (up) up.disabled = i === 0;
+                if (down) down.disabled = i === rows.length - 1;
+            });
+            form.submit();
+        });
+    });
+
+    /* CMS toggle label text follows the checkbox state -------------------- */
+    $$(".cms-toggle input[type='checkbox']").forEach((box) => {
+        box.addEventListener("change", () => {
+            const label = box.closest(".cms-toggle")?.querySelector("span");
+            if (label) label.textContent = box.checked ? "Shown" : "Hidden";
+        });
+    });
 })();

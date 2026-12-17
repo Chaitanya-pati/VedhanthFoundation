@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Http;
 using VedhanthFoundation.Models.Entities;
 using VedhanthFoundation.Models.Enums;
 
@@ -18,7 +19,9 @@ public sealed record DriveInput(
     bool RequiresSafeguarding,
     string? InternalNotes,
     IReadOnlyList<DriveCoordinatorInput> Coordinators,
-    IReadOnlyList<Guid> VolunteerIds)
+    IReadOnlyList<Guid> VolunteerIds,
+    IFormFile? CoverImage = null,
+    string? CoverImageAlt = null)
 {
     public static DriveInput Empty(IReadOnlyList<DriveCoordinatorInput>? coordinators = null, IReadOnlyList<Guid>? volunteers = null) =>
         new(string.Empty, null, null, null, null, null, null, null, null, false, null,
@@ -34,7 +37,8 @@ public sealed record DriveMediaInput(
     bool ShowsIdentifiablePeople,
     bool IncludesMinors,
     bool PublicationConsentVerified,
-    string? ConsentReference);
+    string? ConsentReference,
+    IFormFile? ImageFile = null);
 
 public sealed record DriveImpactInput(
     string Metric,

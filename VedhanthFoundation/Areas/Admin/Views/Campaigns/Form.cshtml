@@ -1,0 +1,157 @@
+@model VedhanthFoundation.ViewModels.CampaignFormViewModel
+@using VedhanthFoundation.Models.Enums
+@{
+    var input = Model.Campaign;
+    var media = (IReadOnlyList<VedhanthFoundation.Models.Entities.MediaAsset>)ViewBag.MediaAssets;
+    var isEdit = string.Equals(ViewContext.RouteData.Values["action"]?.ToString(), "Edit", StringComparison.OrdinalIgnoreCase);
+    var id = ViewContext.RouteData.Values["id"];
+    var currentCover = media.FirstOrDefault(m => m.Id == input.CoverMediaId);
+    var states = Enum.GetValues<CampaignStatus>();
+    var statuses = Enum.GetValues<ContentStatus>();
+}
+
+<header class="admin-head">
+    <div class="admin-head__text">
+        <p class="admin-head__eyebrow"><a href="@(isEdit ? $"/admin/campaigns/{id}" : "/admin/campaigns")">← @(isEdit ? "Back to campaign" : "All campaigns")</a></p>
+        <h1>@(isEdit ? "Edit campaign" : "New fundraising campaign")</h1>
+        <p>@(isEdit ? "Update the campaign story, target, cover image and website visibility." : "Save a draft first, then publish when the story and cover image are ready.")</p>
+    </div>
+</header>
+
+<div class="admin-form-card">
+    <form method="post" enctype="multipart/form-data" action="@(isEdit ? $"/admin/campaigns/{id}/edit" : "/admin/campaigns/new")" novalidate>
+        @Html.AntiForgeryToken()
+        @if (!ViewData.ModelState.IsValid)
+        {
+            <div asp-validation-summary="All" class="alert alert--error" role="alert"></div>
+        }
+
+        <div class="form-grid">
+            <div class="field">
+                <label class="field__label" for="camp-title">Title *</label>
+                <input class="input" id="camp-title" name="Campaign.Title" value="@input.Title" required maxlength="200" />
+            </div>
+            <div class="field field--half">
+                <label class="field__label" for="camp-slug">Slug</label>
+                <input class="input" id="camp-slug" name="Campaign.Slug" value="@input.Slug" maxlength="120" placeholder="Generated from the title if left blank" />
+            </div>
+
+            <div class="field">
+                <label class="field__label" for="camp-tagline">Tagline</label>
+                <input class="input" id="camp-tagline" name="Campaign.Tagline" value="@input.Tagline" maxlength="300" />
+            </div>
+            <div class="field">
+                <label class="field__label" for="camp-summary">Short description</label>
+                <textarea class="textarea" id="camp-summary" name="Campaign.ShortDescription" rows="3" maxlength="2000">@input.ShortDescription</textarea>
+                <span class="field__hint">Shown on campaign cards and listing pages.</span>
+            </div>
+            <div class="field">
+                <label class="field__label" for="camp-story">Full story</label>
+                <textarea class="textarea" id="camp-story" name="Campaign.Story" rows="8">@input.Story</textarea>
+                <span class="field__hint">HTML allowed; shown on the public campaign page.</span>
+            </div>
+
+            <div class="field field--half">
+                <label class="field__label" for="camp-target">Target amount (INR) *</label>
+                <input class="input" id="camp-target" type="number" min="0" step="0.01" name="Campaign.TargetAmount" value="@input.TargetAmount.ToString(System.Globalization.CultureInfo.InvariantCulture)" required />
+            </div>
+            <div class="field field--half">
+                <label class="field__label" for="camp-raised">Raised so far (INR)</label>
+                <input class="input" id="camp-raised" type="number" min="0" step="0.01" name="Campaign.RaisedAmount" value="@input.RaisedAmount.ToString(System.Globalization.CultureInfo.InvariantCulture)" />
+                <span class="field__hint">Confirmed donations also add to the public total.</span>
+            </div>
+            <div class="field field--half">
+                <label class="field__label" for="camp-start">Starts (UTC)</label>
+                <input class="input" id="camp-start" type="datetime-local" name="Campaign.StartsAtUtc" value="@(input.StartsAtUtc?.ToString("yyyy-MM-ddTHH:mm"))" />
+            </div>
+            <div class="field field--half">
+                <label class="field__label" for="camp-end">Ends (UTC)</label>
+                <input class="input" id="camp-end" type="datetime-local" name="Campaign.EndsAtUtc" value="@(input.EndsAtUtc?.ToString("yyyy-MM-ddTHH:mm"))" />
+            </div>
+
+            <div class="field">
+                <span class="field__label">Cover image</span>
+                <div class="media-field">
+                    <div class="media-field__row">
+                        <img class="media-field__preview" id="camp-cover-preview" src="@(currentCover is not null ? $"/{currentCover.RelativePath.TrimStart('/')}" : "")" alt="@(currentCover?.AltText ?? currentCover?.Title ?? "Cover image preview")" width="148" height="96" hidden="@(currentCover is null)" />
+                        <div style="display:grid;gap:var(--sp-2);min-width:0;flex:1 1 260px;">
+                            <input type="file" id="camp-cover-file" name="Campaign.CoverImage" accept="image/jpeg,image/png,image/webp,image/gif" data-image-preview="#camp-cover-preview" aria-describedby="camp-cover-hint" />
+                            <input class="input" id="camp-cover-alt" name="Campaign.CoverImageAlt" value="@input.CoverImageAlt" maxlength="300" placeholder="Alt text — describe what the image shows" aria-label="Cover image alt text" />
+                        </div>
+                    </div>
+                    <p class="media-field__hint" id="camp-cover-hint">Upload a JPG, PNG, WebP or GIF up to 5 MB and it becomes the cover on save. Or pick an existing image from the library.</p>
+                    <select class="select" id="camp-cover" name="Campaign.CoverMediaId" aria-label="Cover image from library">
+                        <option value="">No library image</option>
+                        @foreach (var asset in media)
+                        {
+                            <option value="@asset.Id" selected="@(input.CoverMediaId == asset.Id)">@asset.Title</option>
+                        }
+                    </select>
+                </div>
+            </div>
+
+            <div class="field">
+                <span class="field__label">Publication and visibility</span>
+                <div class="form-grid">
+                    <div class="field field--half">
+                        <label class="field__label" for="camp-state">Campaign state</label>
+                        <select class="select" id="camp-state" name="Campaign.CampaignState">
+                            @foreach (var state in states)
+                            {
+                                <option value="@state" selected="@(input.CampaignState == state)">@state</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="field field--half">
+                        <label class="field__label" for="camp-status">Publication status</label>
+                        <select class="select" id="camp-status" name="Campaign.Status">
+                            @foreach (var status in statuses)
+                            {
+                                <option value="@status" selected="@(input.Status == status)">@status</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="field field--half">
+                        <label class="field__label" for="camp-order">Website order</label>
+                        <input class="input" id="camp-order" type="number" min="0" max="999" name="Campaign.DisplayOrder" value="@input.DisplayOrder" />
+                        <span class="field__hint">Lower numbers appear first. 0 = after ordered items.</span>
+                    </div>
+                </div>
+                <label class="field--check" style="margin-top:var(--sp-3);">
+                    <input type="checkbox" name="Campaign.ShowOnWebsite" value="true" checked="@(input.ShowOnWebsite)" />
+                    <span>Show on the website</span>
+                </label>
+                <input type="hidden" name="Campaign.ShowOnWebsite" value="false" />
+                <label class="field--check">
+                    <input type="checkbox" name="Campaign.IsFeatured" value="true" checked="@(input.IsFeatured)" />
+                    <span>Feature on the home page</span>
+                </label>
+                <input type="hidden" name="Campaign.IsFeatured" value="false" />
+                <label class="field--check">
+                    <input type="checkbox" name="Campaign.DonationsEnabled" value="true" checked="@(input.DonationsEnabled)" />
+                    <span>Accept online donations</span>
+                </label>
+                <input type="hidden" name="Campaign.DonationsEnabled" value="false" />
+                <label class="field--check">
+                    <input type="checkbox" name="Campaign.IsUrgent" value="true" checked="@(input.IsUrgent)" />
+                    <span>Mark as urgent</span>
+                </label>
+                <input type="hidden" name="Campaign.IsUrgent" value="false" />
+            </div>
+
+            <div class="field field--half">
+                <label class="field__label" for="camp-seo-title">SEO title</label>
+                <input class="input" id="camp-seo-title" name="Campaign.SeoTitle" value="@input.SeoTitle" maxlength="200" />
+            </div>
+            <div class="field field--half">
+                <label class="field__label" for="camp-seo-desc">SEO description</label>
+                <input class="input" id="camp-seo-desc" name="Campaign.SeoDescription" value="@input.SeoDescription" maxlength="320" />
+            </div>
+        </div>
+
+        <div class="admin-form-actions" style="margin-top:var(--sp-5);">
+            <button type="submit" class="btn btn--primary">Save campaign</button>
+            <a class="btn btn--ghost" href="@(isEdit ? $"/admin/campaigns/{id}" : "/admin/campaigns")">Cancel</a>
+        </div>
+    </form>
+</div>

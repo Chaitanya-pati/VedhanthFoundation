@@ -1,0 +1,154 @@
+@model PagedResult<VedhanthFoundation.Models.Entities.FundraisingCampaign>
+@using VedhanthFoundation.Models.Entities
+@using VedhanthFoundation.Models.Enums
+@using VedhanthFoundation.Services.Contracts
+@{
+    ViewData["Title"] = "Campaigns";
+    var query = (CampaignListQuery)ViewBag.Query;
+    var states = (IReadOnlyList<CampaignStatus>)ViewBag.States;
+    var statuses = (IReadOnlyList<ContentStatus>)ViewBag.Statuses;
+    var canWrite = User.HasClaim("permission", AdminPermissions.CampaignsWrite);
+    string StateClass(CampaignStatus state) => state switch
+    {
+        CampaignStatus.Active => "badge--success",
+        CampaignStatus.Paused => "badge--warning",
+        CampaignStatus.Completed => "badge--neutral",
+        CampaignStatus.Archived => "badge--neutral",
+        _ => "badge--neutral"
+    };
+    string Link(int page) =>
+        $"/admin/campaigns?q={Uri.EscapeDataString(query.Search ?? "")}&state={query.State}&status={query.Status}&page={page}";
+}
+
+<header class="admin-head">
+    <div class="admin-head__text">
+        <p class="admin-head__eyebrow">Website</p>
+        <h1>Campaigns</h1>
+        <p>Create fundraising campaigns, add cover images and control what the website shows.</p>
+    </div>
+    @if (canWrite)
+    {
+        <div class="admin-head__actions">
+            <a class="btn btn--primary" href="/admin/campaigns/new">New campaign</a>
+        </div>
+    }
+</header>
+
+<div class="admin-toolbar">
+    <form method="get" action="/admin/campaigns" class="admin-search" role="search">
+        <div class="field">
+            <label for="camp-q">Search</label>
+            <input class="input" id="camp-q" name="q" value="@query.Search" placeholder="Title or slug" />
+        </div>
+        <div class="field">
+            <label for="camp-state">Campaign state</label>
+            <select class="select" id="camp-state" name="state">
+                <option value="">Any state</option>
+                @foreach (var state in states)
+                {
+                    <option value="@state" selected="@(query.State == state)">@state</option>
+                }
+            </select>
+        </div>
+        <div class="field">
+            <label for="camp-status">Publication</label>
+            <select class="select" id="camp-status" name="status">
+                <option value="">Any status</option>
+                @foreach (var status in statuses)
+                {
+                    <option value="@status" selected="@(query.Status == status)">@status</option>
+                }
+            </select>
+        </div>
+        <div class="admin-search__actions">
+            <button type="submit" class="btn btn--primary">Filter</button>
+            <a class="btn btn--ghost" href="/admin/campaigns">Reset</a>
+        </div>
+    </form>
+</div>
+
+<p class="admin-result-count">@Model.TotalCount campaign(s) match this view.</p>
+
+@if (Model.Items.Count == 0)
+{
+    <div class="admin-form-card">
+        <div class="admin-empty">
+            <strong>No campaigns match these filters</strong>
+            <span>Adjust the filters, or create a campaign to start raising funds on the website.</span>
+            @if (canWrite)
+            {
+                <a class="btn btn--primary" href="/admin/campaigns/new">New campaign</a>
+            }
+        </div>
+    </div>
+}
+else
+{
+    <div class="table-scroll">
+        <table class="admin-table">
+            <thead>
+                <tr>
+                    <th scope="col">Campaign</th>
+                    <th scope="col">State</th>
+                    <th scope="col">Publication</th>
+                    <th scope="col" class="cell-num">Raised / target</th>
+                    <th scope="col">Website</th>
+                    <th scope="col" class="cell-num">Order</th>
+                    <th scope="col"><span class="visually-hidden">Actions</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var row in Model.Items)
+                {
+                    <tr>
+                        <td>
+                            <div class="cms-title-cell">
+                                @if (row.CoverMedia is not null)
+                                {
+                                    <img class="thumb" src="/@row.CoverMedia.RelativePath.TrimStart('/')" alt="@(row.CoverMedia.AltText ?? row.Title)" width="56" height="40" />
+                                }
+                                else
+                                {
+                                    <span class="thumb thumb--empty" aria-hidden="true">No image</span>
+                                }
+                                <span>
+                                    <a href="/admin/campaigns/@row.Id">@row.Title</a>
+                                    <small>@(string.IsNullOrWhiteSpace(row.Slug) ? "No slug yet" : $"/campaigns/{row.Slug}")</small>
+                                </span>
+                            </div>
+                        </td>
+                        <td><span class="badge @StateClass(row.CampaignState)">@row.CampaignState</span></td>
+                        <td><span class="badge @(row.Status == ContentStatus.Published ? "badge--success" : "badge--neutral")">@row.Status</span></td>
+                        <td class="cell-num">INR @row.RaisedAmount.ToString("N0") / @row.TargetAmount.ToString("N0")</td>
+                        <td>@(row.ShowOnWebsite ? "Shown" : "Hidden")</td>
+                        <td class="cell-num">@(row.DisplayOrder == 0 ? "—" : row.DisplayOrder.ToString())</td>
+                        <td>
+                            <div class="cell-actions">
+                                <a class="btn btn--ghost btn--sm" href="/admin/campaigns/@row.Id">View</a>
+                                @if (canWrite)
+                                {
+                                    <a class="btn btn--ghost btn--sm" href="/admin/campaigns/@row.Id/edit">Edit</a>
+                                }
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    @if (Model.TotalPages > 1)
+    {
+        <nav class="pagination" aria-label="Campaign pages">
+            @if (Model.HasPrevious)
+            {
+                <a class="btn btn--ghost btn--sm" href="@Link(Model.Page - 1)">Previous</a>
+            }
+            <span class="pagination__state">Page @Model.Page of @Model.TotalPages</span>
+            @if (Model.HasNext)
+            {
+                <a class="btn btn--ghost btn--sm" href="@Link(Model.Page + 1)">Next</a>
+            }
+        </nav>
+    }
+}

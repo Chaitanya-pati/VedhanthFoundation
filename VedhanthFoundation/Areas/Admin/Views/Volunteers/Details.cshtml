@@ -27,9 +27,9 @@
     </div>
     <div class="admin-head__actions">
         <a class="btn btn--ghost" href="/admin/volunteers/@v.Id/edit">Edit volunteer</a>
-        <form method="post" action="/admin/volunteers/@v.Id/delete" onsubmit="return confirm('Delete this volunteer permanently? This only works when they have no assignments or attendance records.');" style="margin:0;">
+        <form method="post" action="/admin/volunteers/@v.Id/delete" style="margin:0;">
             @Html.AntiForgeryToken()
-            <button type="submit" class="btn btn--danger">Delete</button>
+            <button type="submit" class="btn btn--danger" data-confirm="Delete this volunteer permanently? This only works when they have no assignments or attendance records.">Delete</button>
         </form>
     </div>
 </header>

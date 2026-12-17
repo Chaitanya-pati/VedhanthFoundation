@@ -824,6 +824,11 @@ namespace VedhanthFoundation.Migrations
                         .HasMaxLength(2000)
                         .HasColumnType("nvarchar(2000)");
 
+                    b.Property<bool>("ShowOnWebsite")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true);
+
                     b.Property<string>("Slug")
                         .HasColumnType("nvarchar(450)");
 
@@ -860,6 +865,8 @@ namespace VedhanthFoundation.Migrations
                     b.HasIndex("Slug")
                         .IsUnique()
                         .HasFilter("[Slug] IS NOT NULL");
+
+                    b.HasIndex("ShowOnWebsite", "DisplayOrder");
 
                     b.HasIndex("Status", "CampaignState");
 
@@ -2505,6 +2512,11 @@ namespace VedhanthFoundation.Migrations
                     b.Property<string>("SeoTitle")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<bool>("ShowOnWebsite")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true);
+
                     b.Property<string>("Slug")
                         .HasColumnType("nvarchar(450)");
 
@@ -2549,6 +2561,8 @@ namespace VedhanthFoundation.Migrations
                     b.HasIndex("Category", "StartedAtUtc");
 
                     b.HasIndex("DriveState", "StartedAtUtc");
+
+                    b.HasIndex("ShowOnWebsite", "DisplayOrder");
 
                     b.HasIndex("Status", "DriveState");
 

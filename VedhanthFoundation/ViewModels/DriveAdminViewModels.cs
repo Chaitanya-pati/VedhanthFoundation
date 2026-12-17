@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Http;
 using VedhanthFoundation.Models.Entities;
 using VedhanthFoundation.Services.Contracts;
 
@@ -42,8 +43,9 @@ public class DriveMediaFormViewModel
     public bool IncludesMinors { get; set; }
     public bool PublicationConsentVerified { get; set; }
     public string? ConsentReference { get; set; }
+    public IFormFile? ImageFile { get; set; }
 
-    public DriveMediaInput ToInput() => new(MediaAssetId, Caption, DisplayOrder, ShowsIdentifiablePeople, IncludesMinors, PublicationConsentVerified, ConsentReference);
+    public DriveMediaInput ToInput() => new(MediaAssetId, Caption, DisplayOrder, ShowsIdentifiablePeople, IncludesMinors, PublicationConsentVerified, ConsentReference, ImageFile);
 }
 
 public class DriveImpactFormViewModel

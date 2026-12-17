@@ -170,8 +170,10 @@ public class CampaignService : ICampaignService
         try
         {
             var query = _db.FundraisingCampaigns.AsNoTracking()
-                .Where(c => c.Status == ContentStatus.Published && c.CampaignState != CampaignStatus.Archived)
-                .OrderByDescending(c => c.IsFeatured).ThenByDescending(c => c.CreatedAtUtc);
+                .Include(c => c.CoverMedia)
+                .Where(c => c.ShowOnWebsite && c.Status == ContentStatus.Published && c.CampaignState != CampaignStatus.Archived)
+                .OrderBy(c => c.DisplayOrder == 0).ThenBy(c => c.DisplayOrder)
+                .ThenByDescending(c => c.IsFeatured).ThenByDescending(c => c.CreatedAtUtc);
             var total = await query.CountAsync(ct);
             var items = await query.Skip((page - 1) * pageSize).Take(pageSize).ToListAsync(ct);
             if (items.Count > 0 || total > 0) return new PagedResult<FundraisingCampaign>(items, page, pageSize, total);
@@ -195,7 +197,8 @@ public class CampaignService : ICampaignService
         try
         {
             var campaign = await _db.FundraisingCampaigns.AsNoTracking()
-                .FirstOrDefaultAsync(c => c.Slug == slug && c.Status == ContentStatus.Published, ct);
+                .Include(c => c.CoverMedia)
+                .FirstOrDefaultAsync(c => c.Slug == slug && c.ShowOnWebsite && c.Status == ContentStatus.Published && c.CampaignState != CampaignStatus.Archived, ct);
             if (campaign is not null) return campaign;
         }
         catch (Exception ex)
@@ -211,8 +214,10 @@ public class CampaignService : ICampaignService
         try
         {
             var items = await _db.FundraisingCampaigns.AsNoTracking()
-                .Where(c => c.Status == ContentStatus.Published && c.CampaignState == CampaignStatus.Active)
-                .OrderByDescending(c => c.IsFeatured).ThenByDescending(c => c.CreatedAtUtc)
+                .Include(c => c.CoverMedia)
+                .Where(c => c.ShowOnWebsite && c.Status == ContentStatus.Published && c.CampaignState == CampaignStatus.Active)
+                .OrderBy(c => c.DisplayOrder == 0).ThenBy(c => c.DisplayOrder)
+                .ThenByDescending(c => c.IsFeatured).ThenByDescending(c => c.CreatedAtUtc)
                 .Take(take).ToListAsync(ct);
             if (items.Count > 0) return items;
         }
@@ -251,8 +256,10 @@ public class ActivityService : IActivityService
         try
         {
             var query = _db.WelfareDrives.AsNoTracking()
-                .Where(d => d.Status == ContentStatus.Published)
-                .OrderByDescending(d => d.StartedAtUtc).ThenByDescending(d => d.CreatedAtUtc);
+                .Include(d => d.CoverMedia)
+                .Where(d => d.ShowOnWebsite && d.Status == ContentStatus.Published)
+                .OrderBy(d => d.DisplayOrder == 0).ThenBy(d => d.DisplayOrder)
+                .ThenByDescending(d => d.StartedAtUtc).ThenByDescending(d => d.CreatedAtUtc);
             var total = await query.CountAsync(ct);
             var items = await query.Skip((page - 1) * pageSize).Take(pageSize).ToListAsync(ct);
             if (items.Count > 0 || total > 0) return new PagedResult<WelfareDrive>(items, page, pageSize, total);
@@ -276,9 +283,10 @@ public class ActivityService : IActivityService
         try
         {
             var drive = await _db.WelfareDrives.AsNoTracking()
+                .Include(d => d.CoverMedia)
                 .Include(d => d.Media).ThenInclude(m => m.MediaAsset)
                 .Include(d => d.Impacts)
-                .FirstOrDefaultAsync(d => d.Slug == slug && d.Status == ContentStatus.Published, ct);
+                .FirstOrDefaultAsync(d => d.Slug == slug && d.ShowOnWebsite && d.Status == ContentStatus.Published, ct);
             if (drive is not null) return drive;
         }
         catch (Exception ex)
@@ -294,8 +302,10 @@ public class ActivityService : IActivityService
         try
         {
             var items = await _db.WelfareDrives.AsNoTracking()
-                .Where(d => d.Status == ContentStatus.Published)
-                .OrderByDescending(d => d.StartedAtUtc).ThenByDescending(d => d.CreatedAtUtc)
+                .Include(d => d.CoverMedia)
+                .Where(d => d.ShowOnWebsite && d.Status == ContentStatus.Published)
+                .OrderBy(d => d.DisplayOrder == 0).ThenBy(d => d.DisplayOrder)
+                .ThenByDescending(d => d.StartedAtUtc).ThenByDescending(d => d.CreatedAtUtc)
                 .Take(take).ToListAsync(ct);
             if (items.Count > 0) return items;
         }
@@ -316,7 +326,8 @@ public class ActivityService : IActivityService
         {
             var now = DateTime.UtcNow;
             var query = _db.WelfareDrives.AsNoTracking()
-                .Where(d => d.Status == ContentStatus.Published);
+                .Include(d => d.CoverMedia)
+                .Where(d => d.ShowOnWebsite && d.Status == ContentStatus.Published);
             if (filter.Category is not null) query = query.Where(d => d.Category == filter.Category);
             if (filter.FromUtc is not null) query = query.Where(d => d.StartedAtUtc >= filter.FromUtc || d.EndsAtUtc >= filter.FromUtc);
             if (filter.ToUtc is not null) query = query.Where(d => d.StartedAtUtc <= filter.ToUtc || d.StartedAtUtc == null);
@@ -324,19 +335,19 @@ public class ActivityService : IActivityService
             if (filter.Period == "completed") query = query.Where(d => d.DriveState == DriveStatus.Completed || d.DriveState == DriveStatus.Archived);
 
             var ordered = filter.Period == "upcoming"
-                ? query.OrderBy(d => d.StartedAtUtc ?? DateTime.MaxValue).ThenBy(d => d.Title)
-                : query.OrderByDescending(d => d.StartedAtUtc).ThenByDescending(d => d.CreatedAtUtc);
+                ? query.OrderBy(d => d.DisplayOrder == 0).ThenBy(d => d.DisplayOrder).ThenBy(d => d.StartedAtUtc ?? DateTime.MaxValue).ThenBy(d => d.Title)
+                : query.OrderBy(d => d.DisplayOrder == 0).ThenBy(d => d.DisplayOrder).ThenByDescending(d => d.StartedAtUtc).ThenByDescending(d => d.CreatedAtUtc);
             var total = await ordered.CountAsync(ct);
             var items = await ordered.Skip((page - 1) * pageSize).Take(pageSize).ToListAsync(ct);
 
             var upcoming = filter.Period == "upcoming"
                 ? items
                 : await query.Where(d => d.DriveState == DriveStatus.Scheduled || d.DriveState == DriveStatus.InProgress)
-                    .OrderBy(d => d.StartedAtUtc ?? DateTime.MaxValue).Take(3).ToListAsync(ct);
+                    .OrderBy(d => d.DisplayOrder == 0).ThenBy(d => d.DisplayOrder).ThenBy(d => d.StartedAtUtc ?? DateTime.MaxValue).Take(3).ToListAsync(ct);
             var completed = filter.Period == "completed"
                 ? items
                 : await query.Where(d => d.DriveState == DriveStatus.Completed || d.DriveState == DriveStatus.Archived)
-                    .OrderByDescending(d => d.CompletedAtUtc ?? d.StartedAtUtc).Take(3).ToListAsync(ct);
+                    .OrderBy(d => d.DisplayOrder == 0).ThenBy(d => d.DisplayOrder).ThenByDescending(d => d.CompletedAtUtc ?? d.StartedAtUtc).Take(3).ToListAsync(ct);
 
             if (items.Count > 0 || total > 0 || upcoming.Count > 0 || completed.Count > 0)
                 return new ActivityFilterPage(new PagedResult<WelfareDrive>(items, page, pageSize, total), upcoming, completed);
@@ -368,8 +379,9 @@ public class ActivityService : IActivityService
         {
             var now = DateTime.UtcNow;
             var items = await _db.WelfareDrives.AsNoTracking()
-                .Where(d => d.Status == ContentStatus.Published && (d.DriveState == DriveStatus.Scheduled || d.DriveState == DriveStatus.InProgress))
-                .OrderBy(d => d.StartedAtUtc ?? DateTime.MaxValue).Take(take).ToListAsync(ct);
+                .Include(d => d.CoverMedia)
+                .Where(d => d.ShowOnWebsite && d.Status == ContentStatus.Published && (d.DriveState == DriveStatus.Scheduled || d.DriveState == DriveStatus.InProgress))
+                .OrderBy(d => d.DisplayOrder == 0).ThenBy(d => d.DisplayOrder).ThenBy(d => d.StartedAtUtc ?? DateTime.MaxValue).Take(take).ToListAsync(ct);
             if (items.Count > 0) return items;
         }
         catch (Exception ex)
@@ -386,8 +398,9 @@ public class ActivityService : IActivityService
         try
         {
             var items = await _db.WelfareDrives.AsNoTracking()
-                .Where(d => d.Status == ContentStatus.Published && (d.DriveState == DriveStatus.Completed || d.DriveState == DriveStatus.Archived))
-                .OrderByDescending(d => d.CompletedAtUtc ?? d.StartedAtUtc).Take(take).ToListAsync(ct);
+                .Include(d => d.CoverMedia)
+                .Where(d => d.ShowOnWebsite && d.Status == ContentStatus.Published && (d.DriveState == DriveStatus.Completed || d.DriveState == DriveStatus.Archived))
+                .OrderBy(d => d.DisplayOrder == 0).ThenBy(d => d.DisplayOrder).ThenByDescending(d => d.CompletedAtUtc ?? d.StartedAtUtc).Take(take).ToListAsync(ct);
             if (items.Count > 0) return items;
         }
         catch (Exception ex)
@@ -404,13 +417,15 @@ public class ActivityService : IActivityService
         try
         {
             var items = await _db.WelfareDrives.AsNoTracking()
-                .Where(d => d.Status == ContentStatus.Published && d.Id != drive.Id
+                .Include(d => d.CoverMedia)
+                .Where(d => d.ShowOnWebsite && d.Status == ContentStatus.Published && d.Id != drive.Id
                     && (d.Category == drive.Category || d.Location == drive.Location))
-                .OrderByDescending(d => d.StartedAtUtc).Take(take).ToListAsync(ct);
+                .OrderBy(d => d.DisplayOrder == 0).ThenBy(d => d.DisplayOrder).ThenByDescending(d => d.StartedAtUtc).Take(take).ToListAsync(ct);
             if (items.Count > 0) return items;
             return await _db.WelfareDrives.AsNoTracking()
-                .Where(d => d.Status == ContentStatus.Published && d.Id != drive.Id)
-                .OrderByDescending(d => d.StartedAtUtc).Take(take).ToListAsync(ct);
+                .Include(d => d.CoverMedia)
+                .Where(d => d.ShowOnWebsite && d.Status == ContentStatus.Published && d.Id != drive.Id)
+                .OrderBy(d => d.DisplayOrder == 0).ThenBy(d => d.DisplayOrder).ThenByDescending(d => d.StartedAtUtc).Take(take).ToListAsync(ct);
         }
         catch (Exception ex)
         {

@@ -1,0 +1,110 @@
+@model VedhanthFoundation.Models.Entities.FundraisingCampaign
+@using VedhanthFoundation.Helpers
+@using VedhanthFoundation.Models.Entities
+@using VedhanthFoundation.Models.Enums
+@{
+    ViewData["Title"] = Model.Title;
+    var canWrite = User.HasClaim("permission", AdminPermissions.CampaignsWrite);
+    var published = Model.Status == ContentStatus.Published;
+    var live = published && Model.ShowOnWebsite;
+    var cover = ContentImages.ForCampaign(Model);
+}
+
+<header class="admin-head">
+    <div class="admin-head__text">
+        <p class="admin-head__eyebrow"><a href="/admin/campaigns">← All campaigns</a></p>
+        <h1>@Model.Title</h1>
+        <p style="display:flex;gap:var(--sp-2);flex-wrap:wrap;align-items:center;margin-top:var(--sp-2);">
+            <span class="badge @(published ? "badge--success" : "badge--neutral")">@Model.Status</span>
+            <span class="badge badge--neutral">@Model.CampaignState</span>
+            <span class="badge @(Model.ShowOnWebsite ? "badge--success" : "badge--warning")">@(Model.ShowOnWebsite ? "Shown on website" : "Hidden from website")</span>
+            @if (Model.IsFeatured)
+            {
+                <span class="badge badge--gold">Featured</span>
+            }
+        </p>
+    </div>
+    @if (canWrite)
+    {
+        <div class="admin-head__actions">
+            <a class="btn btn--ghost" href="/admin/campaigns/@Model.Id/edit">Edit campaign</a>
+            <form method="post" action="/admin/campaigns/@Model.Id/publish" style="margin:0;">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="published" value="@(published ? "false" : "true")" />
+                <button type="submit" class="btn btn--primary">@(published ? "Unpublish" : "Publish campaign")</button>
+            </form>
+        </div>
+    }
+</header>
+
+<div class="admin-detail-grid">
+    <div class="admin-detail-card">
+        <h2>Campaign details</h2>
+        @if (!string.IsNullOrWhiteSpace(Model.Tagline))
+        {
+            <p class="text-muted" style="margin-top:0;">@Model.Tagline</p>
+        }
+        <img src="@cover" alt="@(Model.CoverMedia?.AltText ?? Model.Title)" width="640" height="360" style="width:100%;max-width:640px;height:auto;border-radius:var(--r-sm);border:1px solid var(--admin-border);margin-bottom:var(--sp-4);" />
+        <dl class="admin-detail-list">
+            <div><dt>Slug</dt><dd>/campaigns/@Model.Slug</dd></div>
+            <div><dt>Raised / target</dt><dd>INR @Model.RaisedAmount.ToString("N2") / INR @Model.TargetAmount.ToString("N2")</dd></div>
+            <div><dt>Starts</dt><dd>@(Model.StartsAtUtc?.ToString("d MMM yyyy, HH:mm") + " UTC" ?? "—")</dd></div>
+            <div><dt>Ends</dt><dd>@(Model.EndsAtUtc?.ToString("d MMM yyyy, HH:mm") + " UTC" ?? "—")</dd></div>
+            <div><dt>Website order</dt><dd>@(Model.DisplayOrder == 0 ? "After ordered items" : Model.DisplayOrder.ToString())</dd></div>
+            <div><dt>Donations</dt><dd>@(Model.DonationsEnabled ? "Enabled" : "Disabled")@(Model.IsUrgent ? " · Marked urgent" : "")</dd></div>
+            <div><dt>Published at</dt><dd>@(Model.PublishedAtUtc?.ToString("d MMM yyyy, HH:mm") + " UTC" ?? "Not published yet")</dd></div>
+            <div><dt>Short description</dt><dd>@(string.IsNullOrWhiteSpace(Model.ShortDescription) ? "—" : Model.ShortDescription)</dd></div>
+        </dl>
+    </div>
+
+    <div style="display:grid;gap:var(--sp-4);">
+        @if (canWrite)
+        {
+            <div class="admin-detail-card">
+                <h2>Campaign state</h2>
+                <p class="text-muted" style="font-size:var(--fs-small);">Draft campaigns cannot be published until they are moved to Active. Unpublish before archiving.</p>
+                <div style="display:flex;flex-wrap:wrap;gap:var(--sp-2);">
+                    @foreach (var state in Enum.GetValues<CampaignStatus>().Where(s => s != Model.CampaignState))
+                    {
+                        <form method="post" action="/admin/campaigns/@Model.Id/state" style="margin:0;">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="state" value="@state" />
+                            <button type="submit" class="btn btn--ghost btn--sm">Move to @state</button>
+                        </form>
+                    }
+                </div>
+            </div>
+        }
+
+        <div class="admin-detail-card">
+            <h2>Website</h2>
+            <p class="text-muted" style="margin-top:0;font-size:var(--fs-small);">
+                @if (live)
+                {
+                    <span>This campaign is live on the public website.</span>
+                    <a class="btn btn--ghost btn--sm" href="/campaigns/@Model.Slug" target="_blank" rel="noopener">Open public page</a>
+                }
+                else if (published && !Model.ShowOnWebsite)
+                {
+                    <span>Published but hidden. Turn on “Show on website” in the <a href="/admin/cms">CMS</a> or on the edit form.</span>
+                }
+                else
+                {
+                    <span>Not published yet. Publish the campaign to show it on the website.</span>
+                }
+            </p>
+        </div>
+
+        @if (canWrite && !published)
+        {
+            <div class="admin-detail-card">
+                <h2>Delete campaign</h2>
+                <p class="text-muted" style="margin-top:0;font-size:var(--fs-small);">Campaigns with recorded donations cannot be deleted. Archive those instead.</p>
+                <form method="post" action="/admin/campaigns/@Model.Id/delete" style="margin:0;">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn--danger" data-confirm="Delete this campaign permanently? This cannot be undone.">Delete campaign</button>
+                </form>
+            </div>
+        }
+    </div>
+</div>

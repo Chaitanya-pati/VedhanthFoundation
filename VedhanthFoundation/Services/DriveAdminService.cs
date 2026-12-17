@@ -14,14 +14,16 @@ public class DriveAdminService : IDriveAdminService
     private readonly IAuditService _audit;
     private readonly ISlugService _slugs;
     private readonly IHttpContextAccessor _http;
+    private readonly IMediaUploadService _uploads;
     private readonly ILogger<DriveAdminService> _logger;
 
-    public DriveAdminService(ApplicationDbContext db, IAuditService audit, ISlugService slugs, IHttpContextAccessor http, ILogger<DriveAdminService> logger)
+    public DriveAdminService(ApplicationDbContext db, IAuditService audit, ISlugService slugs, IHttpContextAccessor http, IMediaUploadService uploads, ILogger<DriveAdminService> logger)
     {
         _db = db;
         _audit = audit;
         _slugs = slugs;
         _http = http;
+        _uploads = uploads;
         _logger = logger;
     }
 
@@ -122,6 +124,14 @@ public class DriveAdminService : IDriveAdminService
         var errors = Validate(input);
         if (errors.Count > 0) return DriveActionResult.Fail(errors.ToArray());
 
+        var coverMediaId = input.CoverMediaId;
+        if (input.CoverImage is not null)
+        {
+            var upload = await _uploads.SaveImageAsync(input.CoverImage, $"{input.Title.Trim()} cover", input.CoverImageAlt, ct);
+            if (!upload.Success) return DriveActionResult.Fail(upload.Error!);
+            coverMediaId = upload.Asset!.Id;
+        }
+
         var drive = new WelfareDrive
         {
             Title = input.Title.Trim(),
@@ -133,7 +143,7 @@ public class DriveAdminService : IDriveAdminService
             Category = input.Category,
             StartedAtUtc = input.StartedAtUtc,
             EndsAtUtc = input.EndsAtUtc,
-            CoverMediaId = input.CoverMediaId,
+            CoverMediaId = coverMediaId,
             RequiresSafeguarding = input.RequiresSafeguarding,
             InternalNotes = input.InternalNotes,
             DriveState = DriveStatus.Draft,
@@ -168,6 +178,14 @@ public class DriveAdminService : IDriveAdminService
         var errors = Validate(input, drive.Id);
         if (errors.Count > 0) return DriveActionResult.Fail(errors.ToArray());
 
+        var coverMediaId = input.CoverMediaId;
+        if (input.CoverImage is not null)
+        {
+            var upload = await _uploads.SaveImageAsync(input.CoverImage, $"{input.Title.Trim()} cover", input.CoverImageAlt, ct);
+            if (!upload.Success) return DriveActionResult.Fail(upload.Error!);
+            coverMediaId = upload.Asset!.Id;
+        }
+
         drive.Title = input.Title.Trim();
         drive.Tagline = input.Tagline?.Trim();
         drive.Summary = input.Summary?.Trim();
@@ -176,7 +194,7 @@ public class DriveAdminService : IDriveAdminService
         drive.Category = input.Category;
         drive.StartedAtUtc = input.StartedAtUtc;
         drive.EndsAtUtc = input.EndsAtUtc;
-        drive.CoverMediaId = input.CoverMediaId;
+        drive.CoverMediaId = coverMediaId;
         drive.RequiresSafeguarding = input.RequiresSafeguarding;
         drive.InternalNotes = input.InternalNotes;
 
@@ -264,16 +282,27 @@ public class DriveAdminService : IDriveAdminService
     {
         var drive = await _db.WelfareDrives.AnyAsync(d => d.Id == driveId, ct);
         if (!drive) return DriveChangeResult.Fail("This drive no longer exists.");
-        var assetExists = await _db.MediaAssets.AnyAsync(m => m.Id == input.MediaAssetId, ct);
-        if (!assetExists) return DriveChangeResult.Fail("Choose a media asset from the library.");
 
         if (input.PublicationConsentVerified && (input.ShowsIdentifiablePeople || input.IncludesMinors) && string.IsNullOrWhiteSpace(input.ConsentReference))
             return DriveChangeResult.Fail("A consent reference (who consented, when, where filed) is required when consent is claimed.");
 
+        var mediaAssetId = input.MediaAssetId;
+        if (input.ImageFile is not null)
+        {
+            var upload = await _uploads.SaveImageAsync(input.ImageFile, input.Caption, input.Caption, ct);
+            if (!upload.Success) return DriveChangeResult.Fail(upload.Error!);
+            mediaAssetId = upload.Asset!.Id;
+        }
+        else
+        {
+            var assetExists = await _db.MediaAssets.AnyAsync(m => m.Id == mediaAssetId, ct);
+            if (!assetExists) return DriveChangeResult.Fail("Upload an image file or choose a media asset from the library.");
+        }
+
         var link = new WelfareDriveMedia
         {
             DriveId = driveId,
-            MediaAssetId = input.MediaAssetId,
+            MediaAssetId = mediaAssetId,
             Caption = input.Caption?.Trim(),
             DisplayOrder = input.DisplayOrder,
             ShowsIdentifiablePeople = input.ShowsIdentifiablePeople,

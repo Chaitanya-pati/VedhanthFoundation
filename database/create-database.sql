@@ -340,6 +340,7 @@ BEGIN
         [EndsAtUtc] datetime2 NULL,
         [IsUrgent] bit NOT NULL,
         [DonationsEnabled] bit NOT NULL,
+        [ShowOnWebsite] bit NOT NULL CONSTRAINT [DF_FundraisingCampaigns_ShowOnWebsite] DEFAULT CAST(1 AS bit),
         [OwnerUserId] nvarchar(450) NULL,
         [CreatedAtUtc] datetime2 NOT NULL,
         [UpdatedAtUtc] datetime2 NULL,
@@ -489,6 +490,7 @@ BEGIN
         [CoverMediaId] uniqueidentifier NULL,
         [Category] int NULL,
         [RequiresSafeguarding] bit NOT NULL,
+        [ShowOnWebsite] bit NOT NULL CONSTRAINT [DF_WelfareDrives_ShowOnWebsite] DEFAULT CAST(1 AS bit),
         [InternalNotes] nvarchar(4000) NULL,
         [CreatedAtUtc] datetime2 NOT NULL,
         [UpdatedAtUtc] datetime2 NULL,
@@ -1127,6 +1129,11 @@ BEGIN
     CREATE INDEX [IX_FundraisingCampaigns_Status_CampaignState] ON [FundraisingCampaigns] ([Status], [CampaignState]);
 END;
 GO
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE [name] = N'IX_FundraisingCampaigns_ShowOnWebsite_DisplayOrder' AND [object_id] = OBJECT_ID(N'[dbo].[FundraisingCampaigns]'))
+BEGIN
+    CREATE INDEX [IX_FundraisingCampaigns_ShowOnWebsite_DisplayOrder] ON [FundraisingCampaigns] ([ShowOnWebsite], [DisplayOrder]);
+END;
+GO
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE [name] = N'IX_HelpRequestDocuments_HelpRequestId' AND [object_id] = OBJECT_ID(N'[dbo].[HelpRequestDocuments]'))
 BEGIN
     CREATE INDEX [IX_HelpRequestDocuments_HelpRequestId] ON [HelpRequestDocuments] ([HelpRequestId]);
@@ -1395,6 +1402,11 @@ GO
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE [name] = N'IX_WelfareDrives_Status_DriveState' AND [object_id] = OBJECT_ID(N'[dbo].[WelfareDrives]'))
 BEGIN
     CREATE INDEX [IX_WelfareDrives_Status_DriveState] ON [WelfareDrives] ([Status], [DriveState]);
+END;
+GO
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE [name] = N'IX_WelfareDrives_ShowOnWebsite_DisplayOrder' AND [object_id] = OBJECT_ID(N'[dbo].[WelfareDrives]'))
+BEGIN
+    CREATE INDEX [IX_WelfareDrives_ShowOnWebsite_DisplayOrder] ON [WelfareDrives] ([ShowOnWebsite], [DisplayOrder]);
 END;
 GO
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE [name] = N'IX_WelfareServices_CoverMediaId' AND [object_id] = OBJECT_ID(N'[dbo].[WelfareServices]'))

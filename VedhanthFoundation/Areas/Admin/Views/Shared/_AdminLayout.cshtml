@@ -69,6 +69,25 @@
                     </a>
                 }
 
+                @if (User.HasClaim("permission", AdminPermissions.ContentRead) || User.HasClaim("permission", AdminPermissions.CampaignsRead))
+                {
+                    <span class="admin-nav__label">Website</span>
+                }
+                @if (User.HasClaim("permission", AdminPermissions.ContentRead))
+                {
+                    <a href="/admin/cms" class="@NavClass("/admin/cms")" aria-current="@NavCurrent("/admin/cms")" title="CMS — website visibility and order">
+                        @await Html.PartialAsync("_Icon", "newspaper")
+                        <span class="admin-nav__text">CMS</span>
+                    </a>
+                }
+                @if (User.HasClaim("permission", AdminPermissions.CampaignsRead))
+                {
+                    <a href="/admin/campaigns" class="@NavClass("/admin/campaigns")" aria-current="@NavCurrent("/admin/campaigns")" title="Campaigns">
+                        @await Html.PartialAsync("_Icon", "megaphone")
+                        <span class="admin-nav__text">Campaigns</span>
+                    </a>
+                }
+
                 @if (User.HasClaim("permission", AdminPermissions.ReportsRead) || User.HasClaim("permission", AdminPermissions.AuditRead))
                 {
                     <span class="admin-nav__label">Insight</span>

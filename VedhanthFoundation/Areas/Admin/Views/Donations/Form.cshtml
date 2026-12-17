@@ -16,7 +16,10 @@
 <div class="admin-form-card">
     <form method="post" action="@action" novalidate>
         @Html.AntiForgeryToken()
-        <div asp-validation-summary="All" class="alert alert--error" role="alert"></div>
+        @if (!ViewData.ModelState.IsValid)
+        {
+            <div asp-validation-summary="All" class="alert alert--error" role="alert"></div>
+        }
 
         <div class="form-grid">
             <div class="field field--half">

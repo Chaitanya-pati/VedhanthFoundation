@@ -1,0 +1,41 @@
+@model VedhanthFoundation.ViewModels.CmsViewModel
+@using VedhanthFoundation.ViewModels
+@{
+    ViewData["Title"] = "CMS — website visibility";
+    var campaigns = Model.Overview.Campaigns;
+    var activities = Model.Overview.Activities;
+}
+
+<header class="admin-head">
+    <div class="admin-head__text">
+        <p class="admin-head__eyebrow">Website</p>
+        <h1>CMS — website visibility</h1>
+        <p class="admin-head__lede">Choose which campaigns and activities appear on the public website and in what order. Lower order numbers appear first; 0 places an item after the ordered ones. Only published items can go live, and changes take effect as soon as you save.</p>
+    </div>
+</header>
+
+@await Html.PartialAsync("_CmsSection", new CmsSectionModel
+{
+    Kind = "campaigns",
+    Title = "Campaigns",
+    Hint = "Order and visibility of fundraising campaigns on the home page and /campaigns.",
+    Action = "/admin/cms/campaigns",
+    EditBase = "/admin/campaigns",
+    PublicBase = "/campaigns",
+    EmptyText = "Create a campaign first, then return here to set its position on the website.",
+    Items = campaigns,
+    CanEdit = Model.CanEdit
+})
+
+@await Html.PartialAsync("_CmsSection", new CmsSectionModel
+{
+    Kind = "activities",
+    Title = "Activities",
+    Hint = "Order and visibility of welfare activities on the home page and /activities.",
+    Action = "/admin/cms/activities",
+    EditBase = "/admin/activities",
+    PublicBase = "/activities",
+    EmptyText = "Add an activity first, then return here to set its position on the website.",
+    Items = activities,
+    CanEdit = Model.CanEdit
+})

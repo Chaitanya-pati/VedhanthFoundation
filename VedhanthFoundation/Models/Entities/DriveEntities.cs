@@ -18,6 +18,7 @@ public class WelfareDrive : PublishableEntity
     public MediaAsset? CoverMedia { get; set; }
     public AssistanceCategory? Category { get; set; }
     public bool RequiresSafeguarding { get; set; }
+    public bool ShowOnWebsite { get; set; } = true;
     [MaxLength(4000)] public string? InternalNotes { get; set; }
     public ICollection<WelfareDriveMedia> Media { get; set; } = new List<WelfareDriveMedia>();
     public ICollection<WelfareDriveParticipation> Participants { get; set; } = new List<WelfareDriveParticipation>();
