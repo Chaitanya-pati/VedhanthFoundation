@@ -138,6 +138,11 @@ builder.Services.AddScoped<AdminSeeder>();
 
 var app = builder.Build();
 
+if (string.IsNullOrWhiteSpace(connectionString))
+{
+    app.Logger.LogWarning("ConnectionStrings:DefaultConnection is not set. Database-backed pages and admin sign-in will be unavailable until it is configured.");
+}
+
 const string CspPolicy =
     "default-src 'self'; " +
     "base-uri 'self'; object-src 'none'; frame-ancestors 'self'; form-action 'self'; " +

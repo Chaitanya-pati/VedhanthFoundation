@@ -193,6 +193,7 @@
 .auth-aside p { color: rgba(248, 246, 239, 0.7); max-width: 40ch; }
 .auth-aside .brand { color: var(--ivory); }
 
+.auth-shell--single { grid-template-columns: 1fr; }
 .auth-panel { display: grid; place-items: center; padding: clamp(1.5rem, 5vw, 3rem); }
 .auth-card { width: min(420px, 100%); display: grid; gap: var(--sp-5); }
 .auth-card h1 { font-size: clamp(1.6rem, 3vw, 2.1rem); margin: 0; }

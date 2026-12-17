@@ -165,6 +165,9 @@
     margin-bottom: var(--sp-5);
 }
 
+.validation-summary-valid,
+.field-validation-valid { display: none; }
+
 .checkbox {
     display: flex;
     gap: var(--sp-3);

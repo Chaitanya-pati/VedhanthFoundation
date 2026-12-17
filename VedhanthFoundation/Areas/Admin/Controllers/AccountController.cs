@@ -12,11 +12,19 @@ public class AccountController : Controller
 {
     private readonly SignInManager<ApplicationUser> _signIn;
     private readonly ILogger<AccountController> _logger;
+    private readonly IConfiguration _configuration;
+    private readonly IHostEnvironment _environment;
 
-    public AccountController(SignInManager<ApplicationUser> signIn, ILogger<AccountController> logger)
+    public AccountController(
+        SignInManager<ApplicationUser> signIn,
+        ILogger<AccountController> logger,
+        IConfiguration configuration,
+        IHostEnvironment environment)
     {
         _signIn = signIn;
         _logger = logger;
+        _configuration = configuration;
+        _environment = environment;
     }
 
     [HttpGet("/admin/account/login")]
@@ -50,7 +58,22 @@ public class AccountController : Controller
         catch (Exception ex)
         {
             _logger.LogError(ex, "Admin sign-in failed.");
-            ModelState.AddModelError(string.Empty, "Sign-in is unavailable right now. Check the database connection and try again.");
+            var connectionConfigured = !string.IsNullOrWhiteSpace(_configuration.GetConnectionString("DefaultConnection"));
+
+            if (!connectionConfigured)
+            {
+                ModelState.AddModelError(string.Empty,
+                    "Sign-in is unavailable because no database connection is configured. Set ConnectionStrings:DefaultConnection in appsettings.json (or appsettings.Development.json) and restart the app.");
+            }
+            else if (_environment.IsDevelopment())
+            {
+                ModelState.AddModelError(string.Empty,
+                    $"Sign-in is unavailable right now. Database error: {ex.GetBaseException().Message}");
+            }
+            else
+            {
+                ModelState.AddModelError(string.Empty, "Sign-in is unavailable right now. Check the database connection and try again.");
+            }
         }
 
         return View(model);

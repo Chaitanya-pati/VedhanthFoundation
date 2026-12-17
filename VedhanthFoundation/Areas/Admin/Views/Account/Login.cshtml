@@ -18,38 +18,43 @@
 </head>
 <body class="admin-body">
     <main class="auth-shell">
-        <div class="auth-card">
-            <div class="auth-panel">
-                <span class="brand__tag">Vedhanth Janseva Foundation</span>
+        <div class="auth-panel">
+            <div class="auth-card">
+                <p class="eyebrow eyebrow--plain">Vedhanth Janseva Foundation</p>
                 <h1>Sign in</h1>
                 <p class="text-muted">Coordinator access. Accounts are created by the foundation administrator.</p>
 
-                <form method="post" action="/admin/account/login" class="mt-6" style="display:grid;gap:var(--sp-4);" novalidate>
+                <form method="post" action="/admin/account/login" novalidate>
                     @Html.AntiForgeryToken()
                     <input type="hidden" asp-for="ReturnUrl" />
                     <div asp-validation-summary="ModelOnly" class="validation-summary-errors"></div>
 
-                    <div class="field">
-                        <label asp-for="Email">Email</label>
-                        <input class="input" asp-for="Email" type="email" autocomplete="username" required autofocus />
-                        <span asp-validation-for="Email" class="field-error"></span>
+                    <div class="form-grid">
+                        <div class="field">
+                            <label asp-for="Email">Email</label>
+                            <input class="input" asp-for="Email" type="email" autocomplete="username" required autofocus />
+                            <span asp-validation-for="Email" class="field-error"></span>
+                        </div>
+                        <div class="field">
+                            <label asp-for="Password">Password</label>
+                            <input class="input" asp-for="Password" type="password" autocomplete="current-password" required />
+                            <span asp-validation-for="Password" class="field-error"></span>
+                        </div>
                     </div>
-                    <div class="field">
-                        <label asp-for="Password">Password</label>
-                        <input class="input" asp-for="Password" type="password" autocomplete="current-password" required />
-                        <span asp-validation-for="Password" class="field-error"></span>
-                    </div>
-                    <label class="checkbox">
+                    <label class="checkbox mt-4">
                         <input asp-for="RememberMe" type="checkbox" />
                         <span>Keep me signed in for 12 hours</span>
                     </label>
-                    <button type="submit" class="btn btn--primary" style="width:100%;">Sign in</button>
+                    <button type="submit" class="btn btn--primary btn--block mt-4">Sign in</button>
                 </form>
             </div>
-            <aside class="auth-aside">
-                <p>Every action in this area is logged against the signed-in account.</p>
-            </aside>
         </div>
+        <aside class="auth-aside">
+            <div>
+                <h2>Admin portal</h2>
+                <p>Every action in this area is logged against the signed-in account.</p>
+            </div>
+        </aside>
     </main>
 </body>
 </html>
