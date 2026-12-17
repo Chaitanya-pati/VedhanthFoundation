@@ -1,0 +1,21 @@
+Opportunity,Type,URL,Relevance,Priority,Action,Constraint
+NGO Darpan,Government directory,https://ngodarpan.gov.in/,High,High,Verify or register profile with exact NAP and website; keep details current,Only if registered/eligible; no spam submissions
+GuideStar India,Nonprofit directory,https://guidestarindia.org/search,High,High,Verify or claim profile and add website link,Requires valid registration documents
+Google Business Profile,Local business listing,https://business.google.com/,High,High,Claim/create verified NGO listing with exact NAP and website,Owner-managed; no fake locations
+Bing Places,Local business listing,https://www.bingplaces.com/,High,Medium,Create/import listing matching Google profile,Owner-managed
+GiveIndia,Donation platform,https://www.giveindia.org/,Medium,Medium,Evaluate fundraising listing if eligible,Commercial due diligence; do not claim partnership unless live
+CAF India,CSR/donation platform,https://www.cafindia.org/,Medium,Medium,Evaluate CSR/donation listing eligibility,Do not claim association without approval
+CSRBox,CSR ecosystem,https://www.csrbox.org/,Medium,Medium,Research CSR partner listings and publish genuine CSR partnership info,Verify eligibility and terms
+National CSR Portal,Government portal,https://www.csr.gov.in/,Medium,Low,Ensure CSR-1 registration details are current if applicable,Owner verification required
+Belagavi local news media,Local PR,Belagavi district newspapers and online portals,High,High,Share genuine activity reports with factual details and one link,No paid spam links; no fabricated stories
+Schools and colleges Belagavi,Community partners,Local institution websites,High,Medium,Offer genuine volunteering/internship collaboration and request resource link,Relationship-based; no link exchanges
+Hospitals and clinics Belagavi,Healthcare partners,Local hospital websites,High,Medium,Collaborate on real health camps and request event page link,Genuine partnership only
+Rotary/Lions/Jaycees Belagavi,Service clubs,Local club chapters,Medium,Medium,Partner on real community drives and event mention,No paid link schemes
+Karnataka CSR ecosystem portals,CSR directory,Regional business/CSR portals,Medium,Medium,Maintain accurate partner profile if listed,Verify each portal individually
+Local business association,Community,Belagavi business associations,Medium,Low,Participate in genuine community initiatives,Relationship-based
+Social profiles (LinkedIn/Facebook/Instagram/YouTube),Profile links,Official pages,High,High,Keep NAP and website link identical; link back to canonical pages,Only genuine official profiles
+YouTube activity videos,Video/embed,Official channel,Medium,Medium,Publish real camp/activity videos with descriptive titles and links,Consent for people shown
+Volunteer stories,Editorial,Local blogs/colleges,Medium,Medium,Publish genuine volunteer accounts with permission,No fake testimonials
+Wikipedia/Wikidata,Entity,https://www.wikidata.org/,Low,Low,Create entity only when independent reliable sources exist,Notability rules; no self-promotion
+Justdial/Sulekha,Local directories,https://www.justdial.com/ / https://www.sulekha.com/,Medium,Low,Claim listing with consistent NAP if suitable,Monitor for duplicate listings
+Google Maps photos/posts,Local profile,Google Business Profile,High,Medium,Post real activity updates and photos,No fake reviews or photos
