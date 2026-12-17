@@ -58,7 +58,7 @@
                                     <div class="cms-title-cell">
                                         @if (!string.IsNullOrWhiteSpace(row.CoverPath))
                                         {
-                                            <img class="thumb" src="/@row.CoverPath!.TrimStart('/')" alt="@(row.CoverAlt ?? row.Title)" width="56" height="40" />
+                                            <img class="thumb" src="@ContentImages.MediaUrl(row.CoverPath)" alt="@(row.CoverAlt ?? row.Title)" width="56" height="40" />
                                         }
                                         else
                                         {

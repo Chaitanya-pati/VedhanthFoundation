@@ -53,7 +53,7 @@ public class CampaignsController : Controller
             return View("Form", form);
         }
 
-        TempData["AdminSuccess"] = "Campaign created.";
+        TempData["AdminSuccess"] = result.Notice is null ? "Campaign created." : $"Campaign created. {result.Notice}";
         return Redirect($"/admin/campaigns/{result.Id}");
     }
 
@@ -92,7 +92,7 @@ public class CampaignsController : Controller
             return View("Form", form);
         }
 
-        TempData["AdminSuccess"] = "Campaign saved.";
+        TempData["AdminSuccess"] = result.Notice is null ? "Campaign saved." : $"Campaign saved. {result.Notice}";
         return Redirect($"/admin/campaigns/{id}");
     }
 
@@ -144,8 +144,9 @@ public class CampaignsController : Controller
         form.ImageFiles = Request.Form.Files;
         var result = await _campaigns.AddMediaAsync(id, form.ToInput(), ct);
         var count = form.ImageFiles.Count;
+        var galleryMessage = count > 1 ? $"{count} images added to the gallery." : "Image added to the gallery.";
         TempData[result.Success ? "AdminSuccess" : "AdminError"] = result.Success
-            ? count > 1 ? $"{count} images added to the gallery." : "Image added to the gallery."
+            ? (result.Notice is null ? galleryMessage : $"{galleryMessage} {result.Notice}")
             : result.Error;
         return Redirect($"/admin/campaigns/{id}");
     }

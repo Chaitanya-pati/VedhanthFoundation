@@ -173,7 +173,7 @@
             @foreach (var item in gallery)
             {
                 <figure style="margin:0;border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;">
-                    <img src="/@item.MediaAsset.RelativePath.TrimStart('/')" alt="@(item.Caption ?? "Activity photograph")" style="width:100%;height:140px;object-fit:cover;display:block;" loading="lazy" />
+                    <img src="@ContentImages.MediaUrl(item.MediaAsset.RelativePath)" alt="@(item.Caption ?? "Activity photograph")" style="width:100%;height:140px;object-fit:cover;display:block;" loading="lazy" />
                     <figcaption style="padding:var(--space-2);font-size:var(--fs-small);">
                         @item.Caption<br />
                         @if (item.IsPublishableImage)
@@ -212,9 +212,10 @@
             <div class="media-field">
                 <div class="media-field__row">
                     <img class="media-field__preview" id="gallery-preview" alt="Gallery image preview" width="148" height="96" hidden />
-                    <input type="file" id="gallery-file" name="ImageFiles" multiple accept="image/jpeg,image/png,image/webp,image/gif" data-image-preview="#gallery-preview" aria-describedby="gallery-hint" />
+                    <input type="file" id="gallery-file" name="ImageFiles" multiple accept="image/jpeg,image/png,image/webp,image/gif" data-upload-field data-max-files="12" data-max-bytes="15728640" data-image-preview="#gallery-preview" aria-describedby="gallery-hint" />
                 </div>
-                <p class="media-field__hint" id="gallery-hint">JPG, PNG, WebP or GIF, up to 5 MB each, up to 12 at a time. The caption and consent answers below apply to all photos in this upload. Or leave empty and choose an existing image from the library below.</p>
+                <div class="upload-previews" data-upload-previews aria-hidden="true" hidden></div>
+                <p class="media-field__hint" id="gallery-hint">JPG, PNG, WebP or GIF, up to 15 MB each, up to 12 at a time. Photos are resized to max 1920 px and compressed to WebP on upload; GIFs are kept as-is. The caption and consent answers below apply to all photos in this upload. Or leave empty and choose an existing image from the library below.</p>
             </div>
         </div>
         <label class="field">

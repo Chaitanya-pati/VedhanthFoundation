@@ -10,6 +10,28 @@ namespace VedhanthFoundation.Helpers;
 /// </summary>
 public static class ContentImages
 {
+    private static string? _r2PublicBaseUrl;
+
+    /// <summary>
+    /// Set once at startup from configuration ("R2:PublicBaseUrl"). When present, media
+    /// object keys (paths starting with "uploads/") resolve to the Cloudflare R2 public
+    /// URL; everything else keeps serving from the site's own files.
+    /// </summary>
+    public static void Configure(string? r2PublicBaseUrl) =>
+        _r2PublicBaseUrl = string.IsNullOrWhiteSpace(r2PublicBaseUrl) ? null : r2PublicBaseUrl.Trim().TrimEnd('/');
+
+    /// <summary>Turns a stored object key (MediaAsset.RelativePath) into a browser URL.</summary>
+    public static string MediaUrl(string? relativePath)
+    {
+        var key = (relativePath ?? string.Empty).TrimStart('/');
+        if (_r2PublicBaseUrl is not null
+            && key.StartsWith("uploads/", StringComparison.OrdinalIgnoreCase)
+            && key.Length > "uploads/".Length)
+        {
+            return $"{_r2PublicBaseUrl}/{key}";
+        }
+        return "/" + key;
+    }
     private static readonly Dictionary<string, string> DemoServiceImages = new(StringComparer.OrdinalIgnoreCase)
     {
         ["elderly-care"] = "/images/site/elderly-care-support.jpg",
@@ -74,7 +96,7 @@ public static class ContentImages
     {
         if (service.CoverMedia is not null)
         {
-            return "/" + service.CoverMedia.RelativePath.TrimStart('/');
+            return MediaUrl(service.CoverMedia.RelativePath);
         }
 
         return service.Slug is not null && DemoServiceImages.TryGetValue(service.Slug, out var path)
@@ -85,13 +107,13 @@ public static class ContentImages
     public static string AltForService(WelfareService service) =>
         service.CoverMedia?.AltText ?? service.Title;
 
-    public static string Url(MediaAsset asset) => "/" + asset.RelativePath.TrimStart('/');
+    public static string Url(MediaAsset asset) => MediaUrl(asset.RelativePath);
 
     public static string ForCampaign(FundraisingCampaign campaign, int index = 0)
     {
         if (campaign.CoverMedia is not null)
         {
-            return "/" + campaign.CoverMedia.RelativePath.TrimStart('/');
+            return MediaUrl(campaign.CoverMedia.RelativePath);
         }
 
         return CampaignFallback[Math.Abs(index) % CampaignFallback.Length];
@@ -101,7 +123,7 @@ public static class ContentImages
     {
         if (drive.CoverMedia is not null)
         {
-            return "/" + drive.CoverMedia.RelativePath.TrimStart('/');
+            return MediaUrl(drive.CoverMedia.RelativePath);
         }
 
         return CampaignFallback[Math.Abs(index + 1) % CampaignFallback.Length];

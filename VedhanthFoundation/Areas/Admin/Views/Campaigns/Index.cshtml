@@ -124,7 +124,7 @@ else
                             <div class="cms-title-cell">
                                 @if (row.CoverMedia is not null)
                                 {
-                                    <img class="thumb" src="/@row.CoverMedia.RelativePath.TrimStart('/')" alt="@(row.CoverMedia.AltText ?? row.Title)" width="56" height="40" />
+                                    <img class="thumb" src="@ContentImages.MediaUrl(row.CoverMedia.RelativePath)" alt="@(row.CoverMedia.AltText ?? row.Title)" width="56" height="40" />
                                 }
                                 else
                                 {

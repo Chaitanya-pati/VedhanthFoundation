@@ -93,7 +93,7 @@
                                 <td>
                                     @if (doc.DocumentMedia is not null)
                                     {
-                                        <a class="btn btn--outline btn--sm" href="/@doc.DocumentMedia.RelativePath.TrimStart('/')">Download</a>
+                                        <a class="btn btn--outline btn--sm" href="@ContentImages.MediaUrl(doc.DocumentMedia.RelativePath)">Download</a>
                                     }
                                     else
                                     {

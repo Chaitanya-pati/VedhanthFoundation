@@ -379,21 +379,6 @@
         });
     });
 
-    /* Image upload preview (admin forms) ---------------------------------- */
-    $$("input[type='file'][data-image-preview]").forEach((input) => {
-        input.addEventListener("change", () => {
-            const preview = $(input.dataset.imagePreview);
-            if (!preview) return;
-            const file = input.files && input.files[0];
-            if (!file) return;
-            if (preview.dataset.objectUrl) URL.revokeObjectURL(preview.dataset.objectUrl);
-            const url = URL.createObjectURL(file);
-            preview.dataset.objectUrl = url;
-            preview.src = url;
-            preview.hidden = false;
-        });
-    });
-
     /* CMS ordering: move a row up/down, renumber and save ------------------ */
     $$("[data-cms-move]").forEach((btn) => {
         btn.addEventListener("click", () => {

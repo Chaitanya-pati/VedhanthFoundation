@@ -47,15 +47,15 @@ public sealed record CampaignMediaInput(
     public IFormFileCollection? ImageFilesRaw { get; init; }
 }
 
-public sealed record CampaignActionResult(bool Success, Guid? Id, IReadOnlyList<string> Errors)
+public sealed record CampaignActionResult(bool Success, Guid? Id, IReadOnlyList<string> Errors, string? Notice = null)
 {
-    public static CampaignActionResult Ok(Guid id) => new(true, id, Array.Empty<string>());
+    public static CampaignActionResult Ok(Guid id, string? notice = null) => new(true, id, Array.Empty<string>(), notice);
     public static CampaignActionResult Fail(params string[] errors) => new(false, null, errors);
 }
 
-public sealed record CampaignChangeResult(bool Success, string? Error)
+public sealed record CampaignChangeResult(bool Success, string? Error, string? Notice = null)
 {
-    public static CampaignChangeResult Ok() => new(true, null);
+    public static CampaignChangeResult Ok(string? notice = null) => new(true, null, notice);
     public static CampaignChangeResult Fail(string error) => new(false, error);
 }
 

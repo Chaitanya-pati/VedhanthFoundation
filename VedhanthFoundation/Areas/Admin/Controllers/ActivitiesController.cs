@@ -52,7 +52,9 @@ public class ActivitiesController : Controller
             await LoadOptionsAsync(ct);
             return View("Form", form);
         }
-        TempData["AdminSuccess"] = "Activity created as a draft. Add details, then move it to Scheduled when the plan is firm.";
+        TempData["AdminSuccess"] = result.Notice is null
+            ? "Activity created as a draft. Add details, then move it to Scheduled when the plan is firm."
+            : $"Activity created as a draft. {result.Notice}";
         return RedirectToAction(nameof(Details), new { id = result.Id });
     }
 
@@ -81,7 +83,7 @@ public class ActivitiesController : Controller
             await LoadOptionsAsync(ct);
             return View("Form", form);
         }
-        TempData["AdminSuccess"] = "Activity saved.";
+        TempData["AdminSuccess"] = result.Notice is null ? "Activity saved." : $"Activity saved. {result.Notice}";
         return RedirectToAction(nameof(Details), new { id });
     }
 
@@ -144,8 +146,9 @@ public class ActivitiesController : Controller
         form.ImageFiles = Request.Form.Files;
         var result = await _drives.AddMediaAsync(id, form.ToInput(), ct);
         var count = form.ImageFiles.Count;
+        var galleryMessage = count > 1 ? $"{count} images added to the gallery." : "Image added to the gallery.";
         TempData[result.Success ? "AdminSuccess" : "AdminError"] = result.Success
-            ? count > 1 ? $"{count} images added to the gallery." : "Image added to the gallery."
+            ? (result.Notice is null ? galleryMessage : $"{galleryMessage} {result.Notice}")
             : result.Error;
         return RedirectToAction(nameof(Details), new { id });
     }

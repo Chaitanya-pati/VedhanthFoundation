@@ -299,6 +299,190 @@
         apply();
     });
 
+    /* Image upload: validate, preview and compression feedback ------------ */
+    const UPLOAD_MAX_BYTES = 15 * 1024 * 1024;
+    const UPLOAD_MAX_FILES = 12;
+    const UPLOAD_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
+    const formatBytes = (bytes) => {
+        if (bytes >= 1048576) return `${(bytes / 1048576).toFixed(1)} MB`;
+        if (bytes >= 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+        return `${bytes} B`;
+    };
+
+    $$("input[type='file'][data-upload-field], input[type='file'][data-image-preview]").forEach((input) => {
+        const container = input.closest(".media-field, .media-drop") || input.parentElement;
+        const multi = Boolean(input.multiple);
+        const maxBytes = Number(input.dataset.maxBytes) || UPLOAD_MAX_BYTES;
+        const maxFiles = Number(input.dataset.maxFiles) || (multi ? UPLOAD_MAX_FILES : 1);
+        const singlePreview = input.dataset.imagePreview ? $(input.dataset.imagePreview) : null;
+        let previewList = $("[data-upload-previews]", container);
+        if (!previewList && multi) {
+            previewList = document.createElement("div");
+            previewList.className = "upload-previews";
+            previewList.dataset.uploadPreviews = "";
+            previewList.setAttribute("aria-hidden", "true");
+            previewList.hidden = true;
+            const anchor = container.classList.contains("media-field") ? ($(".media-field__row", container) || container) : container;
+            anchor.after(previewList);
+        }
+        let status = $("[data-upload-status]", container);
+        if (!status) {
+            status = document.createElement("p");
+            status.className = "upload-status";
+            status.dataset.uploadStatus = "";
+            status.setAttribute("role", "status");
+            status.setAttribute("aria-live", "polite");
+            status.hidden = true;
+            const hint = $(".media-drop__hint", container);
+            if (hint) hint.before(status);
+            else container.appendChild(status);
+        }
+        let objectUrls = [];
+
+        const setStatus = (kind, text) => {
+            status.hidden = !text;
+            status.className = "upload-status" + (kind ? ` is-${kind}` : "");
+            status.textContent = text || "";
+        };
+        const clearPreviews = () => {
+            objectUrls.forEach((url) => URL.revokeObjectURL(url));
+            objectUrls = [];
+            if (previewList) {
+                previewList.innerHTML = "";
+                previewList.hidden = true;
+            }
+            if (singlePreview) {
+                delete singlePreview.dataset.objectUrl;
+                if (singlePreview.dataset.keepSrc) {
+                    singlePreview.src = singlePreview.dataset.keepSrc;
+                    singlePreview.hidden = singlePreview.dataset.keepHidden === "true";
+                } else if (!singlePreview.getAttribute("src")) {
+                    singlePreview.hidden = true;
+                }
+            }
+        };
+
+        input.addEventListener("change", () => {
+            const previous = singlePreview && singlePreview.dataset.objectUrl;
+            if (previous) {
+                if (!singlePreview.dataset.keepSrc && singlePreview.getAttribute("src")) {
+                    singlePreview.dataset.keepSrc = singlePreview.getAttribute("src");
+                    singlePreview.dataset.keepHidden = singlePreview.hidden ? "true" : "false";
+                }
+                if (singlePreview.dataset.keepSrc && singlePreview.dataset.keepHidden === undefined) {
+                    singlePreview.dataset.keepHidden = "false";
+                }
+            }
+            clearPreviews();
+            const files = Array.from(input.files || []);
+            if (!files.length) {
+                input.removeAttribute("aria-invalid");
+                setStatus("", "");
+                return;
+            }
+            const errors = [];
+            if (files.length > maxFiles) {
+                errors.push(maxFiles === 1
+                    ? "Choose one image for this field."
+                    : `Choose up to ${maxFiles} images at a time. You selected ${files.length}.`);
+            }
+            files.forEach((file) => {
+                const looksLikeImage = UPLOAD_TYPES.includes(file.type) || /\.(jpe?g|png|webp|gif)$/i.test(file.name);
+                if (!looksLikeImage) errors.push(`${file.name}: only JPG, PNG, WebP or GIF images can be uploaded.`);
+                else if (file.size === 0) errors.push(`${file.name} is empty. Choose another file.`);
+                else if (file.size > maxBytes) errors.push(`${file.name} is ${formatBytes(file.size)} — the limit is ${formatBytes(maxBytes)}.`);
+            });
+            if (errors.length) {
+                input.value = "";
+                input.setAttribute("aria-invalid", "true");
+                setStatus("error", errors.join(" "));
+                return;
+            }
+            input.removeAttribute("aria-invalid");
+            const total = files.reduce((sum, file) => sum + file.size, 0);
+            if (multi && previewList) {
+                files.forEach((file) => {
+                    const url = URL.createObjectURL(file);
+                    objectUrls.push(url);
+                    const item = document.createElement("figure");
+                    item.className = "upload-preview";
+                    const img = document.createElement("img");
+                    img.src = url;
+                    img.alt = "";
+                    const caption = document.createElement("figcaption");
+                    const name = document.createElement("span");
+                    name.className = "upload-preview__name";
+                    name.textContent = file.name;
+                    name.title = file.name;
+                    const meta = document.createElement("span");
+                    meta.className = "upload-preview__meta";
+                    meta.textContent = file.size >= 1024 * 1024 && !file.type.startsWith("image/gif")
+                        ? `${formatBytes(file.size)} · will be compressed`
+                        : formatBytes(file.size);
+                    caption.append(name, meta);
+                    item.append(img, caption);
+                    previewList.appendChild(item);
+                });
+                previewList.hidden = false;
+            } else if (singlePreview) {
+                if (!singlePreview.dataset.keepSrc) {
+                    const src = singlePreview.getAttribute("src");
+                    singlePreview.dataset.keepSrc = src || "";
+                    singlePreview.dataset.keepHidden = src ? (singlePreview.hidden ? "true" : "false") : "true";
+                }
+                const url = URL.createObjectURL(files[0]);
+                objectUrls.push(url);
+                singlePreview.dataset.objectUrl = url;
+                singlePreview.src = url;
+                singlePreview.hidden = false;
+            }
+            const hasGif = files.some((file) => file.type === "image/gif" || /\.gif$/i.test(file.name));
+            const noun = files.length === 1 ? "1 image" : `${files.length} images`;
+            setStatus("ready", `Ready to upload: ${noun} (${formatBytes(total)}). Images are resized to max 1920 px and compressed to WebP on upload${hasGif ? "; GIFs are kept as-is to preserve animation" : ""}.`);
+        });
+    });
+
+    $$("form").forEach((form) => {
+        const inputs = $$("input[type='file'][data-upload-field], input[type='file'][data-image-preview]", form);
+        if (!inputs.length) return;
+        form.addEventListener("submit", (event) => {
+            window.setTimeout(() => {
+                if (event.defaultPrevented) return;
+                const hasFiles = inputs.some((input) => input.files && input.files.length > 0);
+                if (!hasFiles) return;
+                const status = $("[data-upload-status]", form);
+                if (status) {
+                    status.hidden = false;
+                    status.className = "upload-status is-uploading";
+                    status.textContent = "Compressing and uploading images… this can take a moment for large photos.";
+                }
+                if (!form.hasAttribute("data-validate")) {
+                    const submit = event.submitter || $("button[type='submit'], input[type='submit']", form);
+                    if (submit) {
+                        const label = submit.dataset.uploadingLabel || "Uploading…";
+                        submit.dataset.idleLabel = submit.tagName === "INPUT" ? submit.value : submit.textContent;
+                        if (submit.tagName === "INPUT") submit.value = label;
+                        else submit.textContent = label;
+                        submit.disabled = true;
+                    }
+                }
+            }, 0);
+        });
+    });
+
+    window.addEventListener("pageshow", () => {
+        $$("form button[type='submit'][disabled][data-idle-label], form input[type='submit'][disabled][data-idle-label]").forEach((submit) => {
+            submit.disabled = false;
+            if (submit.tagName === "INPUT") submit.value = submit.dataset.idleLabel;
+            else submit.textContent = submit.dataset.idleLabel;
+        });
+        $$(".upload-status.is-uploading").forEach((status) => {
+            status.className = "upload-status";
+            status.hidden = true;
+            status.textContent = "";
+        });
+    });
+
     /* Inline validation ---------------------------------------------------- */
     const formControls = (form) => $$("input, select, textarea", form).filter((field) =>
         field.type !== "hidden" && field.type !== "submit" && field.type !== "button" && field.name && !field.disabled);

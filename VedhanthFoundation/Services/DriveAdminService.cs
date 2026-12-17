@@ -125,11 +125,13 @@ public class DriveAdminService : IDriveAdminService
         if (fieldErrors.Count > 0) return DriveActionResult.Fail(fieldErrors);
 
         var coverMediaId = input.CoverMediaId;
+        string? coverNotice = null;
         if (input.CoverImage is not null)
         {
             var upload = await _uploads.SaveImageAsync(input.CoverImage, $"{input.Title.Trim()} cover", input.CoverImageAlt, ct);
             if (!upload.Success) return DriveActionResult.Fail(upload.Error!);
             coverMediaId = upload.Asset!.Id;
+            coverNotice = upload.Stats?.ToNotice(upload.Asset.FileName ?? input.CoverImage.FileName);
         }
 
         var drive = new WelfareDrive
@@ -164,7 +166,7 @@ public class DriveAdminService : IDriveAdminService
         }
 
         await _audit.LogAsync(AuditAction.Create, "WelfareDrive", drive.Id.ToString(), $"Created drive \"{drive.Title}\".");
-        return DriveActionResult.Ok(drive.Id);
+        return DriveActionResult.Ok(drive.Id, coverNotice);
     }
 
     public async Task<DriveActionResult> UpdateAsync(Guid id, DriveInput input, CancellationToken ct = default)
@@ -179,11 +181,13 @@ public class DriveAdminService : IDriveAdminService
         if (fieldErrors.Count > 0) return DriveActionResult.Fail(fieldErrors);
 
         var coverMediaId = input.CoverMediaId;
+        string? coverNotice = null;
         if (input.CoverImage is not null)
         {
             var upload = await _uploads.SaveImageAsync(input.CoverImage, $"{input.Title.Trim()} cover", input.CoverImageAlt, ct);
             if (!upload.Success) return DriveActionResult.Fail(upload.Error!);
             coverMediaId = upload.Asset!.Id;
+            coverNotice = upload.Stats?.ToNotice(upload.Asset.FileName ?? input.CoverImage.FileName);
         }
 
         drive.Title = input.Title.Trim();
@@ -212,7 +216,7 @@ public class DriveAdminService : IDriveAdminService
         }
 
         await _audit.LogAsync(AuditAction.Update, "WelfareDrive", drive.Id.ToString(), $"Updated drive \"{drive.Title}\".");
-        return DriveActionResult.Ok(drive.Id);
+        return DriveActionResult.Ok(drive.Id, coverNotice);
     }
 
     public async Task<DriveChangeResult> TransitionAsync(Guid id, DriveStatus target, CancellationToken ct = default)
@@ -293,6 +297,7 @@ public class DriveAdminService : IDriveAdminService
             return DriveChangeResult.Fail("A consent reference (who consented, when, where filed) is required when consent is claimed.");
 
         var added = 0;
+        var uploads = new List<(string Name, MediaUploadStats Stats)>();
         foreach (var file in files)
         {
             var upload = await _uploads.SaveImageAsync(file, input.Caption, input.Caption, ct);
@@ -300,6 +305,7 @@ public class DriveAdminService : IDriveAdminService
 
             var link = NewDriveMediaLink(driveId, upload.Asset!.Id, input, added);
             _db.WelfareDriveMedia.Add(link);
+            if (upload.Stats is not null) uploads.Add((upload.Asset.FileName ?? file.FileName, upload.Stats));
             added++;
         }
 
@@ -324,7 +330,7 @@ public class DriveAdminService : IDriveAdminService
 
         await _audit.LogAsync(AuditAction.Update, "WelfareDrive", driveId.ToString(),
             $"Added {added} gallery image(s) (consent {(input.PublicationConsentVerified ? "verified" : "not verified")}).");
-        return DriveChangeResult.Ok();
+        return DriveChangeResult.Ok(MediaUploadStats.Combine(uploads));
     }
 
     private static WelfareDriveMedia NewDriveMediaLink(Guid driveId, Guid mediaAssetId, DriveMediaInput input, int index) => new()

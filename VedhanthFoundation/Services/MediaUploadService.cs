@@ -1,3 +1,4 @@
+using ImageMagick;
 using Microsoft.EntityFrameworkCore;
 using VedhanthFoundation.Data;
 using VedhanthFoundation.Models.Entities;
@@ -8,7 +9,9 @@ namespace VedhanthFoundation.Services;
 
 public sealed class MediaUploadService : IMediaUploadService
 {
-    public const long MaxBytes = 5 * 1024 * 1024;
+    public const long MaxBytes = 15 * 1024 * 1024;
+    public const int MaxDimension = 1920;
+    public const int WebpQuality = 80;
 
     private static readonly Dictionary<string, string> AllowedExtensions = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -20,22 +23,24 @@ public sealed class MediaUploadService : IMediaUploadService
     };
 
     private readonly ApplicationDbContext _db;
-    private readonly IWebHostEnvironment _env;
+    private readonly IR2StorageService _storage;
     private readonly ILogger<MediaUploadService> _logger;
 
-    public MediaUploadService(ApplicationDbContext db, IWebHostEnvironment env, ILogger<MediaUploadService> logger)
+    public MediaUploadService(ApplicationDbContext db, IR2StorageService storage, ILogger<MediaUploadService> logger)
     {
         _db = db;
-        _env = env;
+        _storage = storage;
         _logger = logger;
     }
+
+    private sealed record PreparedImage(byte[] Bytes, string Extension, string MimeType, int? Width, int? Height, bool Compressed, string? Note);
 
     public async Task<MediaUploadResult> SaveImageAsync(IFormFile? file, string? title, string? altText, CancellationToken ct = default)
     {
         if (file is null || file.Length == 0)
             return MediaUploadResult.Fail("Choose an image file to upload.");
         if (file.Length > MaxBytes)
-            return MediaUploadResult.Fail("Image is larger than 5 MB. Choose a smaller file.");
+            return MediaUploadResult.Fail($"Image is larger than {MediaUploadStats.FormatSize(MaxBytes)}. Choose a smaller file.");
 
         var originalName = Path.GetFileName(file.FileName ?? string.Empty);
         var ext = Path.GetExtension(originalName);
@@ -56,41 +61,40 @@ public sealed class MediaUploadService : IMediaUploadService
         }
 
         if (bytes.Length == 0 || bytes.Length > MaxBytes)
-            return MediaUploadResult.Fail("Image is larger than 5 MB. Choose a smaller file.");
+            return MediaUploadResult.Fail($"Image is larger than {MediaUploadStats.FormatSize(MaxBytes)}. Choose a smaller file.");
         if (!MatchesSignature(bytes, ext))
             return MediaUploadResult.Fail("The file is not a valid image of the chosen type.");
 
-        var webRoot = string.IsNullOrWhiteSpace(_env.WebRootPath)
-            ? Path.Combine(_env.ContentRootPath, "wwwroot")
-            : _env.WebRootPath;
+        var prepared = PrepareImage(bytes, ext, mime);
+        if (prepared.Error is not null || prepared.Image is null)
+            return MediaUploadResult.Fail(prepared.Error ?? "The file is not a valid image.");
+        var image = prepared.Image;
+
         var now = DateTime.UtcNow;
+        // The database stores only this object key; the bytes live in Cloudflare R2.
         var relativeFolder = $"uploads/media/{now:yyyy}/{now:MM}";
-        var absoluteFolder = Path.Combine(webRoot, "uploads", "media", now.ToString("yyyy"), now.ToString("MM"));
-        Directory.CreateDirectory(absoluteFolder);
+        var storedName = $"{Guid.NewGuid():N}{image.Extension.ToLowerInvariant()}";
+        var objectKey = $"{relativeFolder}/{storedName}";
 
-        var storedName = $"{Guid.NewGuid():N}{ext.ToLowerInvariant()}";
-        try
-        {
-            await File.WriteAllBytesAsync(Path.Combine(absoluteFolder, storedName), bytes, ct);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogWarning(ex, "Image upload write failed.");
-            return MediaUploadResult.Fail("The image could not be saved. Please try again.");
-        }
+        if (!_storage.IsConfigured)
+            return MediaUploadResult.Fail(
+                "Image storage is not configured. Set the Cloudflare R2 settings (AccountId, AccessKeyId, SecretAccessKey, Bucket) and try again.");
 
-        var (width, height) = ReadDimensions(bytes, ext);
+        var uploaded = await _storage.PutObjectAsync(objectKey, image.Bytes, image.MimeType, ct);
+        if (!uploaded)
+            return MediaUploadResult.Fail("The image could not be saved to Cloudflare R2. Please try again.");
+
         var cleanTitle = Clean(title, 160) ?? Clean(Path.GetFileNameWithoutExtension(originalName), 160);
         var asset = new MediaAsset
         {
             FileName = Clean(originalName, 300) ?? storedName,
-            RelativePath = $"{relativeFolder}/{storedName}",
+            RelativePath = objectKey,
             Title = cleanTitle,
             AltText = Clean(altText, 400) ?? cleanTitle,
-            MimeType = mime,
-            SizeBytes = bytes.Length,
-            Width = width,
-            Height = height,
+            MimeType = image.MimeType,
+            SizeBytes = image.Bytes.Length,
+            Width = image.Width,
+            Height = image.Height,
             Kind = MediaKind.Image,
             IsApprovedForPublicUse = true
         };
@@ -106,7 +110,58 @@ public sealed class MediaUploadService : IMediaUploadService
             return MediaUploadResult.Fail("The image could not be saved. Please try again.");
         }
 
-        return MediaUploadResult.Ok(asset);
+        var stats = new MediaUploadStats(bytes.Length, image.Bytes.Length, image.Width, image.Height, image.Compressed, image.Note);
+        return MediaUploadResult.Ok(asset, stats);
+    }
+
+    private sealed record PrepareOutcome(PreparedImage? Image, string? Error);
+
+    private PrepareOutcome PrepareImage(byte[] bytes, string ext, string mime)
+    {
+        var extLower = ext.ToLowerInvariant();
+        if (extLower == ".gif")
+        {
+            var (gw, gh) = ReadDimensions(bytes, ext);
+            return new PrepareOutcome(new PreparedImage(bytes, ext, mime, gw, gh, false, "GIF kept as uploaded so animation is preserved"), null);
+        }
+
+        try
+        {
+            using var image = new MagickImage(bytes);
+            if ((long)image.Width * image.Height > 80_000_000L)
+                return new PrepareOutcome(null, "The image dimensions are too large to process. Choose a smaller image.");
+
+            if (image.Format == MagickFormat.WebP)
+            {
+                using var frames = new MagickImageCollection(bytes);
+                if (frames.Count > 1)
+                {
+                    var (aw, ah) = ReadDimensions(bytes, ext);
+                    return new PrepareOutcome(new PreparedImage(bytes, ext, mime, aw, ah, false, "animated image kept as uploaded"), null);
+                }
+            }
+
+            image.AutoOrient();
+            if (image.Width > MaxDimension || image.Height > MaxDimension)
+                image.Resize(new MagickGeometry(MaxDimension, MaxDimension) { IgnoreAspectRatio = false });
+            image.Strip();
+            image.Format = MagickFormat.WebP;
+            image.Quality = WebpQuality;
+            var webp = image.ToByteArray();
+            var width = (int)image.Width;
+            var height = (int)image.Height;
+
+            if (webp.Length < bytes.Length)
+                return new PrepareOutcome(new PreparedImage(webp, ".webp", "image/webp", width, height, true, null), null);
+
+            var (w, h) = ReadDimensions(bytes, ext);
+            return new PrepareOutcome(new PreparedImage(bytes, ext, mime, w ?? width, h ?? height, false, "kept original because compression was not smaller"), null);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Image compression failed for {Extension}.", extLower);
+            return new PrepareOutcome(null, "The file is not a valid image or is damaged. Choose another file.");
+        }
     }
 
     private static string? Clean(string? value, int max)

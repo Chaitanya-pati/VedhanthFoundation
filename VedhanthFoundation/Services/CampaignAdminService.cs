@@ -89,11 +89,13 @@ public sealed class CampaignAdminService : ICampaignAdminService
         if (errors.Count > 0) return CampaignActionResult.Fail(errors.ToArray());
 
         var coverMediaId = input.CoverMediaId;
+        string? coverNotice = null;
         if (input.CoverImage is not null)
         {
             var upload = await _uploads.SaveImageAsync(input.CoverImage, $"{input.Title.Trim()} cover", input.CoverImageAlt, ct);
             if (!upload.Success) return CampaignActionResult.Fail(upload.Error!);
             coverMediaId = upload.Asset!.Id;
+            coverNotice = upload.Stats?.ToNotice(upload.Asset.FileName ?? input.CoverImage.FileName);
         }
 
         var slug = await ResolveSlugAsync(input.Slug, input.Title, null, ct);
@@ -138,7 +140,7 @@ public sealed class CampaignAdminService : ICampaignAdminService
         }
 
         await _audit.LogAsync(AuditAction.Create, "FundraisingCampaign", campaign.Id.ToString(), $"Created campaign \"{campaign.Title}\".");
-        return CampaignActionResult.Ok(campaign.Id);
+        return CampaignActionResult.Ok(campaign.Id, coverNotice);
     }
 
     public async Task<CampaignActionResult> UpdateAsync(Guid id, CampaignInput input, CancellationToken ct = default)
@@ -150,11 +152,13 @@ public sealed class CampaignAdminService : ICampaignAdminService
         if (errors.Count > 0) return CampaignActionResult.Fail(errors.ToArray());
 
         var coverMediaId = input.CoverMediaId;
+        string? coverNotice = null;
         if (input.CoverImage is not null)
         {
             var upload = await _uploads.SaveImageAsync(input.CoverImage, $"{input.Title.Trim()} cover", input.CoverImageAlt, ct);
             if (!upload.Success) return CampaignActionResult.Fail(upload.Error!);
             coverMediaId = upload.Asset!.Id;
+            coverNotice = upload.Stats?.ToNotice(upload.Asset.FileName ?? input.CoverImage.FileName);
         }
         if (coverMediaId is not null && !await _db.MediaAssets.AnyAsync(m => m.Id == coverMediaId, ct))
             return CampaignActionResult.Fail("The selected cover image no longer exists. Upload a new image or clear the selection.");
@@ -201,7 +205,7 @@ public sealed class CampaignAdminService : ICampaignAdminService
         }
 
         await _audit.LogAsync(AuditAction.Update, "FundraisingCampaign", campaign.Id.ToString(), $"Updated campaign \"{campaign.Title}\".");
-        return CampaignActionResult.Ok(campaign.Id);
+        return CampaignActionResult.Ok(campaign.Id, coverNotice);
     }
 
     public async Task<CampaignChangeResult> SetPublishedAsync(Guid id, bool published, CancellationToken ct = default)
@@ -322,12 +326,14 @@ public sealed class CampaignAdminService : ICampaignAdminService
             return CampaignChangeResult.Fail("A consent reference (who consented, when, where filed) is required when consent is claimed.");
 
         var added = 0;
+        var uploads = new List<(string Name, MediaUploadStats Stats)>();
         foreach (var file in files)
         {
             var upload = await _uploads.SaveImageAsync(file, input.Caption, input.Caption, ct);
             if (!upload.Success) return added == 0 ? CampaignChangeResult.Fail(upload.Error!) : CampaignChangeResult.Fail($"{upload.Error} ({added} image(s) were added before the failure.)");
 
             _db.FundraisingCampaignMedia.Add(NewCampaignMediaLink(campaignId, upload.Asset!.Id, input, added));
+            if (upload.Stats is not null) uploads.Add((upload.Asset.FileName ?? file.FileName, upload.Stats));
             added++;
         }
 
@@ -352,7 +358,7 @@ public sealed class CampaignAdminService : ICampaignAdminService
 
         await _audit.LogAsync(AuditAction.Update, "FundraisingCampaign", campaignId.ToString(),
             $"Added {added} gallery image(s) (consent {(input.PublicationConsentVerified ? "verified" : "not verified")}).");
-        return CampaignChangeResult.Ok();
+        return CampaignChangeResult.Ok(MediaUploadStats.Combine(uploads));
     }
 
     public async Task<CampaignChangeResult> RemoveMediaAsync(Guid campaignId, Guid linkId, CancellationToken ct = default)

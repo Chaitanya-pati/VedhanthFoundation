@@ -71,7 +71,7 @@
                 @foreach (var media in publishable)
                 {
                     <button class="gallery-item" type="button" data-lightbox aria-label="Open image: @(media.Caption ?? media.MediaAsset.AltText)">
-                        @ContentImages.Picture("/" + media.MediaAsset.RelativePath.TrimStart('/'), media.MediaAsset.AltText ?? media.Caption ?? string.Empty)
+                        @ContentImages.Picture(ContentImages.MediaUrl(media.MediaAsset.RelativePath), media.MediaAsset.AltText ?? media.Caption ?? string.Empty)
                     </button>
                 }
             </div>

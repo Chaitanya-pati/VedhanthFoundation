@@ -116,10 +116,10 @@
             <div class="field">
                 <span class="field__label">Cover image</span>
                 <div class="media-drop">
-                    <img class="media-field__preview" id="drive-cover-preview" src="@(currentCover is not null ? $"/{currentCover.RelativePath.TrimStart('/')}" : "")" alt="@(currentCover?.AltText ?? currentCover?.Title ?? "Cover image preview")" width="148" height="96" hidden="@(currentCover is null)" style="border-radius:6px;object-fit:cover;" />
-                    <input type="file" id="drive-cover-file" name="Drive.CoverImage" accept="image/jpeg,image/png,image/webp,image/gif" data-image-preview="#drive-cover-preview" aria-describedby="drive-cover-hint" />
+                    <img class="media-field__preview" id="drive-cover-preview" src="@(currentCover is not null ? ContentImages.MediaUrl(currentCover.RelativePath) : "")" alt="@(currentCover?.AltText ?? currentCover?.Title ?? "Cover image preview")" width="148" height="96" hidden="@(currentCover is null)" style="border-radius:6px;object-fit:cover;" />
+                    <input type="file" id="drive-cover-file" name="Drive.CoverImage" accept="image/jpeg,image/png,image/webp,image/gif" data-upload-field data-max-files="1" data-max-bytes="15728640" data-image-preview="#drive-cover-preview" aria-describedby="drive-cover-hint" />
                     <input class="input" id="drive-cover-alt" name="Drive.CoverImageAlt" value="@input.CoverImageAlt" maxlength="300" placeholder="Alt text — describe what the image shows" aria-label="Cover image alt text" />
-                    <p class="media-drop__hint" id="drive-cover-hint">JPG, PNG, WebP or GIF up to 5 MB. It becomes the cover when you save. Or pick an existing image from the library below.</p>
+                    <p class="media-drop__hint" id="drive-cover-hint">JPG, PNG, WebP or GIF up to 15 MB. Resized to max 1920 px and compressed to WebP when you save; GIFs are kept as-is. It becomes the cover when you save. Or pick an existing image from the library below.</p>
                     <select class="select" id="drive-cover" name="Drive.CoverMediaId" aria-label="Cover image from library">
                         <option value="">No library image</option>
                         @foreach (var asset in media)
