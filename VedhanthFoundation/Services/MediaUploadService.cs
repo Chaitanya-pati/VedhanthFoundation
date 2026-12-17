@@ -70,11 +70,9 @@ public sealed class MediaUploadService : IMediaUploadService
             return MediaUploadResult.Fail(prepared.Error ?? "The file is not a valid image.");
         var image = prepared.Image;
 
-        var now = DateTime.UtcNow;
-        // The database stores only this object key; the bytes live in Cloudflare R2.
-        var relativeFolder = $"media/{now:yyyy}/{now:MM}";
+        // The database stores only this object key ("<Folder>/<file>"); the bytes live in Cloudflare R2.
         var storedName = $"{Guid.NewGuid():N}{image.Extension.ToLowerInvariant()}";
-        var objectKey = _storage.BuildObjectKey($"{relativeFolder}/{storedName}");
+        var objectKey = _storage.BuildObjectKey(storedName);
 
         if (!_storage.IsConfigured)
             return MediaUploadResult.Fail(

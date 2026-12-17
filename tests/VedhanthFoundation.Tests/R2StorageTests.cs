@@ -66,18 +66,19 @@ public class R2StorageTests
     public void ObjectKeyUsesFolder()
     {
         var service = Service(new R2Options { Folder = "/website/" });
-        Assert.Equal("website/media/2026/12/a.webp", service.BuildObjectKey("/media/2026/12/a.webp"));
+        Assert.Equal("website/a.webp", service.BuildObjectKey("/a.webp"));
+        Assert.Equal("website/a.webp", service.BuildObjectKey("wwwroot/website/a.webp"));
     }
 
     [Fact]
     public void EmptyFolderStoresAtBucketRoot()
     {
         var service = Service(new R2Options { Folder = "" });
-        Assert.Equal("media/2026/12/a.webp", service.BuildObjectKey("media/2026/12/a.webp"));
+        Assert.Equal("a.webp", service.BuildObjectKey("a.webp"));
     }
 
     [Fact]
-    public void PublicUrlBuildsFromEndpointAndBucket()
+    public void PublicUrlBuildsFromEndpointBucketAndFolder()
     {
         var service = Service(new R2Options
         {
@@ -86,18 +87,35 @@ public class R2StorageTests
             Folder = "website"
         });
         Assert.Equal(
-            "https://abc123.r2.cloudflarestorage.com/site-media/website/media/2026/12/a.webp",
-            service.PublicUrl("website/media/2026/12/a.webp"));
+            "https://abc123.r2.cloudflarestorage.com/site-media/website/a.webp",
+            service.PublicUrl("website/a.webp"));
     }
 
     [Fact]
-    public void ContentImagesResolvesConfiguredFolderAndLegacyUploads()
+    public void EndpointWithBucketDoesNotDuplicateBucket()
     {
-        ContentImages.Configure("https://pub-1234.r2.dev", "website");
-        Assert.Equal("https://pub-1234.r2.dev/website/media/2026/12/a.webp",
-            ContentImages.MediaUrl("website/media/2026/12/a.webp"));
-        Assert.Equal("https://pub-1234.r2.dev/uploads/media/old.webp",
-            ContentImages.MediaUrl("/uploads/media/old.webp"));
+        var options = new R2Options
+        {
+            Endpoint = "https://abc123.r2.cloudflarestorage.com/site-media/",
+            Bucket = "site-media",
+            Folder = "website"
+        };
+        Assert.Equal("https://abc123.r2.cloudflarestorage.com/site-media", options.ResolvePublicBaseUrl());
+        Assert.Equal("https://abc123.r2.cloudflarestorage.com", options.EndpointBase);
+        var service = Service(options);
+        Assert.Equal(
+            "https://abc123.r2.cloudflarestorage.com/site-media/website/a.webp",
+            service.PublicUrl("website/a.webp"));
+    }
+
+    [Fact]
+    public void ContentImagesResolvesConfiguredFolderAndDropsLegacyPrefixes()
+    {
+        ContentImages.Configure("https://abc123.r2.cloudflarestorage.com/site-media", "website");
+        Assert.Equal("https://abc123.r2.cloudflarestorage.com/site-media/website/a.webp",
+            ContentImages.MediaUrl("website/a.webp"));
+        Assert.Equal("https://abc123.r2.cloudflarestorage.com/site-media/website/a.webp",
+            ContentImages.MediaUrl("/wwwroot/website/a.webp"));
         Assert.Equal("/images/photos/education.webp", ContentImages.MediaUrl("images/photos/education.webp"));
     }
 

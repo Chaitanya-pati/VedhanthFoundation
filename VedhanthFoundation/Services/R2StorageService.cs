@@ -19,9 +19,9 @@ public sealed class R2Options
     /// <summary>S3 endpoint, e.g. https://&lt;accountid&gt;.r2.cloudflarestorage.com. Derived from AccountId when empty.</summary>
     public string Endpoint { get; set; } = string.Empty;
     public string Bucket { get; set; } = string.Empty;
-    /// <summary>Folder inside the bucket where uploaded objects are stored (e.g. "uploads"). Empty stores at the bucket root.</summary>
+    /// <summary>Folder inside the bucket where uploaded objects are stored (e.g. "website"). Empty stores at the bucket root.</summary>
     public string Folder { get; set; } = "uploads";
-    /// <summary>Optional public base URL override (custom domain or the bucket's r2.dev URL). When empty it is derived from Endpoint.</summary>
+    /// <summary>Optional public base URL override (custom domain or the bucket's r2.dev URL). When empty it is derived from Endpoint as "Endpoint/Bucket".</summary>
     public string PublicBaseUrl { get; set; } = string.Empty;
 
     public bool IsConfigured =>
@@ -38,18 +38,33 @@ public sealed class R2Options
 
     public string NormalizedFolder => (Folder ?? string.Empty).Trim().Trim('/');
 
+    /// <summary>The configured endpoint with any duplicate trailing "/bucket" removed.</summary>
+    public string EndpointBase
+    {
+        get
+        {
+            var endpoint = ServiceEndpoint;
+            var bucket = NormalizedBucket;
+            if (bucket.Length > 0 && endpoint.EndsWith("/" + bucket, StringComparison.OrdinalIgnoreCase))
+                endpoint = endpoint[..^(bucket.Length + 1)].TrimEnd('/');
+            return endpoint;
+        }
+    }
+
     /// <summary>
     /// Public base URL objects are served from. Uses PublicBaseUrl when set, otherwise derives it
-    /// from Endpoint: an S3 API host gets "/bucket" appended, a public host (r2.dev or custom domain)
-    /// is used as-is because it already points at the bucket.
+    /// from Endpoint as "Endpoint/Bucket" (a public host such as r2.dev or a custom domain is used
+    /// as-is because it already points at the bucket).
     /// </summary>
     public string? ResolvePublicBaseUrl()
     {
         if (!string.IsNullOrWhiteSpace(PublicBaseUrl)) return PublicBaseUrl.Trim().TrimEnd('/');
         if (string.IsNullOrWhiteSpace(Bucket) || string.IsNullOrWhiteSpace(ServiceEndpoint)) return null;
         var endpoint = ServiceEndpoint;
+        var bucket = NormalizedBucket;
+        if (endpoint.EndsWith("/" + bucket, StringComparison.OrdinalIgnoreCase)) return endpoint;
         if (endpoint.Contains(".r2.cloudflarestorage.com", StringComparison.OrdinalIgnoreCase))
-            return $"{endpoint}/{NormalizedBucket}";
+            return $"{endpoint}/{bucket}";
         return endpoint;
     }
 }
@@ -89,14 +104,27 @@ public sealed class R2StorageService : IR2StorageService
     {
         var baseUrl = _options.ResolvePublicBaseUrl();
         if (string.IsNullOrWhiteSpace(baseUrl) || string.IsNullOrWhiteSpace(key)) return null;
-        return $"{baseUrl}/{key.TrimStart('/')}";
+        return $"{baseUrl}/{NormalizeRelativeKey(key)}";
     }
 
     public string BuildObjectKey(string relativeKey)
     {
-        var key = (relativeKey ?? string.Empty).TrimStart('/');
+        var key = NormalizeRelativeKey(relativeKey);
         var folder = _options.NormalizedFolder;
-        return folder.Length == 0 ? key : $"{folder}/{key}";
+        if (folder.Length == 0) return key;
+        if (key.StartsWith(folder + "/", StringComparison.OrdinalIgnoreCase)) return key;
+        return $"{folder}/{key}";
+    }
+
+    /// <summary>Normalizes a relative key: no leading slash, no legacy "wwwroot/" segment, no duplicate slashes.</summary>
+    public static string NormalizeRelativeKey(string? relativeKey)
+    {
+        var key = (relativeKey ?? string.Empty).Replace('\\', '/').Trim();
+        while (key.StartsWith('/')) key = key[1..];
+        if (key.StartsWith("wwwroot/", StringComparison.OrdinalIgnoreCase))
+            key = key["wwwroot/".Length..];
+        while (key.Contains("//")) key = key.Replace("//", "/");
+        return key;
     }
 
     public async Task<bool> PutObjectAsync(string key, byte[] content, string contentType, CancellationToken ct = default)
@@ -115,7 +143,7 @@ public sealed class R2StorageService : IR2StorageService
     {
         try
         {
-            var endpoint = new Uri(_options.ServiceEndpoint);
+            var endpoint = new Uri(_options.EndpointBase);
             var canonicalUri = CanonicalUri(endpoint.AbsolutePath, _options.Bucket, key);
             var url = new Uri($"{endpoint.Scheme}://{endpoint.Host}{(endpoint.Port is 80 or 443 ? string.Empty : $":{endpoint.Port}")}{canonicalUri}");
 
