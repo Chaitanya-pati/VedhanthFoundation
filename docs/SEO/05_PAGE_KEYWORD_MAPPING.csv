@@ -1,0 +1,24 @@
+Page URL,Page Type,Primary Keyword,Secondary Keywords,Search Intent,Title Pattern (implemented),Indexable,Sitemap Included,Primary CTA
+/,Homepage,ngo in belagavi,NGO Belgaum; charitable trust Belagavi; Vedhanth Janseva Foundation,Commercial/Informational,Unique homepage title with brand + NGO Belagavi,Yes,Yes,Donate / Volunteer
+/about,About,charitable trust belagavi,about Vedhanth Janseva Foundation; NGO Belagavi Karnataka,Informational,About the foundation | Vedhanth Janseva Foundation,Yes,Yes,Contact
+/about/mission,Mission,ngo mission belagavi,charity mission values Belagavi,Informational,Mission vision and values | Vedhanth Janseva Foundation,Yes,Yes,Volunteer
+/about/trustees,Trustees,ngo trustees belagavi,charitable trust leadership Belagavi,Informational,Trustees and leadership | Vedhanth Janseva Foundation,Yes,Yes,Contact
+/our-work,Services hub,ngo services belagavi,elderly care child welfare education healthcare shelter Belagavi,Informational,Our work | Vedhanth Janseva Foundation,Yes,Yes,Donate
+/our-work/{slug},Service detail,service + belagavi (e.g. elderly care belagavi),donate service; support service Belagavi,Commercial/Informational,CMS SeoTitle or service title,Yes if published,Yes if published,Donate
+/campaigns,Campaigns hub,fundraising campaign belagavi,ngo campaigns Belgaum; donate campaign,Commercial,Fundraising campaigns | Vedhanth Janseva Foundation,Yes,Yes,Donate
+/campaigns/{slug},Campaign detail,campaign title + belagavi,donate campaign; support campaign,Transactional,CMS SeoTitle or campaign title,Yes if published,Yes if published,Donate
+/activities,Activities hub,ngo activities belagavi,charity events Belgaum; welfare camps,Informational,Welfare activities | Vedhanth Janseva Foundation,Yes,Yes,View activity
+/activities/{slug},Activity detail,activity title + belagavi,camp/drive event details,Informational,CMS SeoTitle or activity title,Yes if published,Yes if published,Donate / Volunteer
+/gallery,Gallery,ngo gallery belagavi,charity photos Belgaum; welfare work photos,Informational,Gallery | Vedhanth Janseva Foundation,Yes,Yes,Volunteer
+/transparency,Transparency,80g 12a csr ngo belagavi,transparent ngo Karnataka; ngo certifications,Informational/Commercial,Transparency and certifications | Vedhanth Janseva Foundation,Yes,Yes,Donate
+/contact,Contact,ngo contact belagavi,ngo near me; Vedhanth foundation address phone,Local/Transactional,Contact and location | Vedhanth Janseva Foundation,Yes,Yes,Call / Contact
+/donate,Donate,donate to ngo belagavi,online donation Belagavi; 80g donation; donate for child education,Transactional,Donate | Vedhanth Janseva Foundation,Yes,Yes,Donate
+/volunteer,Volunteer,volunteer belagavi,volunteer opportunities Belgaum; ngo volunteer,Transactional,Volunteer | Vedhanth Janseva Foundation,Yes,Yes,Volunteer registration
+/request-help,Help request,financial help ngo belagavi,request assistance NGO Belagavi,Transactional,Request help | Vedhanth Janseva Foundation,Yes,Yes,Submit request
+/policies/privacy,Policy,ngo privacy policy,privacy,Informational,CMS policy title,Yes,Yes,None
+/policies/terms,Policy,ngo terms and conditions,terms,Informational,CMS policy title,Yes,Yes,None
+/policies/donation-refund,Policy,donation refund policy ngo,80g donation receipt,Informational,CMS policy title,Yes,Yes,Donate
+/request-help/received,Confirmation,None (private),N/A,Transactional,Page not found / private,No,No,None
+/donate/thanks,Confirmation,None (private),N/A,Transactional,Private,No,No,None
+/volunteer/thanks,Confirmation,None (private),N/A,Transactional,Private,No,No,None
+/admin/*,Admin,None (private),N/A,Private,Admin,No,No,None
