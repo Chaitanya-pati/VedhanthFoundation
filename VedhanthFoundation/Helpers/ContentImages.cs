@@ -11,26 +11,40 @@ namespace VedhanthFoundation.Helpers;
 public static class ContentImages
 {
     private static string? _r2PublicBaseUrl;
+    private static string? _r2FolderPrefix = "uploads/";
 
     /// <summary>
-    /// Set once at startup from configuration ("R2:PublicBaseUrl"). When present, media
-    /// object keys (paths starting with "uploads/") resolve to the Cloudflare R2 public
-    /// URL; everything else keeps serving from the site's own files.
+    /// Set once at startup from configuration ("R2:PublicBaseUrl" or the endpoint-derived URL,
+    /// plus "R2:Folder"). When present, media object keys under the configured folder (or the
+    /// legacy "uploads/" prefix) resolve to the Cloudflare R2 public URL; everything else keeps
+    /// serving from the site's own files.
     /// </summary>
-    public static void Configure(string? r2PublicBaseUrl) =>
+    public static void Configure(string? r2PublicBaseUrl, string? r2Folder = null)
+    {
         _r2PublicBaseUrl = string.IsNullOrWhiteSpace(r2PublicBaseUrl) ? null : r2PublicBaseUrl.Trim().TrimEnd('/');
+        var folder = (r2Folder ?? "uploads").Trim().Trim('/');
+        _r2FolderPrefix = folder.Length == 0 ? "media/" : folder + "/";
+    }
 
     /// <summary>Turns a stored object key (MediaAsset.RelativePath) into a browser URL.</summary>
     public static string MediaUrl(string? relativePath)
     {
         var key = (relativePath ?? string.Empty).TrimStart('/');
-        if (_r2PublicBaseUrl is not null
-            && key.StartsWith("uploads/", StringComparison.OrdinalIgnoreCase)
-            && key.Length > "uploads/".Length)
+        if (_r2PublicBaseUrl is not null && IsR2Key(key))
         {
             return $"{_r2PublicBaseUrl}/{key}";
         }
         return "/" + key;
+    }
+
+    private static bool IsR2Key(string key)
+    {
+        if (key.Length == 0) return false;
+        if (_r2FolderPrefix is not null && key.StartsWith(_r2FolderPrefix, StringComparison.OrdinalIgnoreCase))
+            return key.Length > _r2FolderPrefix.Length;
+        if (_r2FolderPrefix is not null && key.StartsWith("media/", StringComparison.OrdinalIgnoreCase))
+            return key.Length > "media/".Length;
+        return key.StartsWith("uploads/", StringComparison.OrdinalIgnoreCase) && key.Length > "uploads/".Length;
     }
     private static readonly Dictionary<string, string> DemoServiceImages = new(StringComparer.OrdinalIgnoreCase)
     {

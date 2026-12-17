@@ -19,7 +19,9 @@ public sealed class R2Options
     /// <summary>S3 endpoint, e.g. https://&lt;accountid&gt;.r2.cloudflarestorage.com. Derived from AccountId when empty.</summary>
     public string Endpoint { get; set; } = string.Empty;
     public string Bucket { get; set; } = string.Empty;
-    /// <summary>Public base URL objects are served from (custom domain or the bucket's r2.dev URL), without trailing slash.</summary>
+    /// <summary>Folder inside the bucket where uploaded objects are stored (e.g. "uploads"). Empty stores at the bucket root.</summary>
+    public string Folder { get; set; } = "uploads";
+    /// <summary>Optional public base URL override (custom domain or the bucket's r2.dev URL). When empty it is derived from Endpoint.</summary>
     public string PublicBaseUrl { get; set; } = string.Empty;
 
     public bool IsConfigured =>
@@ -31,6 +33,25 @@ public sealed class R2Options
     public string ServiceEndpoint => string.IsNullOrWhiteSpace(Endpoint)
         ? $"https://{AccountId.Trim()}.r2.cloudflarestorage.com"
         : Endpoint.Trim().TrimEnd('/');
+
+    public string NormalizedBucket => Bucket.Trim().Trim('/');
+
+    public string NormalizedFolder => (Folder ?? string.Empty).Trim().Trim('/');
+
+    /// <summary>
+    /// Public base URL objects are served from. Uses PublicBaseUrl when set, otherwise derives it
+    /// from Endpoint: an S3 API host gets "/bucket" appended, a public host (r2.dev or custom domain)
+    /// is used as-is because it already points at the bucket.
+    /// </summary>
+    public string? ResolvePublicBaseUrl()
+    {
+        if (!string.IsNullOrWhiteSpace(PublicBaseUrl)) return PublicBaseUrl.Trim().TrimEnd('/');
+        if (string.IsNullOrWhiteSpace(Bucket) || string.IsNullOrWhiteSpace(ServiceEndpoint)) return null;
+        var endpoint = ServiceEndpoint;
+        if (endpoint.Contains(".r2.cloudflarestorage.com", StringComparison.OrdinalIgnoreCase))
+            return $"{endpoint}/{NormalizedBucket}";
+        return endpoint;
+    }
 }
 
 /// <summary>
@@ -43,6 +64,8 @@ public interface IR2StorageService
     bool IsConfigured { get; }
     /// <summary>Public URL of an object when a public base URL is configured, else null.</summary>
     string? PublicUrl(string key);
+    /// <summary>Object key inside the bucket with the configured folder prefix applied.</summary>
+    string BuildObjectKey(string relativeKey);
     Task<bool> PutObjectAsync(string key, byte[] content, string contentType, CancellationToken ct = default);
     Task<bool> DeleteObjectAsync(string key, CancellationToken ct = default);
 }
@@ -64,8 +87,16 @@ public sealed class R2StorageService : IR2StorageService
 
     public string? PublicUrl(string key)
     {
-        if (string.IsNullOrWhiteSpace(_options.PublicBaseUrl) || string.IsNullOrWhiteSpace(key)) return null;
-        return $"{_options.PublicBaseUrl.TrimEnd('/')}/{key.TrimStart('/')}";
+        var baseUrl = _options.ResolvePublicBaseUrl();
+        if (string.IsNullOrWhiteSpace(baseUrl) || string.IsNullOrWhiteSpace(key)) return null;
+        return $"{baseUrl}/{key.TrimStart('/')}";
+    }
+
+    public string BuildObjectKey(string relativeKey)
+    {
+        var key = (relativeKey ?? string.Empty).TrimStart('/');
+        var folder = _options.NormalizedFolder;
+        return folder.Length == 0 ? key : $"{folder}/{key}";
     }
 
     public async Task<bool> PutObjectAsync(string key, byte[] content, string contentType, CancellationToken ct = default)

@@ -86,7 +86,7 @@ public class ServicesController : Controller
         ViewData["Description"] = service.SeoDescription ?? service.Summary
             ?? $"How Vedhanth Janseva Foundation delivers {service.Title.ToLowerInvariant()} support to families in need.";
         ViewData["Canonical"] = $"/our-work/{service.Slug}";
-        ViewData["OgImage"] = service.CoverMedia is null ? null : "/" + service.CoverMedia.RelativePath.TrimStart('/');
+        ViewData["OgImage"] = service.CoverMedia is null ? null : ContentImages.MediaUrl(service.CoverMedia.RelativePath);
         ViewData.AddBreadcrumbs(_seo, new SeoBreadcrumb("Our work", "/our-work"), new SeoBreadcrumb(service.Title, $"/our-work/{service.Slug}"));
         ViewData.AddStructuredData( _seo.SerializeJsonLd(new Dictionary<string, object?>
         {
@@ -143,7 +143,7 @@ public class CampaignsController : Controller
         ViewData["Description"] = campaign.SeoDescription ?? campaign.ShortDescription ?? campaign.Tagline
             ?? $"Support the {campaign.Title} campaign run by Vedhanth Janseva Foundation.";
         ViewData["Canonical"] = $"/campaigns/{campaign.Slug}";
-        ViewData["OgImage"] = campaign.CoverMedia is null ? null : "/" + campaign.CoverMedia.RelativePath.TrimStart('/');
+        ViewData["OgImage"] = campaign.CoverMedia is null ? null : ContentImages.MediaUrl(campaign.CoverMedia.RelativePath);
         ViewData["OgType"] = "article";
         ViewData.AddBreadcrumbs(_seo, new SeoBreadcrumb("Campaigns", "/campaigns"), new SeoBreadcrumb(campaign.Title, $"/campaigns/{campaign.Slug}"));
         ViewData.AddStructuredData( _seo.SerializeJsonLd(new Dictionary<string, object?>
@@ -262,7 +262,7 @@ public class GalleryController : Controller
             var services = await _content.GetServicesAsync(ct);
             foreach (var service in services.Services.Where(s => s.CoverMedia is not null))
             {
-                items.Add(new GalleryItem("/" + service.CoverMedia!.RelativePath.TrimStart('/'),
+                items.Add(new GalleryItem(ContentImages.MediaUrl(service.CoverMedia!.RelativePath),
                     service.CoverMedia.AltText ?? service.Title, service.Title, service.CoverMedia.Credit));
             }
         }

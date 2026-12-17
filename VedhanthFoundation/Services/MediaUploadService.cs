@@ -72,13 +72,13 @@ public sealed class MediaUploadService : IMediaUploadService
 
         var now = DateTime.UtcNow;
         // The database stores only this object key; the bytes live in Cloudflare R2.
-        var relativeFolder = $"uploads/media/{now:yyyy}/{now:MM}";
+        var relativeFolder = $"media/{now:yyyy}/{now:MM}";
         var storedName = $"{Guid.NewGuid():N}{image.Extension.ToLowerInvariant()}";
-        var objectKey = $"{relativeFolder}/{storedName}";
+        var objectKey = _storage.BuildObjectKey($"{relativeFolder}/{storedName}");
 
         if (!_storage.IsConfigured)
             return MediaUploadResult.Fail(
-                "Image storage is not configured. Set the Cloudflare R2 settings (AccountId, AccessKeyId, SecretAccessKey, Bucket) and try again.");
+                "Image storage is not configured. Set the Cloudflare R2 settings (AccountId, AccessKeyId, SecretAccessKey, Endpoint, Bucket) and try again.");
 
         var uploaded = await _storage.PutObjectAsync(objectKey, image.Bytes, image.MimeType, ct);
         if (!uploaded)

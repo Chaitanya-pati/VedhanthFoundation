@@ -39,7 +39,7 @@ public class HomeController : Controller
             $"Vedhanth Janseva Foundation is a charitable foundation in {_seo.ServiceArea} supporting elderly people, children and students through healthcare camps, education support, nutrition, shelter and emergency relief.";
         ViewData["OgImage"] = content.Hero?.BackgroundMedia is null
             ? "/images/demo/child-welfare.jpg"
-            : "/" + content.Hero.BackgroundMedia.RelativePath.TrimStart('/');
+            : VedhanthFoundation.Helpers.ContentImages.MediaUrl(content.Hero.BackgroundMedia.RelativePath);
         ViewData["Canonical"] = "/";
         ViewData["StructuredData"] = new List<string>
         {
