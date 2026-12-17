@@ -8,116 +8,125 @@
     var coordinatorCount = Math.Max(1, input.Coordinators.Count + 1);
 }
 
-<h1 style="font-size:var(--fs-h2);margin-bottom:var(--space-4);">@(isEdit ? "Edit activity" : "New welfare activity")</h1>
+<header class="admin-head">
+    <div class="admin-head__text">
+        <p class="admin-head__eyebrow">Activities</p>
+        <h1>@(isEdit ? "Edit activity" : "New welfare activity")</h1>
+        <p>@(isEdit ? "Update the plan, people and publication details for this activity." : "Activities start as drafts. You can schedule, publish and record impact after saving.")</p>
+    </div>
+</header>
 
-<div class="card">
-    <form method="post" action="@(isEdit ? $"/admin/activities/{ViewContext.RouteData.Values["id"]}/edit" : "/admin/activities/new")">
+<div class="admin-form-card">
+    <form method="post" action="@(isEdit ? $"/admin/activities/{ViewContext.RouteData.Values["id"]}/edit" : "/admin/activities/new")" novalidate>
         @Html.AntiForgeryToken()
         <div asp-validation-summary="All" class="alert alert--error" role="alert"></div>
 
-        <label class="field">
-            <span class="field__label">Title *</span>
-            <input class="input" name="Drive.Title" value="@input.Title" required maxlength="200" />
-        </label>
+        <div class="form-grid">
+            <div class="field">
+                <label class="field__label" for="drive-title">Title *</label>
+                <input class="input" id="drive-title" name="Drive.Title" value="@input.Title" required maxlength="200" />
+            </div>
 
-        <label class="field">
-            <span class="field__label">Tagline</span>
-            <input class="input" name="Drive.Tagline" value="@input.Tagline" maxlength="200" />
-        </label>
+            <div class="field">
+                <label class="field__label" for="drive-tagline">Tagline</label>
+                <input class="input" id="drive-tagline" name="Drive.Tagline" value="@input.Tagline" maxlength="200" />
+            </div>
 
-        <label class="field">
-            <span class="field__label">Category</span>
-            <select class="select" name="Drive.Category">
-                <option value="">Unspecified</option>
-                @foreach (var category in Enum.GetValues<AssistanceCategory>())
+            <div class="field field--half">
+                <label class="field__label" for="drive-category">Category</label>
+                <select class="select" id="drive-category" name="Drive.Category">
+                    <option value="">Unspecified</option>
+                    @foreach (var category in Enum.GetValues<AssistanceCategory>())
+                    {
+                        <option value="@category" selected="@(input.Category == category)">@category</option>
+                    }
+                </select>
+            </div>
+
+            <div class="field field--half">
+                <label class="field__label" for="drive-location">Location</label>
+                <input class="input" id="drive-location" name="Drive.Location" value="@input.Location" maxlength="300" placeholder="Village, town or venue" />
+            </div>
+
+            <div class="field field--half">
+                <label class="field__label" for="drive-start">Starts (UTC)</label>
+                <input class="input" id="drive-start" type="datetime-local" name="Drive.StartedAtUtc" value="@(input.StartedAtUtc?.ToString("yyyy-MM-ddTHH:mm"))" />
+            </div>
+            <div class="field field--half">
+                <label class="field__label" for="drive-end">Ends (UTC)</label>
+                <input class="input" id="drive-end" type="datetime-local" name="Drive.EndsAtUtc" value="@(input.EndsAtUtc?.ToString("yyyy-MM-ddTHH:mm"))" />
+            </div>
+
+            <div class="field">
+                <label class="field__label" for="drive-summary">Public summary</label>
+                <textarea class="textarea" id="drive-summary" name="Drive.Summary" rows="3" maxlength="1000">@input.Summary</textarea>
+                <span class="field__hint">Shown on cards and listing pages.</span>
+            </div>
+
+            <div class="field">
+                <label class="field__label" for="drive-story">Full story</label>
+                <textarea class="textarea" id="drive-story" name="Drive.Story" rows="8">@input.Story</textarea>
+                <span class="field__hint">HTML allowed; shown on the public activity page.</span>
+            </div>
+
+            <div class="field field--half">
+                <label class="field__label" for="drive-cover">Cover image</label>
+                <select class="select" id="drive-cover" name="Drive.CoverMediaId">
+                    <option value="">No cover image</option>
+                    @foreach (var asset in media)
+                    {
+                        <option value="@asset.Id" selected="@(input.CoverMediaId == asset.Id)">@asset.Title</option>
+                    }
+                </select>
+            </div>
+
+            <div class="field field--half">
+                <span class="field__label">Safeguarding</span>
+                <label class="field--check" style="min-height:50px;">
+                    <input type="checkbox" name="Drive.RequiresSafeguarding" value="true" checked="@(input.RequiresSafeguarding)" />
+                    <span>Requires safeguarding clearance for volunteers</span>
+                </label>
+            </div>
+
+            <div class="field">
+                <label class="field__label" for="drive-notes">Internal notes (never published)</label>
+                <textarea class="textarea" id="drive-notes" name="Drive.InternalNotes" rows="3" maxlength="4000">@input.InternalNotes</textarea>
+            </div>
+
+            <fieldset class="field" style="border:0;padding:0;margin:0;">
+                <legend class="field__label">Assigned coordinators</legend>
+                @for (var i = 0; i < coordinatorCount; i++)
                 {
-                    <option value="@category" selected="@(input.Category == category)">@category</option>
+                    var existing = i < input.Coordinators.Count ? input.Coordinators[i] : null;
+                    <div class="form-grid" style="margin-bottom:var(--sp-3);">
+                        <input class="input field--third" name="Drive.Coordinators[@i].DisplayName" value="@existing?.DisplayName" placeholder="Name" aria-label="Coordinator name" />
+                        <input class="input field--third" name="Drive.Coordinators[@i].ContactEmail" value="@existing?.ContactEmail" placeholder="Email (optional)" aria-label="Coordinator email" />
+                        <input class="input field--third" name="Drive.Coordinators[@i].Responsibility" value="@existing?.Responsibility" placeholder="Responsibility (optional)" aria-label="Coordinator responsibility" />
+                    </div>
                 }
-            </select>
-        </label>
+            </fieldset>
 
-        <label class="field">
-            <span class="field__label">Location</span>
-            <input class="input" name="Drive.Location" value="@input.Location" maxlength="300" placeholder="Village, town or venue" />
-        </label>
-
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:var(--space-4);">
-            <label class="field">
-                <span class="field__label">Starts (UTC)</span>
-                <input class="input" type="datetime-local" name="Drive.StartedAtUtc" value="@(input.StartedAtUtc?.ToString("yyyy-MM-ddTHH:mm"))" />
-            </label>
-            <label class="field">
-                <span class="field__label">Ends (UTC)</span>
-                <input class="input" type="datetime-local" name="Drive.EndsAtUtc" value="@(input.EndsAtUtc?.ToString("yyyy-MM-ddTHH:mm"))" />
-            </label>
+            <fieldset class="field" style="border:0;padding:0;margin:0;">
+                <legend class="field__label">Assigned volunteers</legend>
+                <div class="admin-detail-card" style="max-height:240px;overflow:auto;padding:var(--sp-4);">
+                    @foreach (var volunteer in volunteers)
+                    {
+                        <label class="field--check" style="padding:var(--sp-1) 0;">
+                            <input type="checkbox" name="Drive.VolunteerIds" value="@volunteer.Id" checked="@(input.VolunteerIds.Contains(volunteer.Id))" />
+                            <span>@volunteer.FullName <span class="text-muted">(@(string.IsNullOrWhiteSpace(volunteer.City) ? "no city" : volunteer.City))</span></span>
+                        </label>
+                    }
+                    @if (volunteers.Count == 0)
+                    {
+                        <p class="text-muted" style="margin:0;">No active volunteers yet.</p>
+                    }
+                </div>
+            </fieldset>
         </div>
 
-        <label class="field">
-            <span class="field__label">Public summary</span>
-            <textarea class="textarea" name="Drive.Summary" rows="3" maxlength="1000">@input.Summary</textarea>
-            <span class="field__hint">Shown on cards and listing pages.</span>
-        </label>
-
-        <label class="field">
-            <span class="field__label">Full story</span>
-            <textarea class="textarea" name="Drive.Story" rows="8">@input.Story</textarea>
-            <span class="field__hint">HTML allowed; shown on the public activity page.</span>
-        </label>
-
-        <label class="field">
-            <span class="field__label">Cover image</span>
-            <select class="select" name="Drive.CoverMediaId">
-                <option value="">No cover image</option>
-                @foreach (var asset in media)
-                {
-                    <option value="@asset.Id" selected="@(input.CoverMediaId == asset.Id)">@asset.Title</option>
-                }
-            </select>
-        </label>
-
-        <label class="field field--check">
-            <input type="checkbox" name="Drive.RequiresSafeguarding" value="true" checked="@(input.RequiresSafeguarding)" />
-            <span>Requires safeguarding clearance for volunteers (child-facing or vulnerable-adult activity)</span>
-        </label>
-
-        <label class="field">
-            <span class="field__label">Internal notes (never published)</span>
-            <textarea class="textarea" name="Drive.InternalNotes" rows="3" maxlength="4000">@input.InternalNotes</textarea>
-        </label>
-
-        <fieldset class="field">
-            <legend class="field__label">Assigned coordinators</legend>
-            @for (var i = 0; i < coordinatorCount; i++)
-            {
-                var existing = i < input.Coordinators.Count ? input.Coordinators[i] : null;
-                <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:var(--space-2);margin-bottom:var(--space-2);">
-                    <input class="input" name="Drive.Coordinators[@i].DisplayName" value="@existing?.DisplayName" placeholder="Name" aria-label="Coordinator name" />
-                    <input class="input" name="Drive.Coordinators[@i].ContactEmail" value="@existing?.ContactEmail" placeholder="Email (optional)" aria-label="Coordinator email" />
-                    <input class="input" name="Drive.Coordinators[@i].Responsibility" value="@existing?.Responsibility" placeholder="Responsibility (optional)" aria-label="Coordinator responsibility" />
-                </div>
-            }
-        </fieldset>
-
-        <fieldset class="field">
-            <legend class="field__label">Assigned volunteers</legend>
-            <div style="max-height:220px;overflow:auto;border:1px solid var(--border);border-radius:var(--radius);padding:var(--space-2);">
-                @foreach (var volunteer in volunteers)
-                {
-                    <label class="field--check" style="display:flex;gap:var(--space-2);align-items:center;padding:var(--space-1) 0;">
-                        <input type="checkbox" name="Drive.VolunteerIds" value="@volunteer.Id" checked="@(input.VolunteerIds.Contains(volunteer.Id))" />
-                        <span>@volunteer.FullName <span class="text-muted">(@(string.IsNullOrWhiteSpace(volunteer.City) ? "no city" : volunteer.City))</span></span>
-                    </label>
-                }
-                @if (volunteers.Count == 0)
-                {
-                    <p class="text-muted" style="margin:0;">No active volunteers yet.</p>
-                }
-            </div>
-        </fieldset>
-
-        <div style="display:flex;gap:var(--space-2);margin-top:var(--space-4);">
+        <div class="admin-form-actions" style="margin-top:var(--sp-5);">
             <button type="submit" class="btn btn--primary">Save activity</button>
-            <a class="btn btn--ghost" href="/admin/activities">Cancel</a>
+            <a class="btn btn--ghost" href="@(isEdit ? $"/admin/activities/{ViewContext.RouteData.Values["id"]}" : "/admin/activities")">Cancel</a>
         </div>
     </form>
 </div>

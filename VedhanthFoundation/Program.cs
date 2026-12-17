@@ -126,6 +126,7 @@ builder.Services.AddScoped<IVolunteerService, VolunteerService>();
 builder.Services.AddScoped<IVolunteerAdminService, VolunteerAdminService>();
 builder.Services.AddScoped<IDriveAdminService, DriveAdminService>();
 builder.Services.AddScoped<IDonationService, DonationService>();
+builder.Services.AddScoped<IDonationAdminService, DonationAdminService>();
 builder.Services.AddScoped<IAuditService, AuditService>();
 builder.Services.AddScoped<IAuditLogReader, AuditLogReader>();
 builder.Services.AddScoped<IAdminReportService, AdminReportService>();

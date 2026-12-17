@@ -8,28 +8,31 @@
     var days = new[] { "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday" };
 }
 
-<p><a href="/admin/volunteers" class="btn btn--ghost">Back to directory</a></p>
-
-<div class="card" style="display:flex;gap:var(--sp-6);justify-content:space-between;flex-wrap:wrap;align-items:flex-start;">
-    <div>
-        <span class="brand__tag">@v.ReferenceNumber</span>
-        <h1 style="margin:.25rem 0 .5rem;font-size:1.6rem;">@v.FullName</h1>
-        <p class="text-muted" style="margin:0;">
+<header class="admin-head">
+    <div class="admin-head__text">
+        <p class="admin-head__eyebrow"><a href="/admin/volunteers">← All volunteers</a></p>
+        <h1>@v.FullName</h1>
+        <p style="margin-top:var(--sp-2);">
+            <span class="badge badge--neutral">@v.ReferenceNumber</span>
             @(string.IsNullOrWhiteSpace(v.Email) ? "No email" : v.Email) ·
             @v.Phone ·
             @(string.IsNullOrWhiteSpace(v.City) ? "Location not given" : $"{v.City}{(string.IsNullOrWhiteSpace(v.State) ? "" : ", " + v.State)}")
         </p>
-        <p style="margin:.75rem 0 0;display:flex;gap:.5rem;flex-wrap:wrap;">
+        <p style="margin-top:var(--sp-3);display:flex;gap:var(--sp-2);flex-wrap:wrap;">
             <span class="status-pill">@current</span>
             <span class="status-pill">@(v.SafeguardingCleared ? "Safeguarding cleared" : "No safeguarding clearance")</span>
             <span class="status-pill">@(v.ParticipationMethod == PreferredParticipationMethod.NotSpecified ? "Participation not stated" : v.ParticipationMethod.ToString())</span>
+            <span class="status-pill">@Model.VerifiedHours.ToString("0.#") verified hours</span>
         </p>
     </div>
-    <div style="text-align:right;">
-        <span class="admin-kpi__label">Verified hours</span>
-        <strong class="admin-kpi__value">@Model.VerifiedHours.ToString("0.#")</strong>
+    <div class="admin-head__actions">
+        <a class="btn btn--ghost" href="/admin/volunteers/@v.Id/edit">Edit volunteer</a>
+        <form method="post" action="/admin/volunteers/@v.Id/delete" onsubmit="return confirm('Delete this volunteer permanently? This only works when they have no assignments or attendance records.');" style="margin:0;">
+            @Html.AntiForgeryToken()
+            <button type="submit" class="btn btn--danger">Delete</button>
+        </form>
     </div>
-</div>
+</header>
 
 <div class="form-grid mt-6">
     <section class="card">

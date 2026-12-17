@@ -40,9 +40,28 @@ public sealed record VolunteerAvailabilityInput(
     TimeOnly? ToTime,
     bool IsFlexible);
 
+public sealed record VolunteerAdminInput(
+    string FullName,
+    string? Email,
+    string Phone,
+    string? City,
+    string? State,
+    int? Age,
+    Gender Gender,
+    string? Occupation,
+    string? Motivation,
+    string? PreferredServiceArea,
+    PreferredParticipationMethod ParticipationMethod,
+    string? AvailabilityNote,
+    bool ConsentGiven,
+    VolunteerStatus Status);
+
 public interface IVolunteerAdminService
 {
     Task<PagedResult<VolunteerListItem>> SearchAsync(VolunteerQuery query, CancellationToken ct = default);
+    Task<(bool Ok, string? Error, Guid? Id)> CreateAsync(VolunteerAdminInput input, Guid userId, CancellationToken ct = default);
+    Task<(bool Ok, string? Error)> UpdateAsync(Guid id, VolunteerAdminInput input, Guid userId, CancellationToken ct = default);
+    Task<(bool Ok, string? Error)> DeleteAsync(Guid id, Guid userId, CancellationToken ct = default);
     Task<VolunteerProfileView?> GetProfileAsync(Guid id, CancellationToken ct = default);
     Task<(bool Ok, string? Error)> SetSkillsAsync(Guid id, IReadOnlyList<string> skills, Guid userId, CancellationToken ct = default);
     Task<(bool Ok, string? Error)> SetAvailabilityAsync(Guid id, IReadOnlyList<VolunteerAvailabilityInput> slots, string? note, Guid userId, CancellationToken ct = default);

@@ -10,13 +10,169 @@ public class VolunteerAdminService : IVolunteerAdminService
 {
     private readonly ApplicationDbContext _db;
     private readonly IAuditService _audit;
+    private readonly IReferenceNumberService _references;
     private readonly ILogger<VolunteerAdminService> _logger;
 
-    public VolunteerAdminService(ApplicationDbContext db, IAuditService audit, ILogger<VolunteerAdminService> logger)
+    public VolunteerAdminService(ApplicationDbContext db, IAuditService audit, IReferenceNumberService references, ILogger<VolunteerAdminService> logger)
     {
         _db = db;
         _audit = audit;
+        _references = references;
         _logger = logger;
+    }
+
+    public async Task<(bool Ok, string? Error, Guid? Id)> CreateAsync(VolunteerAdminInput input, Guid userId, CancellationToken ct = default)
+    {
+        var errors = Validate(input);
+        if (errors.Count > 0) return (false, errors[0], null);
+
+        try
+        {
+            var volunteer = new Volunteer
+            {
+                ReferenceNumber = _references.NextVolunteerReference(),
+                AppliedAtUtc = DateTime.UtcNow,
+                Status = input.Status,
+                ConsentGiven = input.ConsentGiven,
+                ConsentAtUtc = input.ConsentGiven ? DateTime.UtcNow : null,
+                ApprovedAtUtc = input.Status is VolunteerStatus.Active or VolunteerStatus.Approved ? DateTime.UtcNow : null,
+                ApprovedByUserId = input.Status is VolunteerStatus.Active or VolunteerStatus.Approved ? userId.ToString() : null
+            };
+            ApplyProfile(volunteer, input);
+            volunteer.StatusHistory.Add(new VolunteerStatusHistory
+            {
+                FromStatus = input.Status,
+                ToStatus = input.Status,
+                Note = "Volunteer added by administrator"
+            });
+
+            _db.Volunteers.Add(volunteer);
+            await _db.SaveChangesAsync(ct);
+
+            await _audit.LogAsync(AuditAction.Create, nameof(Volunteer), volunteer.Id.ToString(),
+                $"Volunteer {volunteer.ReferenceNumber} added by administrator", ct: ct);
+            return (true, null, volunteer.Id);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Admin volunteer create failed.");
+            return (false, "The volunteer could not be saved right now. Please try again.", null);
+        }
+    }
+
+    public async Task<(bool Ok, string? Error)> UpdateAsync(Guid id, VolunteerAdminInput input, Guid userId, CancellationToken ct = default)
+    {
+        var errors = Validate(input);
+        if (errors.Count > 0) return (false, errors[0]);
+
+        var volunteer = await _db.Volunteers.FirstOrDefaultAsync(v => v.Id == id, ct);
+        if (volunteer is null) return (false, "Volunteer not found.");
+
+        try
+        {
+            var previousStatus = volunteer.Status;
+            ApplyProfile(volunteer, input);
+
+            if (input.ConsentGiven && !volunteer.ConsentGiven) volunteer.ConsentAtUtc = DateTime.UtcNow;
+            volunteer.ConsentGiven = input.ConsentGiven;
+            if (!input.ConsentGiven) volunteer.ConsentAtUtc = null;
+
+            if (input.Status != previousStatus)
+            {
+                volunteer.Status = input.Status;
+                if (input.Status is VolunteerStatus.Active or VolunteerStatus.Approved)
+                {
+                    volunteer.ApprovedAtUtc ??= DateTime.UtcNow;
+                    volunteer.ApprovedByUserId ??= userId.ToString();
+                }
+                volunteer.StatusHistory.Add(new VolunteerStatusHistory
+                {
+                    FromStatus = previousStatus,
+                    ToStatus = input.Status,
+                    Note = "Updated by administrator"
+                });
+            }
+
+            await _db.SaveChangesAsync(ct);
+            await _audit.LogAsync(AuditAction.Update, nameof(Volunteer), volunteer.Id.ToString(),
+                $"Volunteer {volunteer.ReferenceNumber} updated", ct: ct);
+            return (true, null);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Admin volunteer update failed for {VolunteerId}.", id);
+            return (false, "The volunteer could not be updated right now. Please try again.");
+        }
+    }
+
+    public async Task<(bool Ok, string? Error)> DeleteAsync(Guid id, Guid userId, CancellationToken ct = default)
+    {
+        var volunteer = await _db.Volunteers
+            .Include(v => v.Assignments)
+            .Include(v => v.Attendance)
+            .FirstOrDefaultAsync(v => v.Id == id, ct);
+        if (volunteer is null) return (false, "Volunteer not found.");
+
+        if (volunteer.Assignments.Count > 0 || volunteer.Attendance.Count > 0)
+            return (false, "This volunteer has assignments or attendance records, so they cannot be deleted. Set their status to Inactive or Rejected instead.");
+
+        try
+        {
+            var reference = volunteer.ReferenceNumber;
+            var name = volunteer.FullName;
+            _db.Volunteers.Remove(volunteer);
+            await _db.SaveChangesAsync(ct);
+            await _audit.LogAsync(AuditAction.Delete, nameof(Volunteer), id.ToString(),
+                $"Volunteer {reference} ({name}) deleted", ct: ct);
+            return (true, null);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Admin volunteer delete failed for {VolunteerId}.", id);
+            return (false, "The volunteer could not be deleted right now. Please try again.");
+        }
+    }
+
+    private static List<string> Validate(VolunteerAdminInput input)
+    {
+        var errors = new List<string>();
+        if (string.IsNullOrWhiteSpace(input.FullName) || input.FullName.Trim().Length < 3)
+            errors.Add("Enter the volunteer's full name (at least 3 characters).");
+        else if (input.FullName.Trim().Length > 200)
+            errors.Add("Full name must be 200 characters or fewer.");
+        if (string.IsNullOrWhiteSpace(input.Phone) || input.Phone.Trim().Length < 7)
+            errors.Add("Enter a contact phone number (at least 7 digits).");
+        else if (input.Phone.Trim().Length > 40)
+            errors.Add("Phone number must be 40 characters or fewer.");
+        if (!string.IsNullOrWhiteSpace(input.Email) && !System.Text.RegularExpressions.Regex.IsMatch(input.Email.Trim(), @"^[^@\s]+@[^@\s]+\.[^@\s]+$"))
+            errors.Add("Enter a valid email address, or leave it blank.");
+        if (input.Age is < 16 or > 100) errors.Add("Age must be between 16 and 100, or left blank.");
+        if (!Enum.IsDefined(input.Gender)) errors.Add("Choose a valid gender option.");
+        if (!Enum.IsDefined(input.ParticipationMethod)) errors.Add("Choose a valid participation method.");
+        if (!Enum.IsDefined(input.Status)) errors.Add("Choose a valid volunteer status.");
+        if (input.City is not null && input.City.Trim().Length > 120) errors.Add("City must be 120 characters or fewer.");
+        if (input.State is not null && input.State.Trim().Length > 120) errors.Add("State must be 120 characters or fewer.");
+        if (input.Occupation is not null && input.Occupation.Trim().Length > 160) errors.Add("Occupation must be 160 characters or fewer.");
+        if (input.PreferredServiceArea is not null && input.PreferredServiceArea.Trim().Length > 300) errors.Add("Preferred service area must be 300 characters or fewer.");
+        if (input.AvailabilityNote is not null && input.AvailabilityNote.Trim().Length > 500) errors.Add("Availability note must be 500 characters or fewer.");
+        if (input.Motivation is not null && input.Motivation.Trim().Length > 2000) errors.Add("Motivation must be 2000 characters or fewer.");
+        return errors;
+    }
+
+    private static void ApplyProfile(Volunteer volunteer, VolunteerAdminInput input)
+    {
+        volunteer.FullName = input.FullName.Trim();
+        volunteer.Phone = input.Phone.Trim();
+        volunteer.Email = string.IsNullOrWhiteSpace(input.Email) ? null : input.Email.Trim();
+        volunteer.City = string.IsNullOrWhiteSpace(input.City) ? null : input.City.Trim();
+        volunteer.State = string.IsNullOrWhiteSpace(input.State) ? null : input.State.Trim();
+        volunteer.Age = input.Age;
+        volunteer.Gender = input.Gender;
+        volunteer.Occupation = string.IsNullOrWhiteSpace(input.Occupation) ? null : input.Occupation.Trim();
+        volunteer.Motivation = string.IsNullOrWhiteSpace(input.Motivation) ? null : input.Motivation.Trim();
+        volunteer.PreferredServiceArea = string.IsNullOrWhiteSpace(input.PreferredServiceArea) ? null : input.PreferredServiceArea.Trim();
+        volunteer.ParticipationMethod = input.ParticipationMethod;
+        volunteer.AvailabilityNote = string.IsNullOrWhiteSpace(input.AvailabilityNote) ? null : input.AvailabilityNote.Trim();
     }
 
     public async Task<PagedResult<VolunteerListItem>> SearchAsync(VolunteerQuery query, CancellationToken ct = default)

@@ -1,0 +1,101 @@
+@model VedhanthFoundation.ViewModels.DonationFormViewModel
+@using VedhanthFoundation.Models.Enums
+@{
+    ViewData["Title"] = Model.IsEdit ? "Edit donation" : "Record donation";
+    var action = Model.IsEdit ? $"/admin/donations/{Model.Id}/edit" : "/admin/donations/new";
+}
+
+<header class="admin-head">
+    <div class="admin-head__text">
+        <p class="admin-head__eyebrow"><a href="/admin/donations">← All donations</a></p>
+        <h1>@(Model.IsEdit ? "Edit donation" : "Record a donation")</h1>
+        <p>@(Model.IsEdit ? "Update donor details, amount, campaign or status." : "Record an offline or manually received donation. A receipt number is generated on save.")</p>
+    </div>
+</header>
+
+<div class="admin-form-card">
+    <form method="post" action="@action" novalidate>
+        @Html.AntiForgeryToken()
+        <div asp-validation-summary="All" class="alert alert--error" role="alert"></div>
+
+        <div class="form-grid">
+            <div class="field field--half">
+                <label class="field__label" for="don-amount">Amount (INR) *</label>
+                <input class="input" id="don-amount" name="Amount" type="number" min="1" max="10000000" step="0.01" value="@Model.Amount.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)" required />
+            </div>
+            <div class="field field--half">
+                <label class="field__label" for="don-status">Status</label>
+                <select class="select" id="don-status" name="Status">
+                    <option value="Confirmed" selected="@(Model.Status == DonationStatus.Confirmed)">Confirmed</option>
+                    <option value="Pending" selected="@(Model.Status == DonationStatus.Pending)">Pending</option>
+                </select>
+                <span class="field__hint">Pending donations can be confirmed or marked failed from the detail page.</span>
+            </div>
+
+            <div class="field field--half">
+                <label class="field__label" for="don-campaign">Campaign</label>
+                <select class="select" id="don-campaign" name="CampaignId">
+                    <option value="">General fund</option>
+                    @foreach (var campaign in Model.Campaigns)
+                    {
+                        <option value="@campaign.Id" selected="@(Model.CampaignId == campaign.Id)">@campaign.Title</option>
+                    }
+                </select>
+            </div>
+            <div class="field field--half">
+                <label class="field__label" for="don-purpose">Purpose</label>
+                <input class="input" id="don-purpose" name="Purpose" value="@Model.Purpose" maxlength="60" placeholder="e.g. Ration kit, Education" />
+            </div>
+
+            <div class="field">
+                <label class="field--check">
+                    <input type="checkbox" name="IsAnonymous" value="true" checked="@Model.IsAnonymous" />
+                    <span>Anonymous donation (no donor details stored)</span>
+                </label>
+            </div>
+
+            <div class="field field--half">
+                <label class="field__label" for="don-name">Donor name</label>
+                <input class="input" id="don-name" name="DonorName" value="@Model.DonorName" maxlength="200" />
+            </div>
+            <div class="field field--half">
+                <label class="field__label" for="don-phone">Phone</label>
+                <input class="input" id="don-phone" name="Phone" value="@Model.Phone" maxlength="40" autocomplete="tel" />
+            </div>
+            <div class="field field--half">
+                <label class="field__label" for="don-email">Email</label>
+                <input class="input" id="don-email" name="Email" type="email" value="@Model.Email" maxlength="200" autocomplete="email" />
+            </div>
+            <div class="field field--half">
+                <label class="field__label" for="don-pan">PAN</label>
+                <input class="input" id="don-pan" name="PanNumber" value="@Model.PanNumber" maxlength="10" placeholder="AAAAA9999A" style="text-transform:uppercase;" />
+                <span class="field__hint">Required for an 80G receipt.</span>
+            </div>
+
+            <div class="field field--half">
+                <label class="field--check">
+                    <input type="checkbox" name="Wants80GReceipt" value="true" checked="@Model.Wants80GReceipt" />
+                    <span>Donor wants an 80G receipt</span>
+                </label>
+            </div>
+            <div class="field field--half">
+                <label class="field__label" for="don-received">Received at (UTC)</label>
+                <input class="input" id="don-received" name="ReceivedAtUtc" type="datetime-local" value="@(Model.ReceivedAtUtc?.ToString("yyyy-MM-ddTHH:mm"))" />
+            </div>
+
+            <div class="field field--half">
+                <label class="field__label" for="don-ref">Payment reference</label>
+                <input class="input" id="don-ref" name="PaymentReference" value="@Model.PaymentReference" maxlength="200" placeholder="UPI / cheque / bank reference" />
+            </div>
+            <div class="field field--half">
+                <label class="field__label" for="don-note">Dedication note</label>
+                <input class="input" id="don-note" name="DedicationNote" value="@Model.DedicationNote" maxlength="2000" />
+            </div>
+        </div>
+
+        <div class="admin-form-actions" style="margin-top:var(--sp-5);">
+            <button type="submit" class="btn btn--primary">@(Model.IsEdit ? "Save changes" : "Record donation")</button>
+            <a class="btn btn--ghost" href="@(Model.IsEdit ? $"/admin/donations/{Model.Id}" : "/admin/donations")">Cancel</a>
+        </div>
+    </form>
+</div>

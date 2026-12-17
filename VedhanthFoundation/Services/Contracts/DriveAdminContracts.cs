@@ -71,6 +71,7 @@ public interface IDriveAdminService
     Task<WelfareDrive?> GetAsync(Guid id, CancellationToken ct = default);
     Task<DriveActionResult> CreateAsync(DriveInput input, CancellationToken ct = default);
     Task<DriveActionResult> UpdateAsync(Guid id, DriveInput input, CancellationToken ct = default);
+    Task<DriveChangeResult> DeleteAsync(Guid id, CancellationToken ct = default);
     Task<DriveChangeResult> TransitionAsync(Guid id, DriveStatus target, CancellationToken ct = default);
     Task<DriveChangeResult> SetPublishedAsync(Guid id, bool published, CancellationToken ct = default);
     Task<DriveChangeResult> AddMediaAsync(Guid driveId, DriveMediaInput input, CancellationToken ct = default);

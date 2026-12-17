@@ -81,6 +81,21 @@ public class ActivitiesController : Controller
         return RedirectToAction(nameof(Details), new { id });
     }
 
+    [HttpPost("/admin/activities/{id:guid}/delete")]
+    [Authorize(Policy = AdminPermissions.ActivitiesWrite)]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Delete(Guid id, CancellationToken ct = default)
+    {
+        var result = await _drives.DeleteAsync(id, ct);
+        if (!result.Success)
+        {
+            TempData["AdminError"] = result.Error;
+            return RedirectToAction(nameof(Details), new { id });
+        }
+        TempData["AdminSuccess"] = "Activity deleted.";
+        return RedirectToAction(nameof(Index));
+    }
+
     [HttpGet("/admin/activities/{id:guid}")]
     public async Task<IActionResult> Details(Guid id, CancellationToken ct = default)
     {

@@ -1,0 +1,102 @@
+@model VedhanthFoundation.ViewModels.VolunteerFormViewModel
+@using VedhanthFoundation.Models.Enums
+@{
+    ViewData["Title"] = Model.IsEdit ? "Edit volunteer" : "Add volunteer";
+    var action = Model.IsEdit ? $"/admin/volunteers/{Model.Id}/edit" : "/admin/volunteers/new";
+}
+
+<header class="admin-head">
+    <div class="admin-head__text">
+        <p class="admin-head__eyebrow"><a href="/admin/volunteers">← All volunteers</a></p>
+        <h1>@(Model.IsEdit ? "Edit volunteer" : "Add a volunteer")</h1>
+        <p>@(Model.IsEdit ? "Update contact details, preferences and status." : "Register a volunteer who joined offline. A reference number is generated on save.")</p>
+    </div>
+</header>
+
+<div class="admin-form-card">
+    <form method="post" action="@action" novalidate>
+        @Html.AntiForgeryToken()
+        <div asp-validation-summary="All" class="alert alert--error" role="alert"></div>
+
+        <div class="form-grid">
+            <div class="field field--half">
+                <label class="field__label" for="vol-name">Full name *</label>
+                <input class="input" id="vol-name" name="FullName" value="@Model.FullName" required maxlength="200" autocomplete="name" />
+            </div>
+            <div class="field field--half">
+                <label class="field__label" for="vol-phone">Phone *</label>
+                <input class="input" id="vol-phone" name="Phone" value="@Model.Phone" required maxlength="40" autocomplete="tel" />
+            </div>
+            <div class="field field--half">
+                <label class="field__label" for="vol-email">Email</label>
+                <input class="input" id="vol-email" name="Email" type="email" value="@Model.Email" maxlength="200" autocomplete="email" />
+            </div>
+            <div class="field field--half">
+                <label class="field__label" for="vol-status">Status</label>
+                <select class="select" id="vol-status" name="Status">
+                    @foreach (var status in Enum.GetValues<VolunteerStatus>())
+                    {
+                        <option value="@status" selected="@(Model.Status == status)">@status</option>
+                    }
+                </select>
+            </div>
+            <div class="field field--third">
+                <label class="field__label" for="vol-city">City</label>
+                <input class="input" id="vol-city" name="City" value="@Model.City" maxlength="120" />
+            </div>
+            <div class="field field--third">
+                <label class="field__label" for="vol-state">State</label>
+                <input class="input" id="vol-state" name="State" value="@Model.State" maxlength="120" />
+            </div>
+            <div class="field field--third">
+                <label class="field__label" for="vol-age">Age</label>
+                <input class="input" id="vol-age" name="Age" type="number" min="16" max="100" value="@Model.Age" />
+            </div>
+            <div class="field field--third">
+                <label class="field__label" for="vol-gender">Gender</label>
+                <select class="select" id="vol-gender" name="Gender">
+                    @foreach (var gender in Enum.GetValues<Gender>())
+                    {
+                        <option value="@gender" selected="@(Model.Gender == gender)">@(gender == Gender.NotSpecified ? "Prefer not to say" : gender.ToString())</option>
+                    }
+                </select>
+            </div>
+            <div class="field field--third">
+                <label class="field__label" for="vol-method">Participation</label>
+                <select class="select" id="vol-method" name="ParticipationMethod">
+                    @foreach (var method in Enum.GetValues<PreferredParticipationMethod>())
+                    {
+                        <option value="@method" selected="@(Model.ParticipationMethod == method)">@(method == PreferredParticipationMethod.NotSpecified ? "Not specified" : method.ToString())</option>
+                    }
+                </select>
+            </div>
+            <div class="field field--third">
+                <label class="field__label" for="vol-occupation">Occupation</label>
+                <input class="input" id="vol-occupation" name="Occupation" value="@Model.Occupation" maxlength="160" />
+            </div>
+            <div class="field">
+                <label class="field__label" for="vol-area">Preferred service area</label>
+                <input class="input" id="vol-area" name="PreferredServiceArea" value="@Model.PreferredServiceArea" maxlength="300" placeholder="e.g. Education, Elderly care, Events" />
+            </div>
+            <div class="field field--half">
+                <label class="field__label" for="vol-availability">Availability note</label>
+                <textarea class="textarea" id="vol-availability" name="AvailabilityNote" rows="3" maxlength="500">@Model.AvailabilityNote</textarea>
+            </div>
+            <div class="field field--half">
+                <label class="field__label" for="vol-motivation">Motivation / notes</label>
+                <textarea class="textarea" id="vol-motivation" name="Motivation" rows="3" maxlength="2000">@Model.Motivation</textarea>
+            </div>
+            <div class="field">
+                <label class="field--check">
+                    <input type="checkbox" name="ConsentGiven" value="true" checked="@Model.ConsentGiven" />
+                    <span>Volunteer has given consent to be contacted and recorded</span>
+                </label>
+            </div>
+        </div>
+
+        <div class="admin-form-actions" style="margin-top:var(--sp-5);">
+            <button type="submit" class="btn btn--primary">@(Model.IsEdit ? "Save changes" : "Add volunteer")</button>
+            <a class="btn btn--ghost" href="@(Model.IsEdit ? $"/admin/volunteers/{Model.Id}" : "/admin/volunteers")">Cancel</a>
+        </div>
+    </form>
+</div>

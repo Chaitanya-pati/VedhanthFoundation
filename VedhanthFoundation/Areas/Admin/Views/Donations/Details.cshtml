@@ -1,0 +1,144 @@
+@model VedhanthFoundation.Models.Entities.Donation
+@using VedhanthFoundation.Models.Entities
+@using VedhanthFoundation.Models.Enums
+@{
+    ViewData["Title"] = "Donation " + Model.ReceiptNumber;
+    var canWrite = User.HasClaim("permission", AdminPermissions.DonationsWrite);
+    string StatusClass(DonationStatus status) => status switch
+    {
+        DonationStatus.Confirmed => "badge--success",
+        DonationStatus.Pending => "badge--warning",
+        DonationStatus.Failed => "badge--danger",
+        _ => "badge--neutral"
+    };
+    var donorName = Model.IsAnonymous || Model.Donor is null ? "Anonymous" : Model.Donor.DisplayName;
+}
+
+<header class="admin-head">
+    <div class="admin-head__text">
+        <p class="admin-head__eyebrow"><a href="/admin/donations">← All donations</a></p>
+        <h1>@donorName</h1>
+        <p style="display:flex;gap:var(--sp-2);flex-wrap:wrap;align-items:center;margin-top:var(--sp-2);">
+            <span class="badge @StatusClass(Model.Status)">@Model.Status</span>
+            <span class="text-muted">Receipt @Model.ReceiptNumber</span>
+        </p>
+    </div>
+    @if (canWrite && Model.Status is not (DonationStatus.Refunded or DonationStatus.Reversed))
+    {
+        <div class="admin-head__actions">
+            <a class="btn btn--ghost" href="/admin/donations/@Model.Id/edit">Edit donation</a>
+        </div>
+    }
+</header>
+
+<div class="admin-detail-grid">
+    <div class="admin-detail-card">
+        <h2>Donation details</h2>
+        <dl class="admin-detail-list">
+            <div><dt>Amount</dt><dd><strong>INR @Model.Amount.ToString("N2")</strong> @Model.Currency</dd></div>
+            <div><dt>Status</dt><dd>@Model.Status</dd></div>
+            <div><dt>Receipt number</dt><dd>@Model.ReceiptNumber</dd></div>
+            <div><dt>Donor</dt><dd>@donorName @(Model.IsAnonymous ? "(marked anonymous)" : "")</dd></div>
+            <div><dt>Email</dt><dd>@(Model.Donor?.Email ?? "—")</dd></div>
+            <div><dt>Phone</dt><dd>@(Model.Donor?.Phone ?? "—")</dd></div>
+            <div><dt>PAN</dt><dd>@(Model.Donor?.PanNumber ?? "—")</dd></div>
+            <div><dt>Campaign</dt><dd>@(Model.Campaign?.Title ?? "General fund")</dd></div>
+            <div><dt>Purpose</dt><dd>@(string.IsNullOrWhiteSpace(Model.Purpose) ? "—" : Model.Purpose)</dd></div>
+            <div><dt>80G receipt</dt><dd>@(Model.Wants80GReceipt ? "Requested" : "Not requested") @(Model.Receipt is null ? "" : Model.Receipt.IsVoided ? "· issued then voided" : "· issued")</dd></div>
+            <div><dt>Received at</dt><dd>@(Model.ReceivedAtUtc?.ToString("d MMM yyyy, HH:mm") + " UTC" ?? "Not received yet")</dd></div>
+            <div><dt>Dedication note</dt><dd>@(string.IsNullOrWhiteSpace(Model.DedicationNote) ? "—" : Model.DedicationNote)</dd></div>
+            @if (Model.ReversedAtUtc is not null)
+            {
+                <div><dt>Reversed at</dt><dd>@Model.ReversedAtUtc?.ToString("d MMM yyyy, HH:mm") UTC</dd></div>
+                <div><dt>Reversal reason</dt><dd>@(Model.ReversalReason ?? "—")</dd></div>
+            }
+        </dl>
+    </div>
+
+    <div style="display:grid;gap:var(--sp-4);">
+        @if (canWrite && Model.Status == DonationStatus.Pending)
+        {
+            <div class="admin-detail-card">
+                <h2>Confirm payment</h2>
+                <form method="post" action="/admin/donations/@Model.Id/confirm" class="admin-form-card__section">
+                    @Html.AntiForgeryToken()
+                    <div class="field">
+                        <label class="field__label" for="confirm-ref">Payment reference</label>
+                        <input class="input" id="confirm-ref" name="paymentReference" maxlength="200" placeholder="UPI / bank / cheque reference" />
+                    </div>
+                    <div class="field">
+                        <label class="field__label" for="confirm-at">Received at (UTC)</label>
+                        <input class="input" id="confirm-at" name="receivedAtUtc" type="datetime-local" value="@DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm")" />
+                    </div>
+                    <button type="submit" class="btn btn--primary">Confirm donation</button>
+                </form>
+                <form method="post" action="/admin/donations/@Model.Id/fail" class="admin-form-card__section" style="border-top:1px solid var(--border-subtle);padding-top:var(--sp-4);">
+                    @Html.AntiForgeryToken()
+                    <div class="field">
+                        <label class="field__label" for="fail-reason">Or mark as failed</label>
+                        <input class="input" id="fail-reason" name="reason" maxlength="500" placeholder="Reason (optional)" />
+                    </div>
+                    <button type="submit" class="btn btn--ghost">Mark failed</button>
+                </form>
+            </div>
+        }
+
+        @if (canWrite && Model.Status == DonationStatus.Confirmed)
+        {
+            <div class="admin-detail-card">
+                <h2>Reverse or refund</h2>
+                <p class="text-muted" style="margin:0;font-size:var(--fs-small);">Reversed donations are excluded from totals and any issued receipt is voided. The record stays for audit.</p>
+                <form method="post" action="/admin/donations/@Model.Id/reverse" class="admin-form-card__section" onsubmit="return confirm('Reverse this donation? It will be excluded from all totals.');">
+                    @Html.AntiForgeryToken()
+                    <div class="field">
+                        <label class="field__label" for="reverse-reason">Reason *</label>
+                        <input class="input" id="reverse-reason" name="reason" required maxlength="500" placeholder="Why is it being refunded or reversed?" />
+                    </div>
+                    <button type="submit" class="btn btn--danger">Reverse donation</button>
+                </form>
+            </div>
+        }
+
+        @if (canWrite && Model.Status is DonationStatus.Pending or DonationStatus.Failed)
+        {
+            <div class="admin-detail-card" style="border-color:rgba(150,50,47,0.28);">
+                <h2>Delete donation</h2>
+                <p class="text-muted" style="margin:0;font-size:var(--fs-small);">Pending and failed donations can be deleted. Confirmed donations must be reversed instead.</p>
+                <form method="post" action="/admin/donations/@Model.Id/delete" onsubmit="return confirm('Delete this donation permanently?');" style="margin:0;">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn--danger">Delete donation</button>
+                </form>
+            </div>
+        }
+    </div>
+</div>
+
+<div class="admin-detail-card" style="margin-top:var(--sp-5);">
+    <h2>Payment transactions</h2>
+    @if (Model.Transactions.Count == 0)
+    {
+        <p class="text-muted" style="margin:0;">No payment transactions recorded yet.</p>
+    }
+    else
+    {
+        <div class="table-scroll">
+            <table class="admin-table" style="min-width:520px;">
+                <thead>
+                    <tr><th scope="col">Provider</th><th scope="col">Reference</th><th scope="col" class="cell-num">Amount</th><th scope="col">Status</th><th scope="col">Processed</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var txn in Model.Transactions)
+                    {
+                        <tr>
+                            <td>@txn.Provider</td>
+                            <td>@(txn.ProviderReference ?? "—")</td>
+                            <td class="cell-num">INR @txn.Amount.ToString("N2")</td>
+                            <td><span class="badge badge--neutral">@txn.Status</span></td>
+                            <td>@(txn.ProcessedAtUtc?.ToString("d MMM yyyy, HH:mm") ?? "—")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

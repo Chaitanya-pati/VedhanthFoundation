@@ -1,0 +1,136 @@
+@model PagedResult<VedhanthFoundation.Services.Contracts.DonationAdminRow>
+@using VedhanthFoundation.Models.Entities
+@using VedhanthFoundation.Models.Enums
+@using VedhanthFoundation.Services.Contracts
+@{
+    var query = (DonationAdminQuery)ViewBag.Query;
+    var campaigns = (IReadOnlyList<FundraisingCampaign>)ViewBag.Campaigns;
+    var statuses = (DonationStatus[])ViewBag.Statuses;
+    var canWrite = User.HasClaim("permission", AdminPermissions.DonationsWrite);
+    string StatusClass(DonationStatus status) => status switch
+    {
+        DonationStatus.Confirmed => "badge--success",
+        DonationStatus.Pending => "badge--warning",
+        DonationStatus.Failed => "badge--danger",
+        DonationStatus.Refunded or DonationStatus.Reversed => "badge--neutral",
+        _ => "badge--neutral"
+    };
+    string Link(int page) =>
+        $"/admin/donations?q={Uri.EscapeDataString(query.Search ?? "")}&status={query.Status}&campaign={query.CampaignId}&page={page}";
+}
+
+<header class="admin-head">
+    <div class="admin-head__text">
+        <p class="admin-head__eyebrow">Operations</p>
+        <h1>Donations</h1>
+        <p>Record donations, confirm payments, reverse refunds and keep 80G records tidy.</p>
+    </div>
+    @if (canWrite)
+    {
+        <div class="admin-head__actions">
+            <a class="btn btn--primary" href="/admin/donations/new">Record donation</a>
+        </div>
+    }
+</header>
+
+<div class="admin-toolbar">
+    <form method="get" action="/admin/donations" class="admin-search" role="search">
+        <div class="field">
+            <label for="don-q">Search</label>
+            <input class="input" id="don-q" name="q" value="@query.Search" placeholder="Receipt, donor, email or phone" />
+        </div>
+        <div class="field">
+            <label for="don-status">Status</label>
+            <select class="select" id="don-status" name="status">
+                <option value="">Any status</option>
+                @foreach (var status in statuses)
+                {
+                    <option value="@status" selected="@(query.Status == status)">@status</option>
+                }
+            </select>
+        </div>
+        <div class="field">
+            <label for="don-campaign">Campaign</label>
+            <select class="select" id="don-campaign" name="campaign">
+                <option value="">Any campaign</option>
+                @foreach (var campaign in campaigns)
+                {
+                    <option value="@campaign.Id" selected="@(query.CampaignId == campaign.Id)">@campaign.Title</option>
+                }
+            </select>
+        </div>
+        <div class="admin-search__actions">
+            <button type="submit" class="btn btn--primary">Filter</button>
+            <a class="btn btn--ghost" href="/admin/donations">Reset</a>
+        </div>
+    </form>
+</div>
+
+<p class="admin-result-count">@Model.TotalCount donation(s) match this view.</p>
+
+<div class="table-scroll">
+    <table class="admin-table">
+        <thead>
+            <tr>
+                <th scope="col">Receipt</th>
+                <th scope="col">Donor</th>
+                <th scope="col" class="cell-num">Amount</th>
+                <th scope="col">Status</th>
+                <th scope="col">Campaign / purpose</th>
+                <th scope="col">Received</th>
+                <th scope="col">80G</th>
+                <th scope="col"><span class="visually-hidden">Actions</span></th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (Model.Items.Count == 0)
+            {
+                <tr><td colspan="8" class="cell-empty">No donations match these filters yet.</td></tr>
+            }
+            @foreach (var row in Model.Items)
+            {
+                <tr>
+                    <td><strong>@row.ReceiptNumber</strong></td>
+                    <td>
+                        <strong>@row.DonorName</strong><br />
+                        <span class="text-muted" style="font-size:var(--fs-small);">@(row.DonorEmail ?? row.DonorPhone ?? "No contact on file")</span>
+                    </td>
+                    <td class="cell-num">INR @row.Amount.ToString("N0")</td>
+                    <td><span class="badge @StatusClass(row.Status)">@row.Status</span></td>
+                    <td>@(row.CampaignTitle ?? (string.IsNullOrWhiteSpace(row.Purpose) ? "General fund" : row.Purpose))</td>
+                    <td>@(row.ReceivedAtUtc?.ToString("d MMM yyyy") ?? "—")</td>
+                    <td>
+                        @if (!row.Wants80GReceipt)
+                        {
+                            <span class="text-muted">Not requested</span>
+                        }
+                        else if (row.ReceiptIssued)
+                        {
+                            <span class="badge badge--success">Issued</span>
+                        }
+                        else
+                        {
+                            <span class="badge badge--warning">Due</span>
+                        }
+                    </td>
+                    <td><div class="cell-actions"><a class="btn btn--ghost btn--sm" href="/admin/donations/@row.Id">Open</a></div></td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@if (Model.TotalPages > 1)
+{
+    <nav class="pagination" aria-label="Donation pages">
+        @if (Model.HasPrevious)
+        {
+            <a class="btn btn--ghost btn--sm" href="@Link(Model.Page - 1)">Previous</a>
+        }
+        <span class="pagination__state">Page @Model.Page of @Model.TotalPages</span>
+        @if (Model.HasNext)
+        {
+            <a class="btn btn--ghost btn--sm" href="@Link(Model.Page + 1)">Next</a>
+        }
+    </nav>
+}

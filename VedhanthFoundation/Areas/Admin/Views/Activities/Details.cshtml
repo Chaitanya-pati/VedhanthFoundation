@@ -11,11 +11,11 @@
     var gallery = Model.Media.OrderBy(m => m.DisplayOrder).ToList();
 }
 
-<div style="display:flex;justify-content:space-between;gap:var(--space-4);flex-wrap:wrap;align-items:flex-start;">
-    <div>
-        <p class="text-muted" style="margin:0 0 var(--space-1);"><a href="/admin/activities">← All activities</a></p>
-        <h1 style="font-size:var(--fs-h2);">@Model.Title</h1>
-        <p style="margin:0;">
+<header class="admin-head">
+    <div class="admin-head__text">
+        <p class="admin-head__eyebrow"><a href="/admin/activities">← All activities</a></p>
+        <h1>@Model.Title</h1>
+        <p style="display:flex;gap:var(--sp-2);flex-wrap:wrap;align-items:center;margin-top:var(--sp-2);">
             <span class="badge badge--neutral">@Model.DriveState</span>
             @if (Model.Status == ContentStatus.Published)
             {
@@ -35,9 +35,9 @@
             }
         </p>
     </div>
-    <div style="display:flex;gap:var(--space-2);flex-wrap:wrap;">
+    <div class="admin-head__actions">
         <a class="btn btn--ghost" href="/admin/activities/@Model.Id/edit">Edit details</a>
-        <form method="post" action="/admin/activities/@Model.Id/publish">
+        <form method="post" action="/admin/activities/@Model.Id/publish" style="margin:0;">
             @Html.AntiForgeryToken()
             <input type="hidden" name="published" value="@(Model.Status == ContentStatus.Published ? "false" : "true")" />
             <button type="submit" class="btn btn--primary" disabled="@(Model.Status != ContentStatus.Published && !canPublish)">
@@ -45,7 +45,7 @@
             </button>
         </form>
     </div>
-</div>
+</header>
 
 <div class="card" style="margin-top:var(--space-4);">
     <h2 style="font-size:var(--fs-h3);margin:0 0 var(--space-2);">Lifecycle</h2>
@@ -304,5 +304,16 @@
         <label class="field"><span class="field__label">Role</span><input class="input" name="Role" maxlength="100" placeholder="Coordinator / volunteer / beneficiary group" /></label>
         <label class="field"><span class="field__label">Notes</span><input class="input" name="Notes" maxlength="500" /></label>
         <button type="submit" class="btn btn--primary">Add participant</button>
+    </form>
+</div>
+
+<div class="admin-detail-card" style="margin-top:var(--space-4);border-color:rgba(150,50,47,0.28);">
+    <h2>Delete activity</h2>
+    <p class="text-muted" style="margin:0;font-size:var(--fs-small);">
+        Only unpublished activities that are not active, and have no volunteer assignments or attendance records, can be deleted. To keep the record for reporting, archive it instead.
+    </p>
+    <form method="post" action="/admin/activities/@Model.Id/delete" onsubmit="return confirm('Delete this activity permanently? This cannot be undone.');" style="margin:0;">
+        @Html.AntiForgeryToken()
+        <button type="submit" class="btn btn--danger">Delete activity</button>
     </form>
 </div>

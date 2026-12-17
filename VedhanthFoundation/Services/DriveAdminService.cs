@@ -82,6 +82,41 @@ public class DriveAdminService : IDriveAdminService
         }
     }
 
+    public async Task<DriveChangeResult> DeleteAsync(Guid id, CancellationToken ct = default)
+    {
+        var drive = await _db.WelfareDrives
+            .Include(d => d.Coordinators)
+            .Include(d => d.Media)
+            .Include(d => d.Participants)
+            .Include(d => d.Impacts)
+            .FirstOrDefaultAsync(d => d.Id == id, ct);
+        if (drive is null) return DriveChangeResult.Fail("This activity no longer exists.");
+        if (drive.DriveState == DriveStatus.InProgress)
+            return DriveChangeResult.Fail("Activities in progress cannot be deleted. Move it to Draft or Archived first.");
+        if (drive.Status == ContentStatus.Published)
+            return DriveChangeResult.Fail("Unpublish this activity before deleting it.");
+
+        var hasAssignments = await _db.VolunteerAssignments.AnyAsync(a => a.DriveId == id, ct);
+        var hasAttendance = await _db.VolunteerAttendances.AnyAsync(a => a.DriveId == id, ct);
+        if (hasAssignments || hasAttendance)
+            return DriveChangeResult.Fail("This activity has volunteer assignments or attendance records. Remove those first, or archive the activity instead.");
+
+        var title = drive.Title;
+        _db.WelfareDrives.Remove(drive);
+        try
+        {
+            await _db.SaveChangesAsync(ct);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Drive delete failed for {DriveId}.", id);
+            return DriveChangeResult.Fail("The activity could not be deleted. Please try again.");
+        }
+
+        await _audit.LogAsync(AuditAction.Delete, "WelfareDrive", id.ToString(), $"Deleted drive \"{title}\".");
+        return DriveChangeResult.Ok();
+    }
+
     public async Task<DriveActionResult> CreateAsync(DriveInput input, CancellationToken ct = default)
     {
         var errors = Validate(input);

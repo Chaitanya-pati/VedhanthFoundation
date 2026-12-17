@@ -7,6 +7,7 @@ using VedhanthFoundation.Data;
 using VedhanthFoundation.Models.Entities;
 using VedhanthFoundation.Models.Enums;
 using VedhanthFoundation.Services.Contracts;
+using VedhanthFoundation.ViewModels;
 
 namespace VedhanthFoundation.Areas.Admin.Controllers;
 
@@ -17,12 +18,14 @@ public class VolunteersController : Controller
     private readonly IVolunteerAdminService _volunteers;
     private readonly IVolunteerService _workflow;
     private readonly ApplicationDbContext _db;
+    private readonly ILogger<VolunteersController> _logger;
 
-    public VolunteersController(IVolunteerAdminService volunteers, IVolunteerService workflow, ApplicationDbContext db)
+    public VolunteersController(IVolunteerAdminService volunteers, IVolunteerService workflow, ApplicationDbContext db, ILogger<VolunteersController> logger)
     {
         _volunteers = volunteers;
         _workflow = workflow;
         _db = db;
+        _logger = logger;
     }
 
     [HttpGet("/admin/volunteers")]
@@ -31,13 +34,90 @@ public class VolunteersController : Controller
     {
         ViewData["Title"] = "Volunteers";
         var query = new VolunteerQuery(q, status, area, skill, method, cleared, page, 20);
-        var results = await _volunteers.SearchAsync(query, ct);
+        PagedResult<VolunteerListItem> results;
+        try
+        {
+            results = await _volunteers.SearchAsync(query, ct);
+            ViewBag.Areas = await ServiceAreasAsync(ct);
+            ViewBag.Skills = await _db.VolunteerSkills.AsNoTracking().Select(s => s.SkillName).Distinct().OrderBy(s => s).Take(40).ToListAsync(ct);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Volunteer admin search failed.");
+            TempData["AdminError"] = "The volunteer directory could not be loaded right now. Check the database connection and try again.";
+            results = new PagedResult<VolunteerListItem>(Array.Empty<VolunteerListItem>(), 1, 20, 0);
+            ViewBag.Areas = new List<string>();
+            ViewBag.Skills = new List<string>();
+        }
 
         ViewBag.Query = query;
-        ViewBag.Areas = await ServiceAreasAsync(ct);
-        ViewBag.Skills = await _db.VolunteerSkills.AsNoTracking().Select(s => s.SkillName).Distinct().OrderBy(s => s).Take(40).ToListAsync(ct);
-
         return View(results);
+    }
+
+    [HttpGet("/admin/volunteers/new")]
+    [Authorize(Policy = AdminPermissions.VolunteersWrite)]
+    public IActionResult Create()
+    {
+        ViewData["Title"] = "Add volunteer";
+        return View("Form", new VolunteerFormViewModel());
+    }
+
+    [HttpPost("/admin/volunteers/new")]
+    [Authorize(Policy = AdminPermissions.VolunteersWrite)]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Create(VolunteerFormViewModel model, CancellationToken ct = default)
+    {
+        var result = await _volunteers.CreateAsync(model.ToInput(), CurrentUserId, ct);
+        if (!result.Ok)
+        {
+            ModelState.AddModelError(string.Empty, result.Error ?? "The volunteer could not be saved.");
+            ViewData["Title"] = "Add volunteer";
+            return View("Form", model);
+        }
+        TempData["AdminSuccess"] = "Volunteer added.";
+        return RedirectToAction(nameof(Details), new { id = result.Id });
+    }
+
+    [HttpGet("/admin/volunteers/{id:guid}/edit")]
+    [Authorize(Policy = AdminPermissions.VolunteersWrite)]
+    public async Task<IActionResult> Edit(Guid id, CancellationToken ct = default)
+    {
+        var profile = await _volunteers.GetProfileAsync(id, ct);
+        if (profile is null) return NotFound();
+        ViewData["Title"] = "Edit " + profile.Volunteer.FullName;
+        return View("Form", VolunteerFormViewModel.FromVolunteer(profile.Volunteer));
+    }
+
+    [HttpPost("/admin/volunteers/{id:guid}/edit")]
+    [Authorize(Policy = AdminPermissions.VolunteersWrite)]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Edit(Guid id, VolunteerFormViewModel model, CancellationToken ct = default)
+    {
+        model.Id = id;
+        var result = await _volunteers.UpdateAsync(id, model.ToInput(), CurrentUserId, ct);
+        if (!result.Ok)
+        {
+            ModelState.AddModelError(string.Empty, result.Error ?? "The volunteer could not be updated.");
+            ViewData["Title"] = "Edit " + model.FullName;
+            return View("Form", model);
+        }
+        TempData["AdminSuccess"] = "Volunteer updated.";
+        return RedirectToAction(nameof(Details), new { id });
+    }
+
+    [HttpPost("/admin/volunteers/{id:guid}/delete")]
+    [Authorize(Policy = AdminPermissions.VolunteersWrite)]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Delete(Guid id, CancellationToken ct = default)
+    {
+        var result = await _volunteers.DeleteAsync(id, CurrentUserId, ct);
+        if (!result.Ok)
+        {
+            SetFlash(false, result.Error ?? "The volunteer could not be deleted.");
+            return RedirectToAction(nameof(Details), new { id });
+        }
+        TempData["AdminSuccess"] = "Volunteer deleted.";
+        return RedirectToAction(nameof(Index));
     }
 
     [HttpGet("/admin/volunteers/{id:guid}")]

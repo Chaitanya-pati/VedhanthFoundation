@@ -1,52 +1,76 @@
 @model PagedResult<VedhanthFoundation.Models.Entities.WelfareDrive>
+@using VedhanthFoundation.Models.Enums
 @{
     var query = (DriveListQuery)ViewBag.Query;
-    var states = (IReadOnlyList<VedhanthFoundation.Models.Enums.DriveStatus>)ViewBag.States;
-    var categories = (List<VedhanthFoundation.Models.Enums.AssistanceCategory>)ViewBag.Categories;
+    var states = (IReadOnlyList<DriveStatus>)ViewBag.States;
+    var categories = (List<AssistanceCategory>)ViewBag.Categories;
     string Link(int page) =>
         $"/admin/activities?q={Uri.EscapeDataString(query.Search ?? "")}&state={query.State}&status={query.Status}&category={query.Category}&page={page}";
 }
 
+<header class="admin-head">
+    <div class="admin-head__text">
+        <p class="admin-head__eyebrow">Operations</p>
+        <h1>Activities</h1>
+        <p>Plan welfare drives, schedule them, publish stories and record impact.</p>
+    </div>
+    <div class="admin-head__actions">
+        <a class="btn btn--primary" href="/admin/activities/new">New activity</a>
+    </div>
+</header>
+
 <div class="admin-toolbar">
     <form method="get" action="/admin/activities" class="admin-search" role="search">
-        <label class="visually-hidden" for="act-q">Search activities</label>
-        <input class="input" id="act-q" name="q" value="@query.Search" placeholder="Title or location" />
-        <select class="select" name="state" aria-label="Operational state">
-            <option value="">Any state</option>
-            @foreach (var state in states)
-            {
-                <option value="@state" selected="@(query.State == state)">@state</option>
-            }
-        </select>
-        <select class="select" name="status" aria-label="Publication status">
-            <option value="">Any publication</option>
-            <option value="Draft" selected="@(query.Status == VedhanthFoundation.Models.Enums.ContentStatus.Draft)">Unpublished</option>
-            <option value="Published" selected="@(query.Status == VedhanthFoundation.Models.Enums.ContentStatus.Published)">Published</option>
-            <option value="Archived" selected="@(query.Status == VedhanthFoundation.Models.Enums.ContentStatus.Archived)">Archived</option>
-        </select>
-        <select class="select" name="category" aria-label="Category">
-            <option value="">Any category</option>
-            @foreach (var category in categories)
-            {
-                <option value="@category" selected="@(query.Category == category)">@category</option>
-            }
-        </select>
-        <button type="submit" class="btn btn--primary">Filter</button>
-        <a class="btn btn--ghost" href="/admin/activities">Reset</a>
-        <a class="btn btn--primary" href="/admin/activities/new">New activity</a>
+        <div class="field">
+            <label for="act-q">Search</label>
+            <input class="input" id="act-q" name="q" value="@query.Search" placeholder="Title or location" />
+        </div>
+        <div class="field">
+            <label for="act-state">State</label>
+            <select class="select" id="act-state" name="state">
+                <option value="">Any state</option>
+                @foreach (var state in states)
+                {
+                    <option value="@state" selected="@(query.State == state)">@state</option>
+                }
+            </select>
+        </div>
+        <div class="field">
+            <label for="act-status">Publication</label>
+            <select class="select" id="act-status" name="status">
+                <option value="">Any publication</option>
+                <option value="Draft" selected="@(query.Status == ContentStatus.Draft)">Unpublished</option>
+                <option value="Published" selected="@(query.Status == ContentStatus.Published)">Published</option>
+                <option value="Archived" selected="@(query.Status == ContentStatus.Archived)">Archived</option>
+            </select>
+        </div>
+        <div class="field">
+            <label for="act-category">Category</label>
+            <select class="select" id="act-category" name="category">
+                <option value="">Any category</option>
+                @foreach (var category in categories)
+                {
+                    <option value="@category" selected="@(query.Category == category)">@category</option>
+                }
+            </select>
+        </div>
+        <div class="admin-search__actions">
+            <button type="submit" class="btn btn--primary">Filter</button>
+            <a class="btn btn--ghost" href="/admin/activities">Reset</a>
+        </div>
     </form>
 </div>
 
-<p class="text-muted" style="font-size:var(--fs-small);">@Model.TotalCount activity(ies) match this view.</p>
+<p class="admin-result-count">@Model.TotalCount activity(ies) match this view.</p>
 
-<div class="card" style="padding:0;overflow:auto;">
+<div class="table-scroll">
     <table class="admin-table">
         <thead>
             <tr>
                 <th scope="col">Activity</th>
                 <th scope="col">Category</th>
                 <th scope="col">Dates</th>
-                <th scope="col">Operational state</th>
+                <th scope="col">State</th>
                 <th scope="col">Publication</th>
                 <th scope="col"><span class="visually-hidden">Actions</span></th>
             </tr>
@@ -54,7 +78,7 @@
         <tbody>
             @if (Model.Items.Count == 0)
             {
-                <tr><td colspan="6" class="text-muted">No activities match these filters yet. Create the first one with “New activity”.</td></tr>
+                <tr><td colspan="6" class="cell-empty">No activities match these filters yet. Create the first one with “New activity”.</td></tr>
             }
             @foreach (var drive in Model.Items)
             {
@@ -73,7 +97,7 @@
                     </td>
                     <td><span class="badge badge--neutral">@drive.DriveState</span></td>
                     <td>
-                        @if (drive.Status == VedhanthFoundation.Models.Enums.ContentStatus.Published)
+                        @if (drive.Status == ContentStatus.Published)
                         {
                             <span class="badge badge--success">Published</span>
                         }
@@ -82,7 +106,7 @@
                             <span class="badge badge--neutral">Unpublished</span>
                         }
                     </td>
-                    <td><a class="btn btn--ghost" href="/admin/activities/@drive.Id">Open</a></td>
+                    <td><div class="cell-actions"><a class="btn btn--ghost btn--sm" href="/admin/activities/@drive.Id">Open</a></div></td>
                 </tr>
             }
         </tbody>
@@ -91,15 +115,15 @@
 
 @if (Model.TotalPages > 1)
 {
-    <nav aria-label="Activity pages" style="margin-top:var(--space-4);display:flex;gap:var(--space-2);">
+    <nav class="pagination" aria-label="Activity pages">
         @if (Model.HasPrevious)
         {
-            <a class="btn btn--ghost" href="@Link(Model.Page - 1)">Previous</a>
+            <a class="btn btn--ghost btn--sm" href="@Link(Model.Page - 1)">Previous</a>
         }
-        <span class="text-muted" style="align-self:center;">Page @Model.Page of @Model.TotalPages</span>
+        <span class="pagination__state">Page @Model.Page of @Model.TotalPages</span>
         @if (Model.HasNext)
         {
-            <a class="btn btn--ghost" href="@Link(Model.Page + 1)">Next</a>
+            <a class="btn btn--ghost btn--sm" href="@Link(Model.Page + 1)">Next</a>
         }
     </nav>
 }

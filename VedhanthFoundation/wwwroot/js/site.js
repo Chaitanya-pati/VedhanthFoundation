@@ -26,13 +26,56 @@
     }
 
     /* Admin sidebar ------------------------------------------------------- */
+    const adminShell = $("[data-admin-shell]");
     const adminToggle = $(".admin-nav-toggle");
     const adminSidebar = $(".admin-sidebar");
-    if (adminToggle && adminSidebar) {
-        adminToggle.addEventListener("click", () => {
-            const open = adminSidebar.classList.toggle("is-open");
+    const adminBackdrop = $("[data-admin-backdrop]");
+    const adminCollapse = $("[data-admin-collapse]");
+    const collapseKey = "vjf-admin-sidebar";
+
+    if (adminShell && adminToggle && adminSidebar) {
+        const isMobile = () => window.matchMedia("(max-width: 960px)").matches;
+
+        const setDrawer = (open) => {
+            adminSidebar.classList.toggle("is-open", open);
             adminToggle.setAttribute("aria-expanded", String(open));
+            if (adminBackdrop) {
+                adminBackdrop.classList.toggle("is-open", open);
+                adminBackdrop.hidden = !open;
+            }
+            document.body.style.overflow = open ? "hidden" : "";
+        };
+
+        adminToggle.addEventListener("click", () => setDrawer(!adminSidebar.classList.contains("is-open")));
+        if (adminBackdrop) adminBackdrop.addEventListener("click", () => setDrawer(false));
+        adminSidebar.querySelectorAll("a").forEach((link) => {
+            link.addEventListener("click", () => {
+                if (isMobile()) setDrawer(false);
+            });
         });
+        document.addEventListener("keydown", (event) => {
+            if (event.key === "Escape" && adminSidebar.classList.contains("is-open")) {
+                setDrawer(false);
+                adminToggle.focus();
+            }
+        });
+
+        if (adminCollapse) {
+            const applyCollapsed = (collapsed) => {
+                adminShell.classList.toggle("is-collapsed", collapsed);
+                adminCollapse.setAttribute("aria-expanded", String(!collapsed));
+                adminCollapse.setAttribute("aria-label", collapsed ? "Expand sidebar" : "Collapse sidebar");
+                adminCollapse.title = collapsed ? "Expand sidebar" : "Collapse sidebar";
+            };
+            let saved = false;
+            try { saved = window.localStorage.getItem(collapseKey) === "1"; } catch (e) { saved = false; }
+            applyCollapsed(saved);
+            adminCollapse.addEventListener("click", () => {
+                const next = !adminShell.classList.contains("is-collapsed");
+                applyCollapsed(next);
+                try { window.localStorage.setItem(collapseKey, next ? "1" : "0"); } catch (e) { /* storage unavailable */ }
+            });
+        }
     }
 
     /* Modal dialog -------------------------------------------------------- */

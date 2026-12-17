@@ -9,6 +9,17 @@
         $"/admin/volunteers?q={Uri.EscapeDataString(query.Search ?? "")}&status={query.Status}&area={Uri.EscapeDataString(query.ServiceArea ?? "")}&skill={Uri.EscapeDataString(query.Skill ?? "")}&method={query.Method}&cleared={query.SafeguardingCleared}&page={page}";
 }
 
+<header class="admin-head">
+    <div class="admin-head__text">
+        <p class="admin-head__eyebrow">Operations</p>
+        <h1>Volunteers</h1>
+        <p>Review applications, manage roles, assignments, attendance and safeguarding.</p>
+    </div>
+    <div class="admin-head__actions">
+        <a class="btn btn--primary" href="/admin/volunteers/new">Add volunteer</a>
+    </div>
+</header>
+
 <div class="admin-toolbar">
     <form method="get" action="/admin/volunteers" class="admin-search" role="search">
         <label class="visually-hidden" for="vol-q">Search volunteers</label>
@@ -46,9 +57,9 @@
     </form>
 </div>
 
-<p class="text-muted" style="font-size:var(--fs-small);">@Model.TotalCount volunteer(s) match this view.</p>
+<p class="admin-result-count">@Model.TotalCount volunteer(s) match this view.</p>
 
-<div class="card" style="padding:0;overflow:auto;">
+<div class="table-scroll">
     <table class="admin-table">
         <thead>
             <tr>
@@ -64,18 +75,18 @@
         <tbody>
         @if (Model.Items.Count == 0)
         {
-            <tr><td colspan="7" class="text-muted">No volunteers match these filters.</td></tr>
+            <tr><td colspan="7" class="cell-empty">No volunteers match these filters yet. Add one with “Add volunteer”.</td></tr>
         }
         @foreach (var item in Model.Items)
         {
             <tr>
                 <td><code>@item.ReferenceNumber</code></td>
-                <td><a href="/admin/volunteers/@item.Id">@item.FullName</a></td>
+                <td><strong><a href="/admin/volunteers/@item.Id">@item.FullName</a></strong></td>
                 <td>@(string.IsNullOrWhiteSpace(item.City) ? "—" : item.City)</td>
                 <td>@(string.IsNullOrWhiteSpace(item.PreferredServiceArea) ? "Any" : item.PreferredServiceArea)</td>
                 <td><span class="status-pill">@item.Status</span></td>
                 <td>@item.AppliedAtUtc.ToString("dd MMM yyyy")</td>
-                <td><a class="btn btn--ghost" href="/admin/volunteers/@item.Id">Open</a></td>
+                <td><div class="cell-actions"><a class="btn btn--ghost btn--sm" href="/admin/volunteers/@item.Id">Open</a></div></td>
             </tr>
         }
         </tbody>

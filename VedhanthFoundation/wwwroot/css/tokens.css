@@ -187,6 +187,17 @@
     --z-overlay: 300;
     --z-modal: 400;
     --z-toast: 500;
+
+    /* Legacy aliases kept so older admin markup resolves */
+    --space-1: var(--sp-1);
+    --space-2: var(--sp-2);
+    --space-3: var(--sp-3);
+    --space-4: var(--sp-4);
+    --space-5: var(--sp-5);
+    --space-6: var(--sp-6);
+    --space-8: var(--sp-8);
+    --radius: var(--r-md);
+    --border: var(--border-subtle);
 }
 
 *,
