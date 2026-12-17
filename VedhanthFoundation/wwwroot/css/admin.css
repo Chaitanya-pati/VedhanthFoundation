@@ -1081,6 +1081,29 @@ html.no-charts .chart-frame { display: none; }
 .form-fieldset__title { margin: 0; font-family: var(--font-display); font-size: 1.05rem; line-height: 1.3; color: var(--heading); }
 .form-fieldset__hint { font-size: var(--fs-caption); color: var(--admin-muted); }
 .form-fieldset__foot { display: flex; }
+.form-fieldset__optional {
+    margin-left: var(--sp-1);
+    padding: 2px 8px;
+    border: 1px solid var(--border-subtle);
+    border-radius: 999px;
+    font-family: var(--font-body);
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--admin-muted);
+    vertical-align: middle;
+}
+.repeater__empty {
+    margin: 0;
+    padding: var(--sp-3);
+    border: 1px dashed var(--border-strong);
+    border-radius: var(--r-md);
+    font-size: var(--fs-small);
+    color: var(--admin-muted);
+}
+.repeater__labels[hidden],
+.repeater__empty[hidden] { display: none; }
 
 /* Repeatable coordinator rows ------------------------------------------ */
 .repeater { display: grid; gap: var(--sp-2); }

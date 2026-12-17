@@ -173,12 +173,14 @@
     });
 
     /* Character counters --------------------------------------------------- */
-    $$("[data-counter]").forEach((field) => {
-        const target = $(field.dataset.counter);
-        if (!target) return;
-        const max = field.getAttribute("maxlength") || field.dataset.max || "";
-        const update = () => { target.textContent = max ? `${field.value.length} / ${max}` : String(field.value.length); };
-        field.addEventListener("input", update);
+    $$("[data-counter]").forEach((counter) => {
+        const target = $(counter.dataset.counter);
+        if (!target || typeof target.value === "undefined") return;
+        const max = target.getAttribute("maxlength") || counter.dataset.max || "";
+        const update = () => {
+            counter.textContent = max ? `${target.value.length} / ${max}` : String(target.value.length);
+        };
+        target.addEventListener("input", update);
         update();
     });
 
@@ -338,14 +340,37 @@
         const template = $("template[data-repeater-template]", scope);
         const addButton = $("[data-repeater-add]", scope);
         const status = $("[data-repeater-status]", scope);
+        const labels = $("[data-repeater-labels]", scope);
+        const empty = $("[data-repeater-empty]", scope);
         const announce = (text) => { if (status) status.textContent = text; };
+        const syncRowRequirements = (row) => {
+            const inputs = $$("input", row);
+            const name = $("input[name$='.DisplayName']", row);
+            if (!name) return;
+            const othersFilled = inputs.some((input) => input !== name && input.value.trim() !== "");
+            name.required = othersFilled;
+            name.dataset.requiredMessage = "Enter the coordinator name, or remove this row.";
+            if (name.getAttribute("aria-invalid") === "true") validateField(name);
+        };
+        const syncState = () => {
+            const rows = $$("[data-repeater-row]", repeater);
+            if (labels) labels.hidden = rows.length === 0;
+            if (empty) empty.hidden = rows.length > 0;
+            rows.forEach(syncRowRequirements);
+        };
         const reindex = () => {
             $$("[data-repeater-row]", repeater).forEach((row, index) => {
                 $$("[name]", row).forEach((field) => {
                     field.name = field.name.replace(/Drive\.Coordinators\[\d+\]/, `Drive.Coordinators[${index}]`);
                 });
-                $$(".input", row).forEach((input) => input.setAttribute("aria-label", input.getAttribute("aria-label") || input.placeholder || "Coordinator field"));
+                $$("[id]", row).forEach((field) => {
+                    field.id = field.id.replace(/-\d+$/, `-${index}`);
+                });
+                $$("label[for]", row).forEach((label) => {
+                    label.htmlFor = label.htmlFor.replace(/-\d+$/, `-${index}`);
+                });
             });
+            syncState();
         };
         if (template && addButton) {
             addButton.addEventListener("click", () => {
@@ -361,21 +386,30 @@
                 if (first) first.focus();
             });
         }
+        repeater.addEventListener("input", (event) => {
+            const row = event.target.closest("[data-repeater-row]");
+            if (row) syncRowRequirements(row);
+        });
         repeater.addEventListener("click", (event) => {
             const remove = event.target.closest("[data-repeater-remove]");
             if (!remove) return;
             const row = remove.closest("[data-repeater-row]");
             if (!row) return;
             const rows = $$("[data-repeater-row]", repeater);
-            if (rows.length <= 1) {
-                $$("input", row).forEach((input) => { input.value = ""; });
-                announce("Coordinator row cleared.");
-                return;
-            }
+            const position = rows.indexOf(row);
             row.remove();
             reindex();
             announce("Coordinator row removed.");
+            const remaining = $$("[data-repeater-row]", repeater);
+            if (remaining.length > 0) {
+                const next = remaining[Math.min(position, remaining.length - 1)];
+                const nextInput = $("input", next);
+                if (nextInput) nextInput.focus();
+            } else if (addButton) {
+                addButton.focus();
+            }
         });
+        window.setTimeout(syncState, 0);
     });
 
     /* Volunteer / option picker filter ------------------------------------ */

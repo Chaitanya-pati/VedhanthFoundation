@@ -151,8 +151,8 @@ public class DriveAdminService : IDriveAdminService
             DriveState = DriveStatus.Draft,
             Status = ContentStatus.Draft
         };
-        ApplyCoordinators(drive, input.Coordinators);
-        await SyncVolunteerParticipantsAsync(drive, input.VolunteerIds, CancellationToken.None);
+        ApplyCoordinators(drive, input.CoordinatorList);
+        await SyncVolunteerParticipantsAsync(drive, input.VolunteerIdList, CancellationToken.None);
 
         _db.WelfareDrives.Add(drive);
         try
@@ -202,8 +202,8 @@ public class DriveAdminService : IDriveAdminService
         drive.RequiresSafeguarding = input.RequiresSafeguarding;
         drive.InternalNotes = input.InternalNotes;
 
-        ApplyCoordinators(drive, input.Coordinators);
-        await SyncVolunteerParticipantsAsync(drive, input.VolunteerIds, ct);
+        ApplyCoordinators(drive, input.CoordinatorList);
+        await SyncVolunteerParticipantsAsync(drive, input.VolunteerIdList, ct);
 
         try
         {
@@ -558,7 +558,31 @@ public class DriveAdminService : IDriveAdminService
         else if (input.Title.Trim().Length > 200) fields["Drive.Title"] = "Keep the title under 200 characters.";
         if (input.StartedAtUtc is not null && input.EndsAtUtc is not null && input.EndsAtUtc < input.StartedAtUtc)
             fields["Drive.EndsAtUtc"] = "The end date cannot be before the start date.";
+
+        var coordinators = input.CoordinatorList;
+        for (var i = 0; i < coordinators.Count; i++)
+        {
+            var c = coordinators[i];
+            var name = c.DisplayName?.Trim() ?? string.Empty;
+            var email = c.ContactEmail?.Trim() ?? string.Empty;
+            var responsibility = c.Responsibility?.Trim() ?? string.Empty;
+            var row = $"Coordinator {i + 1}";
+            if (name.Length == 0 && (email.Length > 0 || responsibility.Length > 0))
+                fields[$"Drive.Coordinators[{i}].DisplayName"] = $"{row}: enter the coordinator's name, or remove this row.";
+            else if (name.Length > 200)
+                fields[$"Drive.Coordinators[{i}].DisplayName"] = $"{row}: keep the name under 200 characters.";
+            if (email.Length > 0 && !LooksLikeEmail(email))
+                fields[$"Drive.Coordinators[{i}].ContactEmail"] = $"{row}: enter a valid email address, like name@example.com, or leave it blank.";
+            if (responsibility.Length > 100)
+                fields[$"Drive.Coordinators[{i}].Responsibility"] = $"{row}: keep the responsibility under 100 characters.";
+        }
         return fields;
+    }
+
+    private static bool LooksLikeEmail(string value)
+    {
+        var at = value.IndexOf('@');
+        return at > 0 && at < value.Length - 1 && value.IndexOf('@', at + 1) < 0 && value.IndexOf('.', at) > at + 1;
     }
 
     private void ApplyCoordinators(WelfareDrive drive, IReadOnlyList<DriveCoordinatorInput> coordinators)

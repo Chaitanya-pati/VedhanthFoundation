@@ -18,17 +18,20 @@ public sealed record DriveInput(
     Guid? CoverMediaId,
     bool RequiresSafeguarding,
     string? InternalNotes,
-    IReadOnlyList<DriveCoordinatorInput> Coordinators,
-    IReadOnlyList<Guid> VolunteerIds,
+    IReadOnlyList<DriveCoordinatorInput>? Coordinators,
+    IReadOnlyList<Guid>? VolunteerIds,
     IFormFile? CoverImage = null,
     string? CoverImageAlt = null)
 {
+    public IReadOnlyList<DriveCoordinatorInput> CoordinatorList => Coordinators ?? Array.Empty<DriveCoordinatorInput>();
+    public IReadOnlyList<Guid> VolunteerIdList => VolunteerIds ?? Array.Empty<Guid>();
+
     public static DriveInput Empty(IReadOnlyList<DriveCoordinatorInput>? coordinators = null, IReadOnlyList<Guid>? volunteers = null) =>
         new(string.Empty, null, null, null, null, null, null, null, null, false, null,
             coordinators ?? Array.Empty<DriveCoordinatorInput>(), volunteers ?? Array.Empty<Guid>());
 }
 
-public sealed record DriveCoordinatorInput(string DisplayName, string? ContactEmail, string? Responsibility);
+public sealed record DriveCoordinatorInput(string? DisplayName, string? ContactEmail, string? Responsibility);
 
 public sealed record DriveMediaInput(
     Guid MediaAssetId,
