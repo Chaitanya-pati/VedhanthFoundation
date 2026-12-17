@@ -563,23 +563,54 @@
 
 .gallery-item {
     position: relative;
+    display: block;
+    width: 100%;
     aspect-ratio: 4 / 3;
     border-radius: var(--r-sm);
     overflow: hidden;
     background: var(--ivory-deep);
     border: 0;
     padding: 0;
+    font: inherit;
+    color: inherit;
     cursor: zoom-in;
 }
 
-.gallery-item img { width: 100%; height: 100%; object-fit: cover; transition: transform 700ms var(--ease-out); }
+.gallery-item:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+.gallery-item img,
+.gallery-item picture { display: block; width: 100%; height: 100%; }
+.gallery-item img { object-fit: cover; object-position: center; transition: transform 700ms var(--ease-out); }
 .gallery-item:hover img { transform: scale(1.04); }
-.gallery-item:nth-child(4n + 1) { grid-row: span 2; aspect-ratio: 4 / 6.2; }
 .gallery-item__caption {
     position: absolute; left: 0; right: 0; bottom: 0; margin: 0;
-    padding: var(--sp-3) var(--sp-4);
+    padding: var(--sp-4) var(--sp-3) var(--sp-2);
     background: linear-gradient(to top, rgba(20, 24, 20, 0.78), transparent);
     color: #fff; font-size: var(--fs-caption);
+    text-align: left;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+
+/* Lightbox: show the full photo at any aspect ratio inside the viewport. */
+.lightbox-image {
+    display: block;
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    max-height: calc(100vh - 8rem);
+    max-height: calc(100dvh - 8rem);
+    margin: 0 auto;
+    object-fit: contain;
+    border-radius: var(--r-md);
+    background: #0f1412;
+    box-shadow: 0 32px 80px rgba(14, 42, 34, 0.4);
+}
+.lightbox-caption {
+    margin: var(--sp-3) auto 0;
+    max-width: 70ch;
+    color: #fff;
+    font-size: var(--fs-caption);
+    text-align: center;
 }
 
 /* Contact --------------------------------------------------------------- */
@@ -677,8 +708,9 @@
     .hero__actions { flex-direction: column; align-items: stretch; }
     .hero__actions .btn { width: 100%; justify-content: space-between; }
     .footer-grid { grid-template-columns: 1fr; }
-    .gallery-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .gallery-item:nth-child(4n + 1) { grid-row: auto; aspect-ratio: 4 / 3; }
+    .gallery-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-2); }
+    .gallery-item__caption { padding: var(--sp-3) var(--sp-2) var(--sp-1); }
+    .lightbox-image { max-height: calc(100vh - 7rem); max-height: calc(100dvh - 7rem); }
     .hero__badge { display: none; }
     .utility-bar__note { display: none; }
     .header-actions .btn--gold { display: none; }

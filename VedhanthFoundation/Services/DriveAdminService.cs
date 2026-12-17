@@ -134,6 +134,17 @@ public class DriveAdminService : IDriveAdminService
             coverNotice = upload.Stats?.ToNotice(upload.Asset.FileName ?? input.CoverImage.FileName);
         }
 
+        var galleryFiles = input.GalleryImages.Where(f => f.Length > 0).ToList();
+        if (galleryFiles.Count > 12) return DriveActionResult.Fail("Upload at most 12 gallery photos at a time.");
+        var galleryAssets = new List<MediaAsset>();
+        foreach (var file in galleryFiles)
+        {
+            var alt = $"{input.Title.Trim()} — gallery photo {galleryAssets.Count + 1}";
+            var upload = await _uploads.SaveImageAsync(file, alt, alt, ct);
+            if (!upload.Success) return DriveActionResult.Fail(upload.Error!);
+            galleryAssets.Add(upload.Asset!);
+        }
+
         var drive = new WelfareDrive
         {
             Title = input.Title.Trim(),
@@ -155,6 +166,8 @@ public class DriveAdminService : IDriveAdminService
         await SyncVolunteerParticipantsAsync(drive, input.VolunteerIdList, CancellationToken.None);
 
         _db.WelfareDrives.Add(drive);
+        for (var i = 0; i < galleryAssets.Count; i++)
+            _db.WelfareDriveMedia.Add(NewDriveMediaLink(drive.Id, galleryAssets[i].Id, GalleryMeta, i));
         try
         {
             await _db.SaveChangesAsync(ct);
@@ -166,7 +179,7 @@ public class DriveAdminService : IDriveAdminService
         }
 
         await _audit.LogAsync(AuditAction.Create, "WelfareDrive", drive.Id.ToString(), $"Created drive \"{drive.Title}\".");
-        return DriveActionResult.Ok(drive.Id, coverNotice);
+        return DriveActionResult.Ok(drive.Id, GalleryNotice(coverNotice, galleryAssets.Count));
     }
 
     public async Task<DriveActionResult> UpdateAsync(Guid id, DriveInput input, CancellationToken ct = default)
@@ -202,6 +215,23 @@ public class DriveAdminService : IDriveAdminService
         drive.RequiresSafeguarding = input.RequiresSafeguarding;
         drive.InternalNotes = input.InternalNotes;
 
+        var galleryFiles = input.GalleryImages.Where(f => f.Length > 0).ToList();
+        if (galleryFiles.Count > 12) return DriveActionResult.Fail("Upload at most 12 gallery photos at a time.");
+        var galleryAssets = new List<MediaAsset>();
+        foreach (var file in galleryFiles)
+        {
+            var alt = $"{input.Title.Trim()} — gallery photo {galleryAssets.Count + 1}";
+            var upload = await _uploads.SaveImageAsync(file, alt, alt, ct);
+            if (!upload.Success) return DriveActionResult.Fail(upload.Error!);
+            galleryAssets.Add(upload.Asset!);
+        }
+        if (galleryAssets.Count > 0)
+        {
+            var startOrder = (await _db.WelfareDriveMedia.Where(m => m.DriveId == id).Select(m => (int?)m.DisplayOrder).MaxAsync(ct) ?? -1) + 1;
+            for (var i = 0; i < galleryAssets.Count; i++)
+                _db.WelfareDriveMedia.Add(NewDriveMediaLink(id, galleryAssets[i].Id, GalleryMeta, startOrder + i));
+        }
+
         ApplyCoordinators(drive, input.CoordinatorList);
         await SyncVolunteerParticipantsAsync(drive, input.VolunteerIdList, ct);
 
@@ -216,7 +246,7 @@ public class DriveAdminService : IDriveAdminService
         }
 
         await _audit.LogAsync(AuditAction.Update, "WelfareDrive", drive.Id.ToString(), $"Updated drive \"{drive.Title}\".");
-        return DriveActionResult.Ok(drive.Id, coverNotice);
+        return DriveActionResult.Ok(drive.Id, GalleryNotice(coverNotice, galleryAssets.Count));
     }
 
     public async Task<DriveChangeResult> TransitionAsync(Guid id, DriveStatus target, CancellationToken ct = default)
@@ -332,6 +362,13 @@ public class DriveAdminService : IDriveAdminService
             $"Added {added} gallery image(s) (consent {(input.PublicationConsentVerified ? "verified" : "not verified")}).");
         return DriveChangeResult.Ok(MediaUploadStats.Combine(uploads));
     }
+
+    private static readonly DriveMediaInput GalleryMeta = new(Guid.Empty, null, 0, false, false, false, null);
+
+    private static string? GalleryNotice(string? coverNotice, int galleryCount) =>
+        galleryCount == 0
+            ? coverNotice
+            : string.Join(" ", new[] { coverNotice, $"{galleryCount} gallery photo{(galleryCount == 1 ? "" : "s")} added." }.Where(s => !string.IsNullOrWhiteSpace(s)));
 
     private static WelfareDriveMedia NewDriveMediaLink(Guid driveId, Guid mediaAssetId, DriveMediaInput input, int index) => new()
     {

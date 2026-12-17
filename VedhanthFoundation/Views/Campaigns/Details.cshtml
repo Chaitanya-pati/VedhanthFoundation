@@ -47,13 +47,14 @@
                         <div class="gallery-grid">
                             @foreach (var m in gallery)
                             {
-                                <figure class="gallery-item">
-                                    <img src="@ContentImages.Url(m.MediaAsset)" alt="@(m.MediaAsset.AltText ?? m.Caption ?? campaign.Title)" loading="lazy" />
+                                var alt = m.MediaAsset.AltText ?? m.Caption ?? campaign.Title;
+                                <button class="gallery-item" type="button" data-lightbox aria-label="Open image: @alt">
+                                    @ContentImages.Picture(ContentImages.Url(m.MediaAsset), alt, sizes: "(max-width: 720px) 50vw, 33vw")
                                     @if (!string.IsNullOrWhiteSpace(m.Caption))
                                     {
-                                        <figcaption class="gallery-item__caption">@m.Caption</figcaption>
+                                        <span class="gallery-item__caption">@m.Caption</span>
                                     }
-                                </figure>
+                                </button>
                             }
                         </div>
                     </div>

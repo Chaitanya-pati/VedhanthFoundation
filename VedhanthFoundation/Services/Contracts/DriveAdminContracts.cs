@@ -25,6 +25,8 @@ public sealed record DriveInput(
 {
     public IReadOnlyList<DriveCoordinatorInput> CoordinatorList => Coordinators ?? Array.Empty<DriveCoordinatorInput>();
     public IReadOnlyList<Guid> VolunteerIdList => VolunteerIds ?? Array.Empty<Guid>();
+    /// <summary>Optional extra gallery photos uploaded with the form (up to 12 per save).</summary>
+    public IReadOnlyList<IFormFile> GalleryImages { get; init; } = Array.Empty<IFormFile>();
 
     public static DriveInput Empty(IReadOnlyList<DriveCoordinatorInput>? coordinators = null, IReadOnlyList<Guid>? volunteers = null) =>
         new(string.Empty, null, null, null, null, null, null, null, null, false, null,

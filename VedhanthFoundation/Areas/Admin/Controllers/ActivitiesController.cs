@@ -43,7 +43,8 @@ public class ActivitiesController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(DriveFormViewModel form, CancellationToken ct = default)
     {
-        var result = await _drives.CreateAsync(form.Drive, ct);
+        var input = form.Drive with { GalleryImages = GalleryFiles() };
+        var result = await _drives.CreateAsync(input, ct);
         if (!result.Success)
         {
             if (result.FieldErrors is not null)
@@ -74,7 +75,8 @@ public class ActivitiesController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(Guid id, DriveFormViewModel form, CancellationToken ct = default)
     {
-        var result = await _drives.UpdateAsync(id, form.Drive, ct);
+        var input = form.Drive with { GalleryImages = GalleryFiles() };
+        var result = await _drives.UpdateAsync(id, input, ct);
         if (!result.Success)
         {
             if (result.FieldErrors is not null)
@@ -206,6 +208,9 @@ public class ActivitiesController : Controller
         TempData[result.Success ? "AdminSuccess" : "AdminError"] = result.Success ? "Participant removed." : result.Error;
         return RedirectToAction(nameof(Details), new { id });
     }
+
+    private IReadOnlyList<IFormFile> GalleryFiles() =>
+        Request.Form.Files.GetFiles("GalleryImages").Where(f => f.Length > 0).ToList();
 
     private async Task LoadOptionsAsync(CancellationToken ct)
     {

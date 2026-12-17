@@ -98,6 +98,17 @@ public sealed class CampaignAdminService : ICampaignAdminService
             coverNotice = upload.Stats?.ToNotice(upload.Asset.FileName ?? input.CoverImage.FileName);
         }
 
+        var galleryFiles = input.GalleryImages.Where(f => f.Length > 0).ToList();
+        if (galleryFiles.Count > 12) return CampaignActionResult.Fail("Upload at most 12 gallery photos at a time.");
+        var galleryAssets = new List<MediaAsset>();
+        foreach (var file in galleryFiles)
+        {
+            var alt = $"{input.Title.Trim()} — gallery photo {galleryAssets.Count + 1}";
+            var upload = await _uploads.SaveImageAsync(file, alt, alt, ct);
+            if (!upload.Success) return CampaignActionResult.Fail(upload.Error!);
+            galleryAssets.Add(upload.Asset!);
+        }
+
         var slug = await ResolveSlugAsync(input.Slug, input.Title, null, ct);
         var state = input.CampaignState;
         if (input.Status == ContentStatus.Published && state == CampaignStatus.Draft) state = CampaignStatus.Active;
@@ -129,6 +140,8 @@ public sealed class CampaignAdminService : ICampaignAdminService
         };
 
         _db.FundraisingCampaigns.Add(campaign);
+        for (var i = 0; i < galleryAssets.Count; i++)
+            _db.FundraisingCampaignMedia.Add(NewCampaignMediaLink(campaign.Id, galleryAssets[i].Id, GalleryMeta, i));
         try
         {
             await _db.SaveChangesAsync(ct);
@@ -140,7 +153,7 @@ public sealed class CampaignAdminService : ICampaignAdminService
         }
 
         await _audit.LogAsync(AuditAction.Create, "FundraisingCampaign", campaign.Id.ToString(), $"Created campaign \"{campaign.Title}\".");
-        return CampaignActionResult.Ok(campaign.Id, coverNotice);
+        return CampaignActionResult.Ok(campaign.Id, GalleryNotice(coverNotice, galleryAssets.Count));
     }
 
     public async Task<CampaignActionResult> UpdateAsync(Guid id, CampaignInput input, CancellationToken ct = default)
@@ -194,6 +207,23 @@ public sealed class CampaignAdminService : ICampaignAdminService
             campaign.PublishedByUserId = ActorId;
         }
 
+        var galleryFiles = input.GalleryImages.Where(f => f.Length > 0).ToList();
+        if (galleryFiles.Count > 12) return CampaignActionResult.Fail("Upload at most 12 gallery photos at a time.");
+        var galleryAssets = new List<MediaAsset>();
+        foreach (var file in galleryFiles)
+        {
+            var alt = $"{input.Title.Trim()} — gallery photo {galleryAssets.Count + 1}";
+            var upload = await _uploads.SaveImageAsync(file, alt, alt, ct);
+            if (!upload.Success) return CampaignActionResult.Fail(upload.Error!);
+            galleryAssets.Add(upload.Asset!);
+        }
+        if (galleryAssets.Count > 0)
+        {
+            var startOrder = (await _db.FundraisingCampaignMedia.Where(m => m.CampaignId == id).Select(m => (int?)m.DisplayOrder).MaxAsync(ct) ?? -1) + 1;
+            for (var i = 0; i < galleryAssets.Count; i++)
+                _db.FundraisingCampaignMedia.Add(NewCampaignMediaLink(id, galleryAssets[i].Id, GalleryMeta, startOrder + i));
+        }
+
         try
         {
             await _db.SaveChangesAsync(ct);
@@ -205,7 +235,7 @@ public sealed class CampaignAdminService : ICampaignAdminService
         }
 
         await _audit.LogAsync(AuditAction.Update, "FundraisingCampaign", campaign.Id.ToString(), $"Updated campaign \"{campaign.Title}\".");
-        return CampaignActionResult.Ok(campaign.Id, coverNotice);
+        return CampaignActionResult.Ok(campaign.Id, GalleryNotice(coverNotice, galleryAssets.Count));
     }
 
     public async Task<CampaignChangeResult> SetPublishedAsync(Guid id, bool published, CancellationToken ct = default)
@@ -380,6 +410,13 @@ public sealed class CampaignAdminService : ICampaignAdminService
         await _audit.LogAsync(AuditAction.Update, "FundraisingCampaign", campaignId.ToString(), "Removed a gallery image.");
         return CampaignChangeResult.Ok();
     }
+
+    private static readonly CampaignMediaInput GalleryMeta = new(Guid.Empty, null, 0, false, false, false, null);
+
+    private static string? GalleryNotice(string? coverNotice, int galleryCount) =>
+        galleryCount == 0
+            ? coverNotice
+            : string.Join(" ", new[] { coverNotice, $"{galleryCount} gallery photo{(galleryCount == 1 ? "" : "s")} added." }.Where(s => !string.IsNullOrWhiteSpace(s)));
 
     private static FundraisingCampaignMedia NewCampaignMediaLink(Guid campaignId, Guid mediaAssetId, CampaignMediaInput input, int index) => new()
     {

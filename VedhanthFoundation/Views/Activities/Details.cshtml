@@ -70,8 +70,13 @@
             <div class="gallery-grid mt-6">
                 @foreach (var media in publishable)
                 {
-                    <button class="gallery-item" type="button" data-lightbox aria-label="Open image: @(media.Caption ?? media.MediaAsset.AltText)">
-                        @ContentImages.Picture(ContentImages.MediaUrl(media.MediaAsset.RelativePath), media.MediaAsset.AltText ?? media.Caption ?? string.Empty)
+                    var alt = media.MediaAsset.AltText ?? media.Caption ?? "Activity photograph";
+                    <button class="gallery-item" type="button" data-lightbox aria-label="Open image: @alt">
+                        @ContentImages.Picture(ContentImages.MediaUrl(media.MediaAsset.RelativePath), alt, sizes: "(max-width: 720px) 50vw, 33vw")
+                        @if (!string.IsNullOrWhiteSpace(media.Caption))
+                        {
+                            <span class="gallery-item__caption">@media.Caption</span>
+                        }
                     </button>
                 }
             </div>

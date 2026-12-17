@@ -312,7 +312,7 @@
             }
         };
 
-        const open = (src, alt) => {
+        const open = (src, alt, caption) => {
             returnFocus = document.activeElement;
             overlay = document.createElement("div");
             overlay.className = "modal is-open";
@@ -322,7 +322,7 @@
 
             const panel = document.createElement("div");
             panel.className = "modal__panel";
-            panel.style.cssText = "width:min(1100px,100%);background:transparent;box-shadow:none;";
+            panel.style.cssText = "width:min(1100px,100%);max-height:calc(100vh - 2rem);max-height:calc(100dvh - 2rem);overflow:auto;background:transparent;box-shadow:none;transform:none;";
 
             const bar = document.createElement("div");
             bar.style.cssText = "display:flex;justify-content:flex-end;margin-bottom:.75rem;";
@@ -337,10 +337,16 @@
             const image = document.createElement("img");
             image.src = src;
             image.alt = alt || "Gallery image";
-            image.style.cssText = "width:100%;border-radius:14px;box-shadow:0 32px 80px rgba(14,42,34,.4);";
+            image.className = "lightbox-image";
 
             bar.appendChild(button);
             panel.append(bar, image);
+            if (caption) {
+                const cap = document.createElement("p");
+                cap.className = "lightbox-caption";
+                cap.textContent = caption;
+                panel.appendChild(cap);
+            }
             overlay.appendChild(panel);
             overlay.addEventListener("click", (event) => {
                 if (event.target === overlay) close();
@@ -354,7 +360,7 @@
         gallery.forEach((item) => {
             const trigger = () => {
                 const img = item.querySelector("img");
-                if (img) open(img.src, img.alt);
+                if (img) open(img.currentSrc || img.src, img.alt, item.querySelector(".gallery-item__caption")?.textContent?.trim());
             };
             item.addEventListener("click", (event) => {
                 event.preventDefault();

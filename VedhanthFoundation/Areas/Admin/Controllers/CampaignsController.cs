@@ -44,7 +44,8 @@ public class CampaignsController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create([FromForm] CampaignFormViewModel form, CancellationToken ct)
     {
-        var result = await _campaigns.CreateAsync(form.Campaign, ct);
+        var input = form.Campaign with { GalleryImages = GalleryFiles() };
+        var result = await _campaigns.CreateAsync(input, ct);
         if (!result.Success)
         {
             foreach (var error in result.Errors) ModelState.AddModelError(string.Empty, error);
@@ -83,7 +84,8 @@ public class CampaignsController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(Guid id, [FromForm] CampaignFormViewModel form, CancellationToken ct)
     {
-        var result = await _campaigns.UpdateAsync(id, form.Campaign, ct);
+        var input = form.Campaign with { GalleryImages = GalleryFiles() };
+        var result = await _campaigns.UpdateAsync(id, input, ct);
         if (!result.Success)
         {
             foreach (var error in result.Errors) ModelState.AddModelError(string.Empty, error);
@@ -162,6 +164,9 @@ public class CampaignsController : Controller
             : result.Error;
         return Redirect($"/admin/campaigns/{id}");
     }
+
+    private IReadOnlyList<IFormFile> GalleryFiles() =>
+        Request.Form.Files.GetFiles("GalleryImages").Where(f => f.Length > 0).ToList();
 
     private async Task LoadOptionsAsync(CancellationToken ct)
     {

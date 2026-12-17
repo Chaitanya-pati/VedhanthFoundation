@@ -25,7 +25,11 @@ public sealed record CampaignInput(
     string? CoverImageAlt,
     string? SeoTitle,
     string? SeoDescription,
-    IFormFile? CoverImage = null);
+    IFormFile? CoverImage = null)
+{
+    /// <summary>Optional extra gallery photos uploaded with the form (up to 12 per save).</summary>
+    public IReadOnlyList<IFormFile> GalleryImages { get; init; } = Array.Empty<IFormFile>();
+}
 
 public sealed record CampaignListQuery(string? Search, CampaignStatus? State, ContentStatus? Status, int Page = 1);
 
