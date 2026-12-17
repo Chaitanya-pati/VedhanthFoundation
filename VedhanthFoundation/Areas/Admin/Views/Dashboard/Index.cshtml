@@ -437,7 +437,7 @@
 
     static string FormatValue(double value, string format) => format switch
     {
-        "currency" => "INR " + value.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("en-IN")),
+        "currency" => "₹" + value.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("en-IN")),
         _ => value.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("en-IN"))
     };
 }

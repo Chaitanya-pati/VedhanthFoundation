@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.OutputCaching;
 using VedhanthFoundation.Helpers;
 using VedhanthFoundation.Models.Entities;
 using VedhanthFoundation.Models.Enums;
+using VedhanthFoundation.Services;
 using VedhanthFoundation.Services.Contracts;
 using VedhanthFoundation.Services.Seo;
 using VedhanthFoundation.ViewModels;
@@ -280,11 +281,15 @@ public class ContactController : Controller
 {
     private readonly IContentService _content;
     private readonly ISiteSeoService _seo;
+    private readonly IInquiryService _inquiries;
+    private readonly SubmissionRateLimiter _limiter;
 
-    public ContactController(IContentService content, ISiteSeoService seo)
+    public ContactController(IContentService content, ISiteSeoService seo, IInquiryService inquiries, SubmissionRateLimiter limiter)
     {
         _content = content;
         _seo = seo;
+        _inquiries = inquiries;
+        _limiter = limiter;
     }
 
     [Route("contact")]
@@ -294,6 +299,47 @@ public class ContactController : Controller
         ViewData["Description"] = $"Office address, phone, email and opening hours for our {_seo.ServiceArea} office — reach the foundation for assistance, volunteering or a donation receipt.";
         ViewData["Canonical"] = "/contact";
         return View(new ContactPageViewModel { Content = await _content.GetContactAsync(ct) });
+    }
+
+    [HttpPost("contact/inquiry")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SubmitInquiry(ContactPageViewModel pageModel, CancellationToken ct)
+    {
+        var org = await _content.GetContactAsync(ct);
+        var input = pageModel.Inquiry ?? new InquiryInput();
+        input.IpAddress = HttpContext.Connection.RemoteIpAddress?.ToString();
+        // The page model carries the whole contact page; validate only the inquiry fields through the service.
+        ModelState.Clear();
+
+        if (!_limiter.IsAllowed("inquiry:" + input.IpAddress))
+        {
+            ModelState.AddModelError("Inquiry.Message", "Too many inquiries from this connection. Please wait a while or call the office.");
+            ViewData["Title"] = "Contact and location";
+            ViewData["Canonical"] = "/contact";
+            return View("Index", new ContactPageViewModel { Content = org, Inquiry = input });
+        }
+
+        var result = await _inquiries.SubmitAsync(input, ct);
+        if (!result.Success)
+        {
+            foreach (var error in result.Errors)
+            {
+                var key = error.Contains("email", StringComparison.OrdinalIgnoreCase) ? "Inquiry.Email"
+                    : error.Contains("name", StringComparison.OrdinalIgnoreCase) ? "Inquiry.Name"
+                    : error.Contains("phone", StringComparison.OrdinalIgnoreCase) ? "Inquiry.Phone"
+                    : "Inquiry.Message";
+                ModelState.AddModelError(key, error);
+            }
+            ViewData["Title"] = "Contact and location";
+            ViewData["Description"] = $"Office address, phone, email and opening hours for our {_seo.ServiceArea} office — reach the foundation for assistance, volunteering or a donation receipt.";
+            ViewData["Canonical"] = "/contact";
+            ViewData["InquiryOpen"] = true;
+            return View("Index", new ContactPageViewModel { Content = org, Inquiry = input });
+        }
+
+        ViewData["InquirySubmitted"] = true;
+        ViewData["InquiryEmailed"] = result.Emailed;
+        return View("Index", new ContactPageViewModel { Content = org });
     }
 }
 

@@ -35,7 +35,7 @@
     <div class="admin-detail-card">
         <h2>Donation details</h2>
         <dl class="admin-detail-list">
-            <div><dt>Amount</dt><dd><strong>INR @Model.Amount.ToString("N2")</strong> @Model.Currency</dd></div>
+            <div><dt>Amount</dt><dd><strong>₹@Model.Amount.ToString("N2")</strong> @Model.Currency</dd></div>
             <div><dt>Status</dt><dd>@Model.Status</dd></div>
             <div><dt>Receipt number</dt><dd>@Model.ReceiptNumber</dd></div>
             <div><dt>Donor</dt><dd>@donorName @(Model.IsAnonymous ? "(marked anonymous)" : "")</dd></div>
@@ -143,7 +143,7 @@
                         <tr>
                             <td>@txn.Provider</td>
                             <td>@(txn.ProviderReference ?? "—")</td>
-                            <td class="cell-num">INR @txn.Amount.ToString("N2")</td>
+                            <td class="cell-num">₹@txn.Amount.ToString("N2")</td>
                             <td><span class="badge badge--neutral">@txn.Status</span></td>
                             <td>@(txn.ProcessedAtUtc?.ToString("d MMM yyyy, HH:mm") ?? "—")</td>
                         </tr>

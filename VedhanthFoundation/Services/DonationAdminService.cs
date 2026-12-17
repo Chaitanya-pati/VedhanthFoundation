@@ -137,7 +137,7 @@ public class DonationAdminService : IDonationAdminService
             await _db.SaveChangesAsync(ct);
 
             await _audit.LogAsync(AuditAction.Create, nameof(Donation), donation.Id.ToString(),
-                $"Donation {donation.ReceiptNumber} for {donation.Amount:0.00} INR recorded as {donation.Status}", ct: ct);
+                $"Donation {donation.ReceiptNumber} for ₹{donation.Amount:0.00} recorded as {donation.Status}", ct: ct);
             return DonationAdminOutcome.Ok(donation.Id);
         }
         catch (Exception ex)
@@ -183,7 +183,7 @@ public class DonationAdminService : IDonationAdminService
             await _db.SaveChangesAsync(ct);
 
             await _audit.LogAsync(AuditAction.Update, nameof(Donation), donation.Id.ToString(),
-                $"Donation {donation.ReceiptNumber} updated ({donation.Status}, {donation.Amount:0.00} INR)", ct: ct);
+                $"Donation {donation.ReceiptNumber} updated ({donation.Status}, ₹{donation.Amount:0.00})", ct: ct);
             return DonationAdminOutcome.Ok(donation.Id);
         }
         catch (Exception ex)
@@ -210,7 +210,7 @@ public class DonationAdminService : IDonationAdminService
             await _db.SaveChangesAsync(ct);
 
             await _audit.LogAsync(AuditAction.StatusChange, nameof(Donation), donation.Id.ToString(),
-                $"Donation {donation.ReceiptNumber} confirmed for {donation.Amount:0.00} INR", ct: ct);
+                $"Donation {donation.ReceiptNumber} confirmed for ₹{donation.Amount:0.00}", ct: ct);
             return DonationAdminOutcome.Ok(donation.Id);
         }
         catch (Exception ex)
@@ -311,7 +311,7 @@ public class DonationAdminService : IDonationAdminService
     {
         var errors = new List<string>();
         if (input.Amount <= 0) errors.Add("Enter a donation amount greater than zero.");
-        else if (input.Amount > MaxOnlineAmount) errors.Add("For donations above INR 1,00,00,000 please record them through the office.");
+        else if (input.Amount > MaxOnlineAmount) errors.Add("For donations above ₹1,00,00,000 please record them through the office.");
         if (!input.IsAnonymous && string.IsNullOrWhiteSpace(input.DonorName)) errors.Add("Enter the donor name, or mark the donation anonymous.");
         if (input.DonorName is not null && input.DonorName.Trim().Length > 200) errors.Add("Donor name must be 200 characters or fewer.");
         if (!string.IsNullOrWhiteSpace(input.Email) && !Regex.IsMatch(input.Email.Trim(), @"^[^@\s]+@[^@\s]+\.[^@\s]+$"))

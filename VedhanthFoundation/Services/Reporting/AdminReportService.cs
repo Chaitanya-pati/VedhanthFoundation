@@ -1167,14 +1167,14 @@ public sealed class AdminReportService : IAdminReportService
         _ => "Last 30 days"
     };
 
-    public static string Money(decimal amount) => "INR " + amount.ToString("N2", Indian);
+    public static string Money(decimal amount) => "₹" + amount.ToString("N2", Indian);
 
     public static string CompactMoney(decimal amount)
     {
         var absolute = Math.Abs(amount);
-        if (absolute >= 10_000_000m) return "INR " + (amount / 10_000_000m).ToString("0.##", Indian) + " Cr";
-        if (absolute >= 100_000m) return "INR " + (amount / 100_000m).ToString("0.##", Indian) + " L";
-        return "INR " + amount.ToString("N0", Indian);
+        if (absolute >= 10_000_000m) return "₹" + (amount / 10_000_000m).ToString("0.##", Indian) + " Cr";
+        if (absolute >= 100_000m) return "₹" + (amount / 100_000m).ToString("0.##", Indian) + " L";
+        return "₹" + amount.ToString("N0", Indian);
     }
 
     private static string Progress(decimal raised, decimal target) =>
