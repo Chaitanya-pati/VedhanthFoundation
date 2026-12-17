@@ -179,15 +179,13 @@ public class ActivitiesController : Controller
 
     [Route("activities")]
     [OutputCache(PolicyName = "PublicContent")]
-    public async Task<IActionResult> Index(string? category, string? period, DateTime? from, DateTime? to, int page = 1, CancellationToken ct = default)
+    public async Task<IActionResult> Index(int page = 1, CancellationToken ct = default)
     {
         ViewData["Title"] = "Welfare activities";
-        ViewData["Description"] = $"Upcoming camps, drives and completed welfare activities across {_seo.ServiceArea} — healthcare camps, education support, elderly care and community outreach.";
+        ViewData["Description"] = $"Camps, drives and welfare activities across {_seo.ServiceArea} — healthcare camps, education support, elderly care and community outreach, shown in the order we publish them.";
         ViewData["Canonical"] = page > 1 ? $"/activities?page={page}" : "/activities";
-        var filter = BuildFilter(category, period, from, to);
-        var result = await _activities.GetFilteredAsync(filter, ct);
-        ViewBag.Filter = filter;
-        return View(new ActivityListViewModel { Activities = result.Activities, Upcoming = result.Upcoming, Completed = result.Completed });
+        var result = await _activities.GetPublishedAsync(page, 9, ct);
+        return View(new ActivityListViewModel { Activities = result });
     }
 
     [Route("activities/{slug}")]
@@ -208,16 +206,6 @@ public class ActivitiesController : Controller
         ViewData.AddStructuredData( _seo.EventJsonLd(activity));
 
         return View(new ActivityDetailViewModel { Activity = activity, Related = related });
-    }
-
-    private static ActivityFilter BuildFilter(string? category, string? period, DateTime? from, DateTime? to)
-    {
-        AssistanceCategory? parsed = null;
-        if (!string.IsNullOrWhiteSpace(category) && Enum.TryParse<AssistanceCategory>(category, ignoreCase: true, out var parsedCategory))
-            parsed = parsedCategory;
-        var normalized = period?.ToLowerInvariant();
-        if (normalized is not ("upcoming" or "completed")) normalized = null;
-        return new ActivityFilter(parsed, from, to, normalized);
     }
 }
 

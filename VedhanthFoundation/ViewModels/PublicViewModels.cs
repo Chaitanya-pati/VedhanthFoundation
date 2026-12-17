@@ -38,8 +38,6 @@ public class CampaignDetailViewModel
 public class ActivityListViewModel
 {
     public PagedResult<WelfareDrive> Activities { get; set; } = new(Array.Empty<WelfareDrive>(), 1, 9, 0);
-    public IReadOnlyList<WelfareDrive> Upcoming { get; set; } = Array.Empty<WelfareDrive>();
-    public IReadOnlyList<WelfareDrive> Completed { get; set; } = Array.Empty<WelfareDrive>();
 }
 
 public class ActivityDetailViewModel

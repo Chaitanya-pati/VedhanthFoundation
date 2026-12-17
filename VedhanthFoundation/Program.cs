@@ -145,6 +145,17 @@ builder.Services.AddSingleton<ISlugService, SlugService>();
 builder.Services.AddSingleton<SubmissionRateLimiter>();
 builder.Services.AddScoped<AdminSeeder>();
 
+// Media object keys resolve to the R2 public base URL, so the browser must be allowed
+// to load images from that origin (plus the endpoint origin as a fallback).
+var r2ImageOrigins = new List<string>();
+foreach (var url in new[] { r2Startup.ResolvePublicBaseUrl(), r2Startup.PublicBaseUrl, r2Startup.Endpoint })
+{
+    if (string.IsNullOrWhiteSpace(url) || !Uri.TryCreate(url.Trim(), UriKind.Absolute, out var uri) || uri.Scheme is not ("http" or "https")) continue;
+    var origin = $"{uri.Scheme}://{uri.Authority}";
+    if (!r2ImageOrigins.Contains(origin, StringComparer.OrdinalIgnoreCase)) r2ImageOrigins.Add(origin);
+}
+var r2ImgSrc = r2ImageOrigins.Count > 0 ? " " + string.Join(" ", r2ImageOrigins) : string.Empty;
+
 var app = builder.Build();
 
 if (string.IsNullOrWhiteSpace(connectionString))
@@ -152,11 +163,13 @@ if (string.IsNullOrWhiteSpace(connectionString))
     app.Logger.LogWarning("ConnectionStrings:DefaultConnection is not set. Database-backed pages and admin sign-in will be unavailable until it is configured.");
 }
 
-const string CspPolicy =
+const string CspPolicyTemplate =
     "default-src 'self'; " +
     "base-uri 'self'; object-src 'none'; frame-ancestors 'self'; form-action 'self'; " +
-    "img-src 'self' data:; font-src 'self'; style-src 'self' 'unsafe-inline'; " +
+    "img-src 'self' data:{R2}; font-src 'self'; style-src 'self' 'unsafe-inline'; " +
     "script-src 'self'; connect-src 'self'; frame-src https://www.google.com https://maps.google.com; media-src 'self'; manifest-src 'self'";
+
+var CspPolicy = CspPolicyTemplate.Replace("{R2}", r2ImgSrc);
 
 app.UseSerilogRequestLogging();
 

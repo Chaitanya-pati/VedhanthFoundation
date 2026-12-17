@@ -1,10 +1,5 @@
 @model ActivityListViewModel
 @using VedhanthFoundation.Helpers
-@using VedhanthFoundation.Models.Enums
-@{
-    var filter = (ActivityFilter)ViewBag.Filter;
-    var categories = Enum.GetValues<AssistanceCategory>().Cast<AssistanceCategory>().ToList();
-}
 
 <section class="page-hero">
     <div class="container">
@@ -19,64 +14,12 @@
     </div>
 </section>
 
-<section class="section section--white" aria-label="Filter activities">
-    <div class="container">
-        <form method="get" action="/activities" class="filter-bar" role="search">
-            <label class="visually-hidden" for="filter-category">Category</label>
-            <select class="select" id="filter-category" name="category">
-                <option value="">All categories</option>
-                @foreach (var category in categories)
-                {
-                    <option value="@category" selected="@(filter.Category == category)">@category.Label()</option>
-                }
-            </select>
-            <label class="visually-hidden" for="filter-period">When</label>
-            <select class="select" id="filter-period" name="period">
-                <option value="">All activity</option>
-                <option value="upcoming" selected="@(filter.Period == "upcoming")">Upcoming</option>
-                <option value="completed" selected="@(filter.Period == "completed")">Completed</option>
-            </select>
-            <label class="visually-hidden" for="filter-from">From date</label>
-            <input class="input" type="date" id="filter-from" name="from" value="@(filter.FromUtc?.ToString("yyyy-MM-dd"))" aria-label="From date" />
-            <label class="visually-hidden" for="filter-to">To date</label>
-            <input class="input" type="date" id="filter-to" name="to" value="@(filter.ToUtc?.ToString("yyyy-MM-dd"))" aria-label="To date" />
-            <button type="submit" class="btn btn--primary">Apply filters</button>
-            <a class="btn btn--ghost" href="/activities">Clear</a>
-        </form>
-    </div>
-</section>
-
-@if (filter.Period is null && Model.Upcoming.Count > 0)
-{
-    <section class="section section--ivory" aria-labelledby="upcoming-title">
-        <div class="container">
-            <span class="eyebrow">Coming up</span>
-            <h2 id="upcoming-title" class="display-3" style="font-size:clamp(1.6rem,3vw,2.2rem);margin:var(--space-2) 0 var(--space-5);">Next on the field calendar.</h2>
-            <div class="card-grid">
-                @foreach (var drive in Model.Upcoming)
-                {
-                    <article class="card">
-                        @if (drive.StartedAtUtc is not null)
-                        {
-                            <span class="badge badge--neutral" style="margin-bottom:var(--space-2);">@DateDisplay.ToIst(drive.StartedAtUtc)</span>
-                        }
-                        <h3 style="font-size:var(--fs-h3);margin:0 0 var(--space-2);"><a href="/activities/@drive.Slug" style="color:inherit;">@drive.Title</a></h3>
-                        <p style="margin:0;color:var(--text-muted);">@(drive.Summary ?? drive.Tagline ?? "Details on the activity page.")</p>
-                        <p style="margin:var(--space-2) 0 0;font-size:var(--fs-small);color:var(--text-muted);">
-                            @(string.IsNullOrWhiteSpace(drive.Location) ? "Belagavi" : drive.Location)
-                        </p>
-                    </article>
-                }
-            </div>
-        </div>
-    </section>
-}
-
 <section class="section section--white">
     <div class="container">
+        <p class="list-count" role="status">@Model.Activities.TotalCount activity record@(Model.Activities.TotalCount == 1 ? "" : "s"), shown in the order we publish them.</p>
         @if (Model.Activities.Items.Count == 0)
         {
-            <partial name="_EmptyState" model="@(("No activities match these filters", "Try clearing the category or date range, or check back after the next drive is documented.", "calendar-days"))" />
+            <partial name="_EmptyState" model="@("No activities published yet", "Our field records appear here as soon as the team publishes the next drive or camp.", "calendar-days")" />
         }
         else
         {
@@ -107,39 +50,3 @@
         }
     </div>
 </section>
-
-@if (filter.Period is null && Model.Completed.Count > 0)
-{
-    <section class="section section--ivory" aria-labelledby="completed-title">
-        <div class="container">
-            <span class="eyebrow">Completed &amp; verified</span>
-            <h2 id="completed-title" class="display-3" style="font-size:clamp(1.6rem,3vw,2.2rem);margin:var(--space-2) 0 var(--space-5);">Recent drives, with their counts.</h2>
-            <div class="activity-list">
-                @foreach (var drive in Model.Completed)
-                {
-                    var verified = drive.Impacts.Where(i => i.IsVerified).ToList();
-                    <article class="activity-row">
-                        <div class="activity-row__media">
-                            @ContentImages.Picture(ContentImages.ForDrive(drive), drive.Title)
-                        </div>
-                        <div>
-                            <div class="activity-row__meta">
-                                <span>@DateDisplay.ToIst(drive.CompletedAtUtc ?? drive.StartedAtUtc ?? drive.CreatedAtUtc)</span>
-                                <span>·</span>
-                                <span class="badge badge--neutral">Completed</span>
-                            </div>
-                            <h3><a href="/activities/@drive.Slug" style="color:inherit;">@drive.Title</a></h3>
-                            @if (verified.Count > 0)
-                            {
-                                <p style="font-size:var(--fs-small);color:var(--text-muted);margin:var(--space-1) 0;">
-                                    @string.Join(" · ", verified.Take(3).Select(v => $"{v.Value}{(string.IsNullOrWhiteSpace(v.Unit) ? "" : " " + v.Unit)} {v.Metric}"))
-                                </p>
-                            }
-                            <a class="btn-text" href="/activities/@drive.Slug">Read the record <partial name="_Icon" model="@("arrow-right")" /></a>
-                        </div>
-                    </article>
-                }
-            </div>
-        </div>
-    </section>
-}
