@@ -50,6 +50,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, IdentityR
     public DbSet<WelfareDriveImpact> WelfareDriveImpacts => Set<WelfareDriveImpact>();
 
     public DbSet<Notification> Notifications => Set<Notification>();
+    public DbSet<Inquiry> Inquiries => Set<Inquiry>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
     public DbSet<ContentRevision> ContentRevisions => Set<ContentRevision>();
 

@@ -126,7 +126,7 @@
                         <strong>@row.DonorName</strong><br />
                         <span class="text-muted" style="font-size:var(--fs-small);">@(row.DonorEmail ?? row.DonorPhone ?? "No contact on file")</span>
                     </td>
-                    <td class="cell-num">INR @row.Amount.ToString("N0")</td>
+                    <td class="cell-num">₹@row.Amount.ToString("N0")</td>
                     <td><span class="badge @StatusClass(row.Status)">@row.Status</span></td>
                     <td>@(row.CampaignTitle ?? (string.IsNullOrWhiteSpace(row.Purpose) ? "General fund" : row.Purpose))</td>
                     <td>@(row.ReceivedAtUtc?.ToString("d MMM yyyy") ?? "—")</td>

@@ -716,3 +716,28 @@
     .header-actions .btn--gold { display: none; }
     .footer-bottom { flex-direction: column; align-items: flex-start; }
 }
+
+/* Contact-page inquiry form -------------------------------------------- */
+.contact-grid--form { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); }
+.inquiry-card {
+    background: var(--white);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--r-lg);
+    padding: clamp(1.5rem, 3vw, 2.5rem);
+    box-shadow: var(--shadow-sm);
+}
+.inquiry-card h2 { margin: 0 0 var(--sp-2); }
+.inquiry-card__lede { color: var(--text-muted); font-size: var(--fs-small); line-height: 1.6; margin: 0 0 var(--sp-4); }
+.inquiry-card .validation-summary-errors ul { margin: 0 0 var(--sp-3); padding: 0; list-style: none; }
+.inquiry-aside { color: var(--text-muted); }
+.inquiry-thanks {
+    background: var(--success-soft, #eef6f0);
+    border: 1px solid rgba(21, 61, 50, 0.2);
+    border-radius: var(--r-lg);
+    padding: clamp(1.5rem, 3vw, 2.5rem);
+}
+.inquiry-thanks h2 { margin: 0 0 var(--sp-2); }
+.inquiry-thanks p { margin: 0; color: var(--text-secondary); line-height: 1.6; }
+@media (max-width: 900px) {
+    .contact-grid--form { grid-template-columns: 1fr; }
+}

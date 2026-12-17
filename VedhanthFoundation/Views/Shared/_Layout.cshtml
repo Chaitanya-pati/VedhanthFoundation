@@ -8,11 +8,16 @@
     var canonical = Seo.CanonicalUrl(ViewData["Canonical"] as string);
     var ogImage = Seo.AbsoluteUrl((ViewData["OgImage"] as string) ?? "/images/site/community-shelter-volunteers.jpg");
     var ogType = ViewData["OgType"] as string ?? "website";
-    var robots = ViewData["Robots"] as string ?? "index, follow, max-image-preview:large, max-snippet:-1";
+    var indexingAllowed = SeoIndexPolicy.AllowIndexing(Env.EnvironmentName, Configuration);
+    var robots = !indexingAllowed
+        ? "noindex, nofollow"
+        : ViewData["Robots"] as string ?? "index, follow, max-image-preview:large, max-snippet:-1";
     var jsonLd = ViewData["StructuredData"] as List<string> ?? new List<string>();
     var showDemo = !Env.IsProduction() && Configuration.GetValue<bool>("Content:UseDemoContent");
     var bodyClass = ViewData["BodyClass"] as string ?? "";
     var twitterHandle = Configuration["Seo:TwitterHandle"];
+    var googleVerification = Configuration["Seo:GoogleSiteVerification"];
+    var bingVerification = Configuration["Seo:BingSiteVerification"];
 }
 <!DOCTYPE html>
 <html lang="en-IN">
@@ -23,8 +28,14 @@
     <meta name="description" content="@description" />
     <meta name="robots" content="@robots" />
     <link rel="canonical" href="@canonical" />
-    <link rel="alternate" hreflang="en-in" href="@canonical" />
-    <link rel="alternate" hreflang="x-default" href="@canonical" />
+    @if (!string.IsNullOrWhiteSpace(googleVerification))
+    {
+        <meta name="google-site-verification" content="@googleVerification" />
+    }
+    @if (!string.IsNullOrWhiteSpace(bingVerification))
+    {
+        <meta name="msvalidate.01" content="@bingVerification" />
+    }
     <meta name="theme-color" content="#153D32" />
     <meta name="application-name" content="@siteName" />
     <meta property="og:site_name" content="@siteName" />
@@ -68,6 +79,8 @@
     </main>
 
     <partial name="_Footer" />
+
+    <partial name="_Analytics" />
 
     <div class="modal-backdrop" aria-hidden="true"></div>
     @await RenderSectionAsync("Modals", required: false)

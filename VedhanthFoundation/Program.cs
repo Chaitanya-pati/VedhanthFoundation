@@ -102,6 +102,7 @@ builder.Services.AddResponseCompression(options =>
 });
 builder.Services.AddAntiforgery(options => options.HeaderName = "X-CSRF-TOKEN");
 builder.Services.Configure<SiteSeoOptions>(builder.Configuration.GetSection(SiteSeoOptions.SectionName));
+builder.Services.Configure<AnalyticsOptions>(builder.Configuration.GetSection(AnalyticsOptions.SectionName));
 builder.Services.AddScoped<ISiteSeoService, SiteSeoService>();
 builder.Services.AddHsts(options =>
 {
@@ -127,6 +128,9 @@ builder.Services.AddScoped<IVolunteerAdminService, VolunteerAdminService>();
 builder.Services.AddScoped<IDriveAdminService, DriveAdminService>();
 builder.Services.AddScoped<ICampaignAdminService, CampaignAdminService>();
 builder.Services.AddScoped<ICmsAdminService, CmsAdminService>();
+builder.Services.AddScoped<VedhanthFoundation.Services.Email.IEmailSettingsService, VedhanthFoundation.Services.Email.EmailSettingsService>();
+builder.Services.AddScoped<VedhanthFoundation.Services.Email.IEmailSender, VedhanthFoundation.Services.Email.SmtpEmailSender>();
+builder.Services.AddScoped<VedhanthFoundation.Services.IInquiryService, VedhanthFoundation.Services.InquiryService>();
 var r2Section = builder.Configuration.GetSection(R2Options.SectionName);
 builder.Services.Configure<R2Options>(r2Section);
 var r2Startup = r2Section.Get<R2Options>() ?? new R2Options();
@@ -170,10 +174,22 @@ if (string.IsNullOrWhiteSpace(connectionString))
 const string CspPolicyTemplate =
     "default-src 'self'; " +
     "base-uri 'self'; object-src 'none'; frame-ancestors 'self'; form-action 'self'; " +
-    "img-src 'self' data:{R2}; font-src 'self'; style-src 'self' 'unsafe-inline'; " +
-    "script-src 'self'; connect-src 'self'; frame-src https://www.google.com https://maps.google.com; media-src 'self'; manifest-src 'self'";
+    "img-src 'self' data:{R2}{AnalyticsImg}; font-src 'self'; style-src 'self' 'unsafe-inline'; " +
+    "script-src 'self'{AnalyticsScript}; connect-src 'self'{AnalyticsConnect}; frame-src https://www.google.com https://maps.google.com; media-src 'self'; manifest-src 'self'";
 
-var CspPolicy = CspPolicyTemplate.Replace("{R2}", r2ImgSrc);
+var analyticsOptions = builder.Configuration.GetSection(AnalyticsOptions.SectionName).Get<AnalyticsOptions>() ?? new AnalyticsOptions();
+var hasGa4 = analyticsOptions.Enabled && !string.IsNullOrWhiteSpace(analyticsOptions.Ga4MeasurementId);
+var hasGtm = analyticsOptions.Enabled && !string.IsNullOrWhiteSpace(analyticsOptions.GtmContainerId);
+var analyticsScript = hasGa4 || hasGtm ? " https://www.googletagmanager.com" : string.Empty;
+var analyticsConnect = hasGa4 || hasGtm ? " https://www.google-analytics.com https://*.analytics.google.com https://*.google-analytics.com https://www.googletagmanager.com" : string.Empty;
+var analyticsImg = hasGa4 || hasGtm ? " https://www.google-analytics.com https://*.google-analytics.com https://www.googletagmanager.com" : string.Empty;
+
+var CspPolicy = CspPolicyTemplate
+    .Replace("{R2}", r2ImgSrc)
+    .Replace("{AnalyticsScript}", analyticsScript)
+    .Replace("{AnalyticsConnect}", analyticsConnect)
+    .Replace("{AnalyticsImg}", analyticsImg);
+var allowIndexing = SeoIndexPolicy.AllowIndexing(app.Environment.EnvironmentName, app.Configuration);
 
 app.UseSerilogRequestLogging();
 
@@ -202,7 +218,7 @@ app.Use(async (context, next) =>
     headers["Content-Security-Policy"] = CspPolicy.Replace("script-src 'self';", $"script-src 'self' 'nonce-{cspNonce}';");
 
     var path = context.Request.Path.Value ?? string.Empty;
-    if (IsNoIndexPath(path))
+    if (!allowIndexing || SeoIndexPolicy.IsNoIndexPath(path))
     {
         headers["X-Robots-Tag"] = "noindex, nofollow, noarchive";
     }
@@ -265,20 +281,6 @@ using (var scope = app.Services.CreateScope())
 }
 
 await app.RunAsync();
-
-static bool IsNoIndexPath(string path)
-{
-    var value = path.TrimEnd('/');
-    return value.Equals("/admin", StringComparison.OrdinalIgnoreCase) ||
-           value.StartsWith("/admin/", StringComparison.OrdinalIgnoreCase) ||
-           value.StartsWith("/track", StringComparison.OrdinalIgnoreCase) ||
-           value.StartsWith("/home/status", StringComparison.OrdinalIgnoreCase) ||
-           value.StartsWith("/home/error", StringComparison.OrdinalIgnoreCase) ||
-           value.StartsWith("/request-help/thanks", StringComparison.OrdinalIgnoreCase) ||
-           value.StartsWith("/volunteer/thanks", StringComparison.OrdinalIgnoreCase) ||
-           value.StartsWith("/donate/thanks", StringComparison.OrdinalIgnoreCase) ||
-           value.StartsWith("/health", StringComparison.OrdinalIgnoreCase);
-}
 
 static IEnumerable<string> AllPermissions()
 {

@@ -13,14 +13,18 @@ public class SeoController : Controller
     private readonly ICampaignService _campaigns;
     private readonly IActivityService _activities;
     private readonly ISiteSeoService _seo;
+    private readonly IConfiguration _configuration;
+    private readonly IWebHostEnvironment _environment;
 
     public SeoController(IContentService content, ICampaignService campaigns, IActivityService activities,
-        ISiteSeoService seo)
+        ISiteSeoService seo, IConfiguration configuration, IWebHostEnvironment environment)
     {
         _content = content;
         _campaigns = campaigns;
         _activities = activities;
         _seo = seo;
+        _configuration = configuration;
+        _environment = environment;
     }
 
     [HttpGet("/sitemap.xml")]
@@ -76,6 +80,11 @@ public class SeoController : Controller
     [ResponseCache(Duration = 3600, Location = ResponseCacheLocation.Any)]
     public IActionResult Robots()
     {
+        if (!SeoIndexPolicy.AllowIndexing(_environment.EnvironmentName, _configuration))
+        {
+            return Content("User-agent: *\nDisallow: /\n", "text/plain", Encoding.UTF8);
+        }
+
         var builder = new StringBuilder();
         builder.AppendLine("User-agent: *");
         builder.AppendLine("Allow: /");
@@ -94,6 +103,73 @@ public class SeoController : Controller
         builder.AppendLine($"Host: {_seo.BaseUrl}");
 
         return Content(builder.ToString(), "text/plain", Encoding.UTF8);
+    }
+
+    [HttpGet("/llms.txt")]
+    public async Task<IActionResult> LlmsTxt(CancellationToken ct)
+    {
+        if (!_configuration.GetValue<bool>("Seo:EnableLlmsTxt")) return NotFound();
+
+        var builder = new StringBuilder();
+        builder.AppendLine($"# {_seo.SiteName}");
+        builder.AppendLine();
+        builder.AppendLine("> Vedhanth Janseva Foundation is a non-profit based in Belagavi, Karnataka, India, providing care for elderly persons, children, education support, healthcare assistance, shelter support and community welfare.");
+        builder.AppendLine();
+        builder.AppendLine("## Key pages");
+        foreach (var page in _seo.StaticPages())
+        {
+            builder.AppendLine($"- [{page.Path}]({_seo.AbsoluteUrl(page.Path)})");
+        }
+
+        var services = await _content.GetServicesAsync(ct);
+        var publishedServices = services.Services.Where(service => service.Slug is { Length: > 0 }).ToList();
+        if (publishedServices.Count > 0)
+        {
+            builder.AppendLine();
+            builder.AppendLine("## Services");
+            foreach (var service in publishedServices)
+            {
+                builder.AppendLine($"- [{service.Title}]({_seo.AbsoluteUrl($"/our-work/{service.Slug}")})");
+            }
+        }
+
+        var campaigns = await _campaigns.GetPublishedAsync(1, 500, ct);
+        var publishedCampaigns = campaigns.Items.Where(campaign => campaign.Slug is { Length: > 0 }).ToList();
+        if (publishedCampaigns.Count > 0)
+        {
+            builder.AppendLine();
+            builder.AppendLine("## Campaigns");
+            foreach (var campaign in publishedCampaigns)
+            {
+                builder.AppendLine($"- [{campaign.Title}]({_seo.AbsoluteUrl($"/campaigns/{campaign.Slug}")})");
+            }
+        }
+
+        var activities = await _activities.GetPublishedAsync(1, 500, ct);
+        var publishedActivities = activities.Items.Where(activity => activity.Slug is { Length: > 0 }).ToList();
+        if (publishedActivities.Count > 0)
+        {
+            builder.AppendLine();
+            builder.AppendLine("## Activities");
+            foreach (var activity in publishedActivities)
+            {
+                builder.AppendLine($"- [{activity.Title}]({_seo.AbsoluteUrl($"/activities/{activity.Slug}")})");
+            }
+        }
+
+        return Content(builder.ToString(), "text/plain", Encoding.UTF8);
+    }
+
+    [HttpGet("/{key}.txt")]
+    public IActionResult IndexNowKey(string key)
+    {
+        var configured = _configuration["Seo:IndexNowKey"];
+        if (string.IsNullOrWhiteSpace(configured) || !string.Equals(key, configured, StringComparison.Ordinal))
+        {
+            return NotFound();
+        }
+
+        return Content(configured, "text/plain", Encoding.UTF8);
     }
 
     private static DateTime? LastTouched(BaseEntity entity) =>
