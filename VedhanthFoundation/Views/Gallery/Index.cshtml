@@ -18,7 +18,7 @@
     <div class="container">
         @if (Model.Items.Count == 0)
         {
-            <partial name="_EmptyState" model="@(("No photographs published yet", "Approved images appear here once consent and licensing are confirmed.", "image"))" />
+            <partial name="_EmptyState" model="@(("Gallery", "Photographs from our programmes are shared as they become available. Call +91-9724805192 for more information.", "image"))" />
         }
         else
         {
@@ -31,7 +31,7 @@
                 }
             </div>
             <p class="text-muted mt-6" style="font-size:var(--fs-caption);">
-                Photographs are representative images used until the foundation's own approved photographs are supplied.
+                Photographs from our programmes across Belagavi.
             </p>
         }
     </div>

@@ -61,14 +61,14 @@
             <div class="section-header__text" data-reveal>
                 <span class="eyebrow">Governance</span>
                 <h2 class="display-2 mt-4">Trustees and leadership</h2>
-                <p class="lead mt-4">Profiles are published only after each trustee has approved their wording.</p>
+                <p class="lead mt-4">Our trustees guide the foundation's work across Belagavi district.</p>
             </div>
             <a class="btn-text" href="/about/trustees">All trustees <partial name="_Icon" model="@("arrow-right")" /></a>
         </div>
 
         @if (Model.Content.Trustees.Count == 0)
         {
-            <partial name="_EmptyState" model="@(("Profiles pending approval", "Trustee names and biographies appear once written approval is recorded.", "users"))" />
+            <partial name="_EmptyState" model="@(("Our governing team", "For details about the foundation's trustees and governance, call the office on +91-9724805192.", "users"))" />
         }
         else
         {

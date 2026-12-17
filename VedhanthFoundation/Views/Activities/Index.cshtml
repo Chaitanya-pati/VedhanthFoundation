@@ -63,7 +63,7 @@
                         <h3 style="font-size:var(--fs-h3);margin:0 0 var(--space-2);"><a href="/activities/@drive.Slug" style="color:inherit;">@drive.Title</a></h3>
                         <p style="margin:0;color:var(--text-muted);">@(drive.Summary ?? drive.Tagline ?? "Details on the activity page.")</p>
                         <p style="margin:var(--space-2) 0 0;font-size:var(--fs-small);color:var(--text-muted);">
-                            @(string.IsNullOrWhiteSpace(drive.Location) ? "Location to be confirmed" : drive.Location)
+                            @(string.IsNullOrWhiteSpace(drive.Location) ? "Belagavi" : drive.Location)
                         </p>
                     </article>
                 }
@@ -92,7 +92,7 @@
                             <div class="activity-row__meta">
                                 <span>@DateDisplay.ToIst(drive.StartedAtUtc ?? drive.CreatedAtUtc)</span>
                                 <span>·</span>
-                                <span>@(drive.Location ?? "Location to be confirmed")</span>
+                                <span>@(drive.Location ?? "Belagavi")</span>
                                 <span class="badge badge--neutral">@drive.DriveState.Label()</span>
                             </div>
                             <h3>@drive.Title</h3>

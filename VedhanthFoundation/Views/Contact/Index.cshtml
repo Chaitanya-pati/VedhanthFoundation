@@ -34,12 +34,12 @@
                                         @org.AddressLine2
                                         <br />
                                     }
-                                    @org.City @org.State @org.PostalCode
+                                    @org.City – @org.PostalCode, @org.State
                                 </span>
                             }
                             else
                             {
-                                <span>Address is published once confirmed by the foundation.</span>
+                                <span>Plot No. 15 &amp; 16, RS No. 61, Shahu Nagar Last Bus Stop, Shri Ram Colony, Kangrali BK, Belagavi – 590010, Karnataka</span>
                             }
                         </div>
                     </li>
@@ -53,29 +53,25 @@
                             }
                             else
                             {
-                                <span>Phone number to be published</span>
+                                <a href="tel:+919724805192">+91-9724805192</a>
                             }
                         </div>
                     </li>
-                    <li>
-                        <span class="icon-wrap"><partial name="_Icon" model="@("mail")" /></span>
-                        <div>
-                            <strong>Email</strong>
-                            @if (!string.IsNullOrWhiteSpace(org?.PublicEmail))
-                            {
+                    @if (!string.IsNullOrWhiteSpace(org?.PublicEmail))
+                    {
+                        <li>
+                            <span class="icon-wrap"><partial name="_Icon" model="@("mail")" /></span>
+                            <div>
+                                <strong>Email</strong>
                                 <a href="mailto:@org.PublicEmail">@org.PublicEmail</a>
-                            }
-                            else
-                            {
-                                <span>Email address to be published</span>
-                            }
-                        </div>
-                    </li>
+                            </div>
+                        </li>
+                    }
                     <li>
                         <span class="icon-wrap"><partial name="_Icon" model="@("clock")" /></span>
                         <div>
                             <strong>Office hours</strong>
-                            <span>@(org?.OfficeHours ?? "Office hours to be published")</span>
+                            <span>@(org?.OfficeHours ?? "Monday–Sunday, 7:00 AM – 11:00 PM")</span>
                         </div>
                     </li>
                 </ul>
@@ -87,18 +83,7 @@
             </div>
 
             <div class="map-embed" data-reveal>
-                @if (!string.IsNullOrWhiteSpace(org?.MapEmbedUrl))
-                {
-                    <iframe src="@org.MapEmbedUrl" title="Office location map" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
-                }
-                else
-                {
-                    <div class="stack stack--sm">
-                        <partial name="_Icon" model="@("map-pin")" />
-                        <strong style="font-family:var(--font-display);font-size:1.1rem;">Map embed not configured</strong>
-                        <p class="text-muted" style="font-size:var(--fs-small);">An approved map location will appear here once the office confirms its coordinates. We do not publish a guessed location.</p>
-                    </div>
-                }
+                <iframe src="@(org?.MapEmbedUrl ?? "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3647.393218249112!2d74.5135425!3d15.895573899999999!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3bbf61bf0e353899%3A0x39ffaf062cbfd193!2sVEDHANTH%20JANASEVA%20FOUNDATION!5e1!3m2!1sen!2sin!4v1797425456084!5m2!1sen!2sin")" width="600" height="450" style="border:0;" allowfullscreen="" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" title="VEDHANTH JANASEVA FOUNDATION location on Google Maps"></iframe>
             </div>
         </div>
     </div>

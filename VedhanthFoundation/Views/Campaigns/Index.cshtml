@@ -18,7 +18,7 @@
     <div class="container">
         @if (Model.Campaigns.Items.Count == 0)
         {
-            <partial name="_EmptyState" model="@(("No live campaigns right now", "Approved campaigns appear here when they open. General donations can still be recorded.", "megaphone"))" />
+            <partial name="_EmptyState" model="@(("No open campaigns right now", "To support our welfare work today, call the office on +91-9724805192 or use the donate page.", "megaphone"))" />
             <div class="text-center mt-6">
                 <a class="btn btn--primary" href="/donate">Support general welfare work</a>
             </div>

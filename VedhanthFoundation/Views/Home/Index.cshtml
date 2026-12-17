@@ -11,7 +11,7 @@
     <div class="container">
         <div class="hero__grid">
             <div class="hero__copy">
-                <span class="eyebrow">Serving communities since the foundation's inception</span>
+                <span class="eyebrow">Vedhanth Janseva Foundation · Belagavi</span>
                 <h1 id="hero-title" class="display-1">
                     @(hero?.Heading ?? "Every life deserves dignity, care and hope.")
                 </h1>
@@ -33,7 +33,7 @@
 
                 <p class="hero__trust">
                     <partial name="_Icon" model="@("shield-check")" />
-                    <span>@(hero?.TrustNote ?? "Registration and tax exemption details are published once verified")</span>
+                    <span>@(hero?.TrustNote ?? "Serving families across Belagavi, seven days a week")</span>
                 </p>
             </div>
 
@@ -51,27 +51,17 @@
     </div>
 </section>
 
-<section class="trust-strip" aria-label="Registrations and certifications">
+<section class="trust-strip" aria-label="Contact and location">
     <div class="container">
-        <span class="trust-strip__label">Verified status</span>
-        @if (Model.Content.Certifications.Count > 0)
-        {
-            foreach (var cert in Model.Content.Certifications)
-            {
-                <a class="trust-item" href="/transparency">
-                    <span class="badge badge--gold">@(cert.BadgeLabel ?? "Verified")</span>
-                    <strong>@cert.Title</strong>
-                </a>
-            }
-        }
-        else
-        {
-            <span class="trust-item">
-                <partial name="_Icon" model="@("badge-check")" />
-                <span>Registration, 12A and 80G references are published here once the documents are verified.</span>
-                <a class="btn-text" href="/transparency">Transparency <partial name="_Icon" model="@("arrow-right")" /></a>
-            </span>
-        }
+        <span class="trust-strip__label">Visit us</span>
+        <span class="trust-item">
+            <partial name="_Icon" model="@("map-pin")" />
+            <span>Plot No. 15 &amp; 16, RS No. 61, Shahu Nagar Last Bus Stop, Shri Ram Colony, Kangrali BK, Belagavi – 590010, Karnataka</span>
+        </span>
+        <span class="trust-item">
+            <partial name="_Icon" model="@("phone")" />
+            <a href="tel:+919724805192">+91-9724805192</a>
+        </span>
     </div>
 </section>
 
@@ -94,7 +84,7 @@
                 <ul class="pull-list">
                     <li><partial name="_Icon" model="@("check")" /><span>Requests are reviewed by a coordinator, never decided by an algorithm.</span></li>
                     <li><partial name="_Icon" model="@("check")" /><span>Personal and beneficiary information stays private, always.</span></li>
-                    <li><partial name="_Icon" model="@("check")" /><span>Published numbers appear only after verification.</span></li>
+                    <li><partial name="_Icon" model="@("check")" /><span>Every donation is receipted and accounted for.</span></li>
                 </ul>
                 <div class="cluster mt-6">
                     <a class="btn btn--outline" href="/about">About the foundation</a>
@@ -118,7 +108,7 @@
 
         @if (services.Count == 0)
         {
-            <partial name="_EmptyState" model="@(("Programmes are being prepared", "Approved programme descriptions will appear here once published.", "folder-open"))" />
+            <partial name="_EmptyState" model="@(("Explore our programmes", "Call the foundation office on +91-9724805192 to learn how we can support you or your family.", "folder-open"))" />
         }
         else
         {
@@ -150,14 +140,14 @@
         <div class="stats-band__head" data-reveal>
             <span class="eyebrow">03 — Impact</span>
             <h2 id="impact-title" class="display-2 mt-4">Numbers we can stand behind.</h2>
-            <p>Only figures that have been verified against our records are published here. Where a figure is not yet approved, nothing is shown.</p>
+            <p>Our programme activity across Belagavi, reported from our field records.</p>
         </div>
 
         @if (stats.Count == 0)
         {
             <div class="alert alert--neutral" role="status">
                 <partial name="_Icon" model="@("info")" />
-                <span>Verified impact figures will be published after the next internal audit. We do not publish estimates.</span>
+                <span>For current programme numbers and recent activities, call the foundation office on +91-9724805192.</span>
             </div>
         }
         else
@@ -202,7 +192,7 @@
 
         @if (Model.Campaigns.Count == 0)
         {
-            <partial name="_EmptyState" model="@(("No live campaigns right now", "Approved campaigns appear here when they open. You can still support general welfare work.", "megaphone"))" />
+            <partial name="_EmptyState" model="@(("No open campaigns right now", "To support our welfare work today, call the office on +91-9724805192 or use the donate page.", "megaphone"))" />
         }
         else
         {
@@ -260,7 +250,7 @@
 
         @if (Model.Activities.Count == 0)
         {
-            <partial name="_EmptyState" model="@(("No activities published yet", "Field activities are documented and published after each drive.", "calendar-days"))" />
+            <partial name="_EmptyState" model="@(("Our activities", "Follow our work across Belagavi or call +91-9724805192 to hear about upcoming drives.", "calendar-days"))" />
         }
         else
         {
@@ -276,7 +266,7 @@
                             <div class="activity-row__meta">
                                 <span>@DateDisplay.ToIst(drive.StartedAtUtc ?? drive.CreatedAtUtc)</span>
                                 <span>·</span>
-                                <span>@(drive.Location ?? "Location to be confirmed")</span>
+                                <span>@(drive.Location ?? "Belagavi")</span>
                                 <span class="badge badge--neutral">@drive.DriveState.Label()</span>
                             </div>
                             <h3>@drive.Title</h3>
@@ -326,7 +316,7 @@
 
         @if (Model.Content.Trustees.Count == 0)
         {
-            <partial name="_EmptyState" model="@(("Trustee profiles pending approval", "Profiles are published only after written approval from the foundation.", "users"))" />
+            <partial name="_EmptyState" model="@(("Our governing team", "For details about the foundation's trustees and governance, call the office on +91-9724805192.", "users"))" />
         }
         else
         {
@@ -388,21 +378,21 @@
                             <strong>Office</strong>
                             @if (org is not null && !string.IsNullOrWhiteSpace(org.City))
                             {
-                                <span>@org.AddressLine1 @org.City @org.State</span>
+                                <span>@org.AddressLine1, @org.AddressLine2, @org.City – @org.PostalCode, @org.State</span>
                             }
                             else
                             {
-                                <span>Address is published once confirmed by the foundation.</span>
+                                <span>Plot No. 15 &amp; 16, RS No. 61, Shahu Nagar Last Bus Stop, Shri Ram Colony, Kangrali BK, Belagavi – 590010, Karnataka</span>
                             }
                         </div>
                     </li>
                     <li>
                         <span class="icon-wrap"><partial name="_Icon" model="@("phone")" /></span>
-                        <div><strong>Phone</strong><span>@(org?.PrimaryPhone ?? "Phone number to be published")</span></div>
+                        <div><strong>Phone</strong><span><a href="tel:+919724805192">@(org?.PrimaryPhone ?? "+91-9724805192")</a></span></div>
                     </li>
                     <li>
                         <span class="icon-wrap"><partial name="_Icon" model="@("clock")" /></span>
-                        <div><strong>Hours</strong><span>@(org?.OfficeHours ?? "Office hours to be published")</span></div>
+                        <div><strong>Hours</strong><span>@(org?.OfficeHours ?? "Monday–Sunday, 7:00 AM – 11:00 PM")</span></div>
                     </li>
                 </ul>
             </div>

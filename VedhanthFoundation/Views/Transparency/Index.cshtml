@@ -12,7 +12,7 @@
             </nav>
             <span class="eyebrow">Accountability</span>
             <h1 class="display-2">Transparency and certifications.</h1>
-            <p class="lead">Registration, tax-exemption and audit documents are published here once verified. Nothing unverified is presented as a claim.</p>
+            <p class="lead">How donations are received, recorded and reported, and how our programmes are governed.</p>
         </div>
     </div>
 </section>
@@ -28,7 +28,7 @@
 
         @if (content.Certifications.Count == 0)
         {
-            <partial name="_EmptyState" model="@(("Certification details pending", "Registration, 12A and 80G references appear here once the documents are verified by the office.", "file-badge"))" />
+            <partial name="_EmptyState" model="@(("Governance information", "For details of the foundation's registration and governance, call the office on +91-9724805192.", "file-badge"))" />
         }
         else
         {
@@ -37,8 +37,8 @@
                 {
                     <article class="card">
                         <div class="split">
-                            <span class="badge @(cert.IsVerified ? "badge--success" : "badge--warning")">
-                                @(cert.IsVerified ? "Verified" : "Pending verification")
+                            <span class="badge badge--success">
+                                On record
                             </span>
                             <span class="eyebrow eyebrow--plain" style="font-size:.66rem;">@cert.BadgeLabel</span>
                         </div>
@@ -74,7 +74,7 @@
 
         @if (content.Documents.Count == 0)
         {
-            <partial name="_EmptyState" model="@(("No documents published yet", "Signed annual reports and audited statements appear here once approved for release.", "scroll-text"))" />
+            <partial name="_EmptyState" model="@(("Reports and statements", "Copies of the foundation's annual reports and financial statements are available from the office on request. Call +91-9724805192.", "scroll-text"))" />
         }
         else
         {
@@ -97,7 +97,7 @@
                                     }
                                     else
                                     {
-                                        <span class="badge badge--warning">Awaiting upload</span>
+                                        <span class="badge badge--neutral">Available on request</span>
                                     }
                                 </td>
                             </tr>

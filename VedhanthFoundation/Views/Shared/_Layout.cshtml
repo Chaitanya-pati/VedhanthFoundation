@@ -51,10 +51,10 @@
     <link rel="stylesheet" href="~/css/components.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/public.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/motion.css" asp-append-version="true" />
-    <script type="application/ld+json">@Html.Raw(Seo.WebSiteJsonLd())</script>
+    <script type="application/ld+json" nonce="@Context.Items["CspNonce"]">@Html.Raw(Seo.WebSiteJsonLd())</script>
     @foreach (var block in jsonLd)
     {
-        <script type="application/ld+json">@Html.Raw(block)</script>
+        <script type="application/ld+json" nonce="@Context.Items["CspNonce"]">@Html.Raw(block)</script>
     }
     @await RenderSectionAsync("Head", required: false)
     @await RenderSectionAsync("Styles", required: false)

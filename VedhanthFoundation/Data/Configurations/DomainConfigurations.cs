@@ -135,7 +135,7 @@ public class VolunteerAttendanceConfiguration : IEntityTypeConfiguration<Volunte
         b.Property(x => x.Hours).HasPrecision(5, 2);
         b.HasIndex(x => new { x.VolunteerId, x.AttendanceDate });
         b.HasOne(x => x.Assignment).WithMany()
-            .HasForeignKey(x => x.AssignmentId).OnDelete(DeleteBehavior.SetNull);
+            .HasForeignKey(x => x.AssignmentId).OnDelete(DeleteBehavior.Restrict);
         b.HasOne(x => x.Drive).WithMany()
             .HasForeignKey(x => x.DriveId).OnDelete(DeleteBehavior.SetNull);
     }

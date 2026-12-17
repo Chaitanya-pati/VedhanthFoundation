@@ -142,7 +142,7 @@ const string CspPolicy =
     "default-src 'self'; " +
     "base-uri 'self'; object-src 'none'; frame-ancestors 'self'; form-action 'self'; " +
     "img-src 'self' data:; font-src 'self'; style-src 'self' 'unsafe-inline'; " +
-    "script-src 'self'; connect-src 'self'; media-src 'self'; manifest-src 'self'";
+    "script-src 'self'; connect-src 'self'; frame-src https://www.google.com https://maps.google.com; media-src 'self'; manifest-src 'self'";
 
 app.UseSerilogRequestLogging();
 
@@ -166,7 +166,9 @@ app.Use(async (context, next) =>
     headers["Permissions-Policy"] = "geolocation=(), microphone=(), camera=(), payment=(), usb=()";
     headers["Cross-Origin-Opener-Policy"] = "same-origin";
     headers["X-Permitted-Cross-Domain-Policies"] = "none";
-    headers["Content-Security-Policy"] = CspPolicy;
+    var cspNonce = Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(16));
+    context.Items["CspNonce"] = cspNonce;
+    headers["Content-Security-Policy"] = CspPolicy.Replace("script-src 'self';", $"script-src 'self' 'nonce-{cspNonce}';");
 
     var path = context.Request.Path.Value ?? string.Empty;
     if (IsNoIndexPath(path))

@@ -65,6 +65,19 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, IdentityR
         builder.Entity<IdentityRoleClaim<Guid>>().ToTable("RoleClaims");
         builder.Entity<IdentityUserToken<Guid>>().ToTable("UserTokens");
 
+        // Keep the composite primary keys on UserLogins and UserTokens inside
+        // SQL Server's 900-byte clustered index limit (128 nvarchar = 256 bytes).
+        builder.Entity<IdentityUserLogin<Guid>>(b =>
+        {
+            b.Property(x => x.LoginProvider).HasMaxLength(128);
+            b.Property(x => x.ProviderKey).HasMaxLength(128);
+        });
+        builder.Entity<IdentityUserToken<Guid>>(b =>
+        {
+            b.Property(x => x.LoginProvider).HasMaxLength(128);
+            b.Property(x => x.Name).HasMaxLength(128);
+        });
+
         // Soft-delete filters for every soft-deletable aggregate root.
         foreach (var entityType in builder.Model.GetEntityTypes())
         {
