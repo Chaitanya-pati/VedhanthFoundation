@@ -5,6 +5,113 @@
     const $ = (sel, root = document) => root.querySelector(sel);
     const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
 
+    /* Frontend error reporter ---------------------------------------------- */
+    (() => {
+        const seen = new Set();
+        const MAX_CARDS = 3;
+
+        const describe = (err) => {
+            if (!err) return "Unknown error";
+            if (typeof err === "string") return err;
+            const name = err.name || "Error";
+            const message = err.message || String(err);
+            return `${name}: ${message}`;
+        };
+
+        const ensureHost = () => {
+            let host = $("[data-error-log]");
+            if (!host) {
+                host = document.createElement("div");
+                host.className = "error-log";
+                host.setAttribute("data-error-log", "");
+                host.setAttribute("role", "alert");
+                host.setAttribute("aria-live", "assertive");
+                document.body.appendChild(host);
+            }
+            host.hidden = false;
+            return host;
+        };
+
+        const removeCard = (card) => {
+            if (card.dataset.errorKey) seen.delete(card.dataset.errorKey);
+            card.remove();
+            const host = $("[data-error-log]");
+            if (host && !host.children.length) host.hidden = true;
+        };
+
+        const render = (title, detail, source, key) => {
+            const host = ensureHost();
+            while (host.children.length >= MAX_CARDS) removeCard(host.firstElementChild);
+
+            const card = document.createElement("div");
+            card.className = "error-log__card";
+            card.dataset.errorKey = key;
+
+            const heading = document.createElement("p");
+            heading.className = "error-log__title";
+            heading.textContent = title;
+
+            const message = document.createElement("p");
+            message.className = "error-log__message";
+            message.textContent = "The page hit an unexpected error and stopped that action. Your form entries are still here — check the detail below, then try again or reload the page.";
+
+            const code = document.createElement("code");
+            code.className = "error-log__detail";
+            code.textContent = source ? `${detail} (${source})` : detail;
+
+            const actions = document.createElement("div");
+            actions.className = "error-log__actions";
+
+            const copyBtn = document.createElement("button");
+            copyBtn.type = "button";
+            copyBtn.className = "btn btn--ghost btn--sm";
+            copyBtn.textContent = "Copy details";
+            copyBtn.addEventListener("click", () => {
+                const text = `${title}\n${detail}${source ? `\n${source}` : ""}`;
+                const done = () => {
+                    copyBtn.textContent = "Copied";
+                    window.setTimeout(() => { copyBtn.textContent = "Copy details"; }, 1600);
+                };
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(text).then(done, () => { copyBtn.textContent = "Press Ctrl+C to copy"; });
+                }
+            });
+
+            const closeBtn = document.createElement("button");
+            closeBtn.type = "button";
+            closeBtn.className = "btn btn--ghost btn--sm";
+            closeBtn.textContent = "Dismiss";
+            closeBtn.addEventListener("click", () => removeCard(card));
+
+            actions.append(copyBtn, closeBtn);
+            card.append(heading, message, code, actions);
+            host.appendChild(card);
+            if (typeof card.scrollIntoView === "function") {
+                const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+                card.scrollIntoView({ block: "center", behavior: reduce ? "auto" : "smooth" });
+            }
+        };
+
+        const report = (title, err, source) => {
+            const detail = describe(err);
+            const key = `${title}|${detail}|${source || ""}`;
+            console.error(`[Vedhanth admin] ${title}: ${detail}${source ? ` (${source})` : ""}`, err);
+            if (seen.has(key)) return;
+            seen.add(key);
+            render(title, detail, source, key);
+        };
+
+        window.addEventListener("error", (event) => {
+            if (event.target && event.target !== window) return;
+            const where = event.filename ? `${event.filename.split("/").pop()}:${event.lineno}:${event.colno}` : "";
+            report("Something went wrong on this page", event.error || event.message || "Script error", where);
+        });
+
+        window.addEventListener("unhandledrejection", (event) => {
+            report("A background action failed", event.reason || "The request did not complete", "");
+        });
+    })();
+
     /* Collapsible sidebar groups ------------------------------------------ */
     const navKey = "vjf-admin-nav-groups";
     const shell = $("[data-admin-shell]");
@@ -227,8 +334,11 @@
 
     /* Coordinator repeater ------------------------------------------------- */
     $$("[data-repeater]").forEach((repeater) => {
-        const template = $("template[data-repeater-template]", repeater.closest("[data-repeater-wrap]") || repeater);
-        const addButton = $("[data-repeater-add]", repeater.closest("[data-repeater-wrap]") || repeater);
+        const scope = repeater.closest("[data-repeater-wrap]") || repeater;
+        const template = $("template[data-repeater-template]", scope);
+        const addButton = $("[data-repeater-add]", scope);
+        const status = $("[data-repeater-status]", scope);
+        const announce = (text) => { if (status) status.textContent = text; };
         const reindex = () => {
             $$("[data-repeater-row]", repeater).forEach((row, index) => {
                 $$("[name]", row).forEach((field) => {
@@ -246,6 +356,7 @@
                 if (!row) return;
                 repeater.appendChild(row);
                 reindex();
+                announce("Coordinator row added. Enter the coordinator name to continue.");
                 const first = $("input", row);
                 if (first) first.focus();
             });
@@ -258,10 +369,12 @@
             const rows = $$("[data-repeater-row]", repeater);
             if (rows.length <= 1) {
                 $$("input", row).forEach((input) => { input.value = ""; });
+                announce("Coordinator row cleared.");
                 return;
             }
             row.remove();
             reindex();
+            announce("Coordinator row removed.");
         });
     });
 

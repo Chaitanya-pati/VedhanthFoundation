@@ -139,53 +139,66 @@
                     <p class="form-section__desc">Add at least one coordinator and tick the volunteers joining. Search filters the volunteer list as you type.</p>
                 </div>
             </div>
-            <div data-repeater-wrap>
-                <fieldset class="field" style="border:0;padding:0;margin:0;">
-                    <legend class="field__label">Assigned coordinators</legend>
-                    <div class="repeater" data-repeater>
-                        @for (var i = 0; i < coordinatorCount; i++)
-                        {
-                            var existing = i < input.Coordinators.Count ? input.Coordinators[i] : null;
-                            <div class="repeater__row" data-repeater-row>
-                                <div class="field">
-                                    <label class="field__label" for="coord-name-@i">Name</label>
-                                    <input class="input" id="coord-name-@i" name="Drive.Coordinators[@i].DisplayName" value="@existing?.DisplayName" placeholder="Coordinator name" aria-label="Coordinator name" />
-                                </div>
-                                <div class="field">
-                                    <label class="field__label" for="coord-email-@i">Email</label>
-                                    <input class="input" id="coord-email-@i" name="Drive.Coordinators[@i].ContactEmail" value="@existing?.ContactEmail" placeholder="Email (optional)" type="email" aria-label="Coordinator email" />
-                                </div>
-                                <div class="field">
-                                    <label class="field__label" for="coord-role-@i">Responsibility</label>
-                                    <input class="input" id="coord-role-@i" name="Drive.Coordinators[@i].Responsibility" value="@existing?.Responsibility" placeholder="Role (optional)" aria-label="Coordinator responsibility" />
-                                </div>
-                                <button type="button" class="repeater__remove" data-repeater-remove aria-label="Remove this coordinator row">Remove</button>
-                            </div>
-                        }
+            <div class="form-fieldset" role="group" aria-labelledby="drive-coordinators-title" data-repeater-wrap>
+                <div class="form-fieldset__head">
+                    <h3 class="form-fieldset__title" id="drive-coordinators-title">Assigned coordinators</h3>
+                    <span class="form-fieldset__hint">A name is enough. Email and responsibility are optional.</span>
+                </div>
+                <div class="repeater" data-repeater>
+                    <div class="repeater__labels" aria-hidden="true">
+                        <span>Name</span>
+                        <span>Email</span>
+                        <span>Responsibility</span>
+                        <span></span>
                     </div>
+                    @for (var i = 0; i < coordinatorCount; i++)
+                    {
+                        var existing = i < input.Coordinators.Count ? input.Coordinators[i] : null;
+                        <div class="repeater__row" data-repeater-row>
+                            <div class="field">
+                                <label class="field__label" for="coord-name-@i">Name</label>
+                                <input class="input" id="coord-name-@i" name="Drive.Coordinators[@i].DisplayName" value="@existing?.DisplayName" placeholder="e.g. Anita" aria-label="Coordinator name" />
+                            </div>
+                            <div class="field">
+                                <label class="field__label" for="coord-email-@i">Email</label>
+                                <input class="input" id="coord-email-@i" name="Drive.Coordinators[@i].ContactEmail" value="@existing?.ContactEmail" placeholder="Optional" type="email" aria-label="Coordinator email" />
+                            </div>
+                            <div class="field">
+                                <label class="field__label" for="coord-role-@i">Responsibility</label>
+                                <input class="input" id="coord-role-@i" name="Drive.Coordinators[@i].Responsibility" value="@existing?.Responsibility" placeholder="Optional" aria-label="Coordinator responsibility" />
+                            </div>
+                            <button type="button" class="repeater__remove" data-repeater-remove aria-label="Remove this coordinator row">Remove</button>
+                        </div>
+                    }
+                </div>
+                <div class="form-fieldset__foot">
                     <button type="button" class="btn btn--ghost btn--sm repeater__add" data-repeater-add>+ Add another coordinator</button>
-                </fieldset>
+                </div>
+                <p class="repeater__status" role="status" aria-live="polite" data-repeater-status></p>
                 <template data-repeater-template>
                     <div class="repeater__row" data-repeater-row>
                         <div class="field">
                             <label class="field__label" for="coord-name-__index__">Name</label>
-                            <input class="input" id="coord-name-__index__" name="Drive.Coordinators[__index__].DisplayName" value="" placeholder="Coordinator name" aria-label="Coordinator name" />
+                            <input class="input" id="coord-name-__index__" name="Drive.Coordinators[__index__].DisplayName" value="" placeholder="e.g. Anita" aria-label="Coordinator name" />
                         </div>
                         <div class="field">
                             <label class="field__label" for="coord-email-__index__">Email</label>
-                            <input class="input" id="coord-email-__index__" name="Drive.Coordinators[__index__].ContactEmail" value="" placeholder="Email (optional)" type="email" aria-label="Coordinator email" />
+                            <input class="input" id="coord-email-__index__" name="Drive.Coordinators[__index__].ContactEmail" value="" placeholder="Optional" type="email" aria-label="Coordinator email" />
                         </div>
                         <div class="field">
                             <label class="field__label" for="coord-role-__index__">Responsibility</label>
-                            <input class="input" id="coord-role-__index__" name="Drive.Coordinators[__index__].Responsibility" value="" placeholder="Role (optional)" aria-label="Coordinator responsibility" />
+                            <input class="input" id="coord-role-__index__" name="Drive.Coordinators[__index__].Responsibility" value="" placeholder="Optional" aria-label="Coordinator responsibility" />
                         </div>
                         <button type="button" class="repeater__remove" data-repeater-remove aria-label="Remove this coordinator row">Remove</button>
                     </div>
                 </template>
             </div>
 
-            <fieldset class="field" style="border:0;padding:0;margin:0;" data-filter-scope>
-                <legend class="field__label">Assigned volunteers</legend>
+            <div class="form-fieldset" role="group" aria-labelledby="drive-volunteers-title" data-filter-scope>
+                <div class="form-fieldset__head">
+                    <h3 class="form-fieldset__title" id="drive-volunteers-title">Assigned volunteers</h3>
+                    <span class="form-fieldset__hint">Tick everyone taking part.</span>
+                </div>
                 @if (volunteers.Count > 0)
                 {
                     <div class="pick-toolbar">
@@ -211,7 +224,7 @@
                 {
                     <p class="pick-empty">No active volunteers yet. Add volunteers first, then assign them to activities.</p>
                 }
-            </fieldset>
+            </div>
         </section>
 
         <section class="form-section" aria-labelledby="drive-sec-notes">

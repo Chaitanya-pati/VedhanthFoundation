@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex, nofollow" />
+<title>Activity form verification</title>
+<link rel="stylesheet" href="/css/tokens.css" />
+<link rel="stylesheet" href="/css/components.css" />
+<link rel="stylesheet" href="/css/admin.css" />
+</head>
+<body class="admin-body">
+<div class="admin-shell" data-admin-shell>
+<aside class="admin-sidebar" aria-hidden="true"></aside>
+<div class="admin-main">
+<main class="admin-content">
+<div class="error-log" data-error-log role="alert" aria-live="assertive" hidden></div>
+<form class="form-layout" data-validate novalidate>
+<div class="form-layout__main">
+<section class="form-section" aria-labelledby="drive-sec-people">
+    <div class="form-section__head">
+        <span class="form-section__step" aria-hidden="true">04</span>
+        <div class="form-section__titles">
+            <h2 class="form-section__title" id="drive-sec-people">People</h2>
+            <p class="form-section__desc">Add at least one coordinator and tick the volunteers joining. Search filters the volunteer list as you type.</p>
+        </div>
+    </div>
+    <div class="form-fieldset" role="group" aria-labelledby="drive-coordinators-title" data-repeater-wrap>
+        <div class="form-fieldset__head">
+            <h3 class="form-fieldset__title" id="drive-coordinators-title">Assigned coordinators</h3>
+            <span class="form-fieldset__hint">A name is enough. Email and responsibility are optional.</span>
+        </div>
+        <div class="repeater" data-repeater>
+            <div class="repeater__labels" aria-hidden="true"><span>Name</span><span>Email</span><span>Responsibility</span><span></span></div>
+            <div class="repeater__row" data-repeater-row>
+                <div class="field"><label class="field__label" for="coord-name-0">Name</label><input class="input" id="coord-name-0" name="Drive.Coordinators[0].DisplayName" value="dfasfdas" placeholder="e.g. Anita" aria-label="Coordinator name" /></div>
+                <div class="field"><label class="field__label" for="coord-email-0">Email</label><input class="input" id="coord-email-0" name="Drive.Coordinators[0].ContactEmail" value="" placeholder="Optional" type="email" aria-label="Coordinator email" /></div>
+                <div class="field"><label class="field__label" for="coord-role-0">Responsibility</label><input class="input" id="coord-role-0" name="Drive.Coordinators[0].Responsibility" value="" placeholder="Optional" aria-label="Coordinator responsibility" /></div>
+                <button type="button" class="repeater__remove" data-repeater-remove aria-label="Remove this coordinator row">Remove</button>
+            </div>
+            <div class="repeater__row" data-repeater-row>
+                <div class="field"><label class="field__label" for="coord-name-1">Name</label><input class="input" id="coord-name-1" name="Drive.Coordinators[1].DisplayName" value="fsd" placeholder="e.g. Anita" aria-label="Coordinator name" /></div>
+                <div class="field"><label class="field__label" for="coord-email-1">Email</label><input class="input" id="coord-email-1" name="Drive.Coordinators[1].ContactEmail" value="" placeholder="Optional" type="email" aria-label="Coordinator email" /></div>
+                <div class="field"><label class="field__label" for="coord-role-1">Responsibility</label><input class="input" id="coord-role-1" name="Drive.Coordinators[1].Responsibility" value="" placeholder="Optional" aria-label="Coordinator responsibility" /></div>
+                <button type="button" class="repeater__remove" data-repeater-remove aria-label="Remove this coordinator row">Remove</button>
+            </div>
+        </div>
+        <div class="form-fieldset__foot"><button type="button" class="btn btn--ghost btn--sm repeater__add" data-repeater-add>+ Add another coordinator</button></div>
+        <p class="repeater__status" role="status" aria-live="polite" data-repeater-status></p>
+        <template data-repeater-template>
+            <div class="repeater__row" data-repeater-row>
+                <div class="field"><label class="field__label" for="coord-name-__index__">Name</label><input class="input" id="coord-name-__index__" name="Drive.Coordinators[__index__].DisplayName" value="" placeholder="e.g. Anita" aria-label="Coordinator name" /></div>
+                <div class="field"><label class="field__label" for="coord-email-__index__">Email</label><input class="input" id="coord-email-__index__" name="Drive.Coordinators[__index__].ContactEmail" value="" placeholder="Optional" type="email" aria-label="Coordinator email" /></div>
+                <div class="field"><label class="field__label" for="coord-role-__index__">Responsibility</label><input class="input" id="coord-role-__index__" name="Drive.Coordinators[__index__].Responsibility" value="" placeholder="Optional" aria-label="Coordinator responsibility" /></div>
+                <button type="button" class="repeater__remove" data-repeater-remove aria-label="Remove this coordinator row">Remove</button>
+            </div>
+        </template>
+    </div>
+    <div class="form-fieldset" role="group" aria-labelledby="drive-volunteers-title" data-filter-scope>
+        <div class="form-fieldset__head"><h3 class="form-fieldset__title" id="drive-volunteers-title">Assigned volunteers</h3><span class="form-fieldset__hint">Tick everyone taking part.</span></div>
+        <div class="pick-toolbar"><input class="input" type="search" placeholder="Search volunteers by name or city" aria-label="Search volunteers" /><div class="pick-toolbar__meta"><span class="pick-toolbar__count">3 available</span><button type="button" class="btn btn--ghost btn--sm">Select shown</button></div></div>
+        <div class="pick-list" id="drive-volunteer-list">
+            <label class="pick-item"><input type="checkbox" /><span>Asha Patil <small>Belagavi</small></span></label>
+            <label class="pick-item"><input type="checkbox" /><span>Ravi Kulkarni <small>Belagavi</small></span></label>
+            <label class="pick-item"><input type="checkbox" /><span>Meera Joshi <small>Dharwad</small></span></label>
+        </div>
+    </div>
+</section>
+<section class="form-section" aria-labelledby="drive-sec-story">
+    <div class="form-section__head"><span class="form-section__step" aria-hidden="true">03</span><div class="form-section__titles"><h2 class="form-section__title" id="drive-sec-story">Story and cover image</h2></div></div>
+    <div class="field"><div class="field__label-row"><label class="field__label" for="drive-summary">Public summary</label><span class="field__counter">0 / 1000</span></div><textarea class="textarea" id="drive-summary" rows="3" placeholder="One or two sentences describing the activity."></textarea></div>
+</section>
+<div><button type="button" id="boom" class="btn btn--ghost">Trigger error</button></div>
+</div>
+<aside class="form-layout__aside"><div class="summary-card"><p class="summary-card__eyebrow">Quick guide</p><h2>Only the title is required</h2></div></aside>
+</form>
+</main>
+</div>
+</div>
+<script src="/js/site.js"></script>
+<script src="/js/admin.js"></script>
+<script src="/js/__harness-boom.js"></script>
+</body>
+</html>

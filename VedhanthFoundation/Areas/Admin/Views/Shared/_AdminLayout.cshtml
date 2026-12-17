@@ -218,6 +218,7 @@
             </header>
 
             <main class="admin-content" id="admin-main">
+                <div class="error-log" data-error-log role="alert" aria-live="assertive" hidden></div>
                 @if (TempData["AdminSuccess"] is string ok)
                 {
                     <div class="alert alert--success" role="status">@ok</div>
