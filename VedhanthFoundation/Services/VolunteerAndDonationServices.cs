@@ -172,7 +172,7 @@ public class DonationService : IDonationService
     public async Task<DonationResult> RecordAsync(DonationInput input, CancellationToken ct = default)
     {
         if (input.Amount <= 0) return DonationResult.Fail("Please enter a donation amount greater than zero.");
-        if (input.Amount > 10_000_000m) return DonationResult.Fail("For donations above INR 1,00,00,000 please contact the office directly.");
+        if (input.Amount > 10_000_000m) return DonationResult.Fail("For donations above ₹1,00,00,000 please contact the office directly.");
         if (string.IsNullOrWhiteSpace(input.DonorName) && !input.IsAnonymous)
             return DonationResult.Fail("Please enter the donor name, or choose to donate anonymously.");
 
@@ -219,7 +219,7 @@ public class DonationService : IDonationService
             await _db.SaveChangesAsync(ct);
 
             await _audit.LogAsync(AuditAction.Create, nameof(Donation), donation.Id.ToString(),
-                $"Donation intent {receiptNumber} for {input.Amount:0.00} INR recorded as pending", ct: ct);
+                $"Donation intent {receiptNumber} for ₹{input.Amount:0.00} recorded as pending", ct: ct);
 
             return DonationResult.Ok(receiptNumber);
         }

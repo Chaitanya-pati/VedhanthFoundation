@@ -54,6 +54,9 @@ public class TransparencyPageViewModel
 public class ContactPageViewModel
 {
     public ContactContent Content { get; set; } = null!;
+
+    /// <summary>Bound by the inquiry form rendered on the contact page.</summary>
+    public VedhanthFoundation.Services.InquiryInput Inquiry { get; set; } = new();
 }
 
 public class GalleryPageViewModel
@@ -242,8 +245,8 @@ public class VolunteerFormModel
 
 public class DonationFormModel
 {
-    [Range(1, 10000000, ErrorMessage = "Enter an amount between INR 1 and INR 1,00,00,000.")]
-    [Display(Name = "Amount (INR)")]
+    [Range(1, 10000000, ErrorMessage = "Enter an amount between ₹1 and ₹1,00,00,000.")]
+    [Display(Name = "Amount (₹)")]
     public decimal Amount { get; set; } = 1000m;
 
     public Guid? CampaignId { get; set; }

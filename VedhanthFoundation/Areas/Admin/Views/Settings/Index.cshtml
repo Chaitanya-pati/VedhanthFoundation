@@ -1,0 +1,107 @@
+@model VedhanthFoundation.Areas.Admin.Models.SettingsViewModel
+@{
+    var email = Model.Email;
+}
+
+<div class="admin-head">
+    <div class="admin-head__text">
+        <p class="admin-head__eyebrow">Configuration</p>
+        <h1 class="admin-head__title">App settings</h1>
+        <p class="admin-head__lede">
+            Outgoing email is used to deliver website inquiries and to send each inquirer a thank-you message.
+            Enter the professional email account and password here; nothing is stored with inquiries themselves.
+        </p>
+    </div>
+</div>
+
+<div class="admin-detail-grid">
+    <section class="admin-detail-card">
+        <h2>Email account (SMTP)</h2>
+        <p class="admin-detail-card__lede">
+            Create the professional email account with your hosting provider first (for example
+            <span class="text-nowrap">office&#64;yourdomain.org</span>), then enter its host, account and password here.
+            Gmail and similar providers may need an app password instead of the sign-in password.
+        </p>
+
+        <form method="post" action="/admin/settings/email" class="stack" novalidate>
+            @Html.AntiForgeryToken()
+            <div class="form-grid">
+                <div class="field field--half">
+                    <label class="field__label" asp-for="Email.SmtpHost">SMTP host</label>
+                    <input class="input" asp-for="Email.SmtpHost" placeholder="mail.yourdomain.org" />
+                    <span asp-validation-for="Email.SmtpHost" class="field-error"></span>
+                </div>
+                <div class="field field--half">
+                    <label class="field__label" asp-for="Email.SmtpPort">SMTP port</label>
+                    <input class="input" asp-for="Email.SmtpPort" type="number" min="1" max="65535" />
+                    <span asp-validation-for="Email.SmtpPort" class="field-error"></span>
+                    <p class="field__hint">587 is the usual port with SSL or STARTTLS.</p>
+                </div>
+                <div class="field field--half">
+                    <label class="field__label" asp-for="Email.SmtpUsername">Email account (username)</label>
+                    <input class="input" asp-for="Email.SmtpUsername" autocomplete="off" placeholder="office@yourdomain.org" />
+                    <span asp-validation-for="Email.SmtpUsername" class="field-error"></span>
+                </div>
+                <div class="field field--half">
+                    <label class="field__label" asp-for="NewPassword">@(string.IsNullOrWhiteSpace(email.SmtpPassword) ? "Password" : "Replace password (leave blank to keep)")</label>
+                    <input class="input" asp-for="NewPassword" type="password" autocomplete="new-password" />
+                    <span asp-validation-for="NewPassword" class="field-error"></span>
+                    @if (!string.IsNullOrWhiteSpace(email.SmtpPassword))
+                    {
+                        <p class="field__hint">A password is saved. Type a new one only to replace it.</p>
+                    }
+                </div>
+                <div class="field field--half">
+                    <label class="field__label" asp-for="Email.FromAddress">From address</label>
+                    <input class="input" asp-for="Email.FromAddress" placeholder="office@yourdomain.org" />
+                    <span asp-validation-for="Email.FromAddress" class="field-error"></span>
+                </div>
+                <div class="field field--half">
+                    <label class="field__label" asp-for="Email.FromName">From name</label>
+                    <input class="input" asp-for="Email.FromName" />
+                </div>
+                <div class="field">
+                    <label class="field__label" asp-for="Email.InquiryRecipient">Where inquiries are sent</label>
+                    <input class="input" asp-for="Email.InquiryRecipient" placeholder="Leave empty to deliver to the email account above" />
+                    <p class="field__hint">The office address that receives every website inquiry.</p>
+                </div>
+                <div class="checkbox">
+                    <input asp-for="Email.UseSsl" type="checkbox" />
+                    <label asp-for="Email.UseSsl">Use SSL / secure connection</label>
+                </div>
+            </div>
+            <div class="form-actions">
+                <button type="submit" class="btn btn--primary">Save email settings</button>
+            </div>
+        </form>
+    </section>
+
+    <aside class="admin-detail-card admin-detail-card--pending">
+        <h2>Test the connection</h2>
+        <p>Send one test email to confirm the account works before inquiries depend on it.</p>
+        <form method="post" action="/admin/settings/email/test" class="stack" novalidate>
+            @Html.AntiForgeryToken()
+            <div class="field">
+                <label class="field__label" for="test-recipient">Send test to</label>
+                <input class="input" id="test-recipient" name="testRecipient" type="email"
+                       value="@(string.IsNullOrWhiteSpace(email.EffectiveInquiryRecipient) ? "" : email.EffectiveInquiryRecipient)" />
+            </div>
+            <button type="submit" class="btn btn--secondary">Send test email</button>
+        </form>
+        <div class="settings-status">
+            <h3>Status</h3>
+            <p>
+                @if (email.IsConfigured)
+                {
+                    <span class="badge badge--success">Configured</span>
+                    <span class="settings-status__detail">Inquiries are delivered to <strong>@email.EffectiveInquiryRecipient</strong>.</span>
+                }
+                else
+                {
+                    <span class="badge badge--warning">Not configured</span>
+                    <span class="settings-status__detail">Inquiries submitted on the website are stored, but no email will go out until the account above is complete.</span>
+                }
+            </p>
+        </div>
+    </aside>
+</div>

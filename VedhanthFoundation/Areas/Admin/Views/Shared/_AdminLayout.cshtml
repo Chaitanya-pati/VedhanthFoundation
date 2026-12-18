@@ -150,6 +150,15 @@
                         <span class="admin-nav__text">Audit trail</span>
                     </a>
                 }
+
+                @if (User.HasClaim("permission", AdminPermissions.UsersAdminister))
+                {
+                    <span class="admin-nav__label">System</span>
+                    <a href="/admin/settings" class="@NavLinkClass("/admin/settings")" aria-current="@NavCurrentLink("/admin/settings")" title="App settings">
+                        @await Html.PartialAsync("_Icon", "settings")
+                        <span class="admin-nav__text">App settings</span>
+                    </a>
+                }
             </nav>
 
             <div class="admin-sidebar__foot">

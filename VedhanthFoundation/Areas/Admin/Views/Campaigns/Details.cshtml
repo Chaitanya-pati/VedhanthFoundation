@@ -47,7 +47,7 @@
         <img src="@cover" alt="@(Model.CoverMedia?.AltText ?? Model.Title)" width="640" height="360" style="width:100%;max-width:640px;height:auto;border-radius:var(--r-sm);border:1px solid var(--admin-border);margin-bottom:var(--sp-4);" />
         <dl class="admin-detail-list">
             <div><dt>Slug</dt><dd>/campaigns/@Model.Slug</dd></div>
-            <div><dt>Raised / target</dt><dd>INR @Model.RaisedAmount.ToString("N2") / INR @Model.TargetAmount.ToString("N2")</dd></div>
+            <div><dt>Raised / target</dt><dd>₹@Model.RaisedAmount.ToString("N2") / ₹@Model.TargetAmount.ToString("N2")</dd></div>
             <div><dt>Starts</dt><dd>@(Model.StartsAtUtc?.ToString("d MMM yyyy, HH:mm") + " UTC" ?? "—")</dd></div>
             <div><dt>Ends</dt><dd>@(Model.EndsAtUtc?.ToString("d MMM yyyy, HH:mm") + " UTC" ?? "—")</dd></div>
             <div><dt>Website order</dt><dd>@(Model.DisplayOrder == 0 ? "After ordered items" : Model.DisplayOrder.ToString())</dd></div>

@@ -266,8 +266,8 @@
         const money = (value) => {
             const number = Number(value);
             return Number.isFinite(number) && number > 0
-                ? "INR " + number.toLocaleString("en-IN", { maximumFractionDigits: 2 })
-                : "INR —";
+                ? "₹" + number.toLocaleString("en-IN", { maximumFractionDigits: 2 })
+                : "₹—";
         };
         const update = () => {
             const set = (key, value) => {
@@ -302,8 +302,8 @@
         const money = (value) => {
             const number = Number(value);
             return Number.isFinite(number) && number > 0
-                ? "INR " + number.toLocaleString("en-IN", { maximumFractionDigits: 0 })
-                : "INR 0";
+                ? "₹" + number.toLocaleString("en-IN", { maximumFractionDigits: 0 })
+                : "₹0";
         };
         const update = () => {
             const set = (key, value) => {

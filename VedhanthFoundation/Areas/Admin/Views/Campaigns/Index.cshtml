@@ -138,7 +138,7 @@ else
                         </td>
                         <td><span class="badge @StateClass(row.CampaignState)">@row.CampaignState</span></td>
                         <td><span class="badge @(row.Status == ContentStatus.Published ? "badge--success" : "badge--neutral")">@row.Status</span></td>
-                        <td class="cell-num">INR @row.RaisedAmount.ToString("N0") / @row.TargetAmount.ToString("N0")</td>
+                        <td class="cell-num">₹@row.RaisedAmount.ToString("N0") / ₹@row.TargetAmount.ToString("N0")</td>
                         <td>@(row.ShowOnWebsite ? "Shown" : "Hidden")</td>
                         <td class="cell-num">@(row.DisplayOrder == 0 ? "—" : row.DisplayOrder.ToString())</td>
                         <td>

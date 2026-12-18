@@ -17,7 +17,7 @@
 
     function formatValue(value, format) {
         if (value === null || value === undefined) return '—';
-        return format === 'currency' ? 'INR ' + inr.format(value) : inr.format(value);
+        return format === 'currency' ? '₹' + inr.format(value) : inr.format(value);
     }
 
     function parse(card) {

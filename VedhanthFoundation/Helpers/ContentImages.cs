@@ -162,7 +162,7 @@ public static class ContentImages
         return string.Concat(parts[0][0], parts[^1][0]).ToUpperInvariant();
     }
 
-    public static string Money(decimal amount) => "INR " + amount.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("en-IN"));
+    public static string Money(decimal amount) => "₹" + amount.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("en-IN"));
 }
 
 public static class DateDisplay

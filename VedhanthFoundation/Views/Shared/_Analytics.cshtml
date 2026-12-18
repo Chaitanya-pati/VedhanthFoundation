@@ -1,0 +1,64 @@
+@using System.Text.RegularExpressions
+@inject Microsoft.Extensions.Options.IOptions<AnalyticsOptions> Analytics
+@{
+    var options = Analytics.Value;
+    var ga4 = options.Ga4MeasurementId?.Trim() ?? "";
+    var gtm = options.GtmContainerId?.Trim() ?? "";
+    if (!Regex.IsMatch(ga4, "^G-[A-Z0-9]{4,24}$")) ga4 = "";
+    if (!Regex.IsMatch(gtm, "^GTM-[A-Z0-9]{4,24}$")) gtm = "";
+    var hasGa4 = options.Enabled && ga4.Length > 0;
+    var hasGtm = options.Enabled && gtm.Length > 0;
+    var requireConsent = options.RequireConsent;
+    var trackOutbound = options.TrackOutboundLinks;
+}
+@if (hasGa4 || hasGtm)
+{
+    var nonce = Context.Items["CspNonce"] as string;
+    <script nonce="@nonce">
+        window.dataLayer = window.dataLayer || [];
+        function gtag() { window.dataLayer.push(arguments); }
+        window.gtag = gtag;
+        window.vjfAnalytics = {
+            ga4: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(hasGa4 ? ga4 : "")),
+            gtm: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(hasGtm ? gtm : "")),
+            requireConsent: @(requireConsent ? "true" : "false"),
+            trackOutbound: @(trackOutbound ? "true" : "false")
+        };
+        (function () {
+            var config = window.vjfAnalytics;
+            function load() {
+                if (window.__vjfAnalyticsLoaded) return;
+                window.__vjfAnalyticsLoaded = true;
+                gtag("js", new Date());
+                if (config.requireConsent) gtag("consent", "update", { analytics_storage: "granted" });
+                if (config.ga4) {
+                    gtag("config", config.ga4, { anonymize_ip: true });
+                    var ga = document.createElement("script");
+                    ga.async = true;
+                    ga.src = "https://www.googletagmanager.com/gtag/js?id=" + encodeURIComponent(config.ga4);
+                    document.head.appendChild(ga);
+                }
+                if (config.gtm) {
+                    gtag("config", config.gtm);
+                    var s = document.createElement("script");
+                    s.async = true;
+                    s.src = "https://www.googletagmanager.com/gtm.js?id=" + encodeURIComponent(config.gtm);
+                    document.head.appendChild(s);
+                }
+            }
+            if (config.requireConsent) {
+                gtag("consent", "default", { analytics_storage: "denied", ad_storage: "denied" });
+                var granted = false;
+                try { granted = window.localStorage.getItem("vjf-analytics-consent") === "granted"; } catch (e) { }
+                window.vjfSetAnalyticsConsent = function (allow) {
+                    try { window.localStorage.setItem("vjf-analytics-consent", allow ? "granted" : "denied"); } catch (e) { }
+                    if (allow) load();
+                };
+                if (granted) load();
+            } else {
+                load();
+            }
+        })();
+    </script>
+    <script src="~/js/analytics.js" asp-append-version="true" defer></script>
+}

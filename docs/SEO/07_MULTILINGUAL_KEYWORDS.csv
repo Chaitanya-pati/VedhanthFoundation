@@ -1,0 +1,39 @@
+Language,Locale,Keyword,English Meaning,Category,Intent,Status,Notes
+English,en-IN,ngo in belagavi,NGO in Belagavi,NGO/Organization,Commercial,Active,Current site language
+English,en-IN,old age home belagavi,Old age home in Belagavi,Elderly Care,Commercial,Active,Service page opportunity
+English,en-IN,donate to ngo belagavi,Donate to NGO in Belagavi,Donation,Transactional,Active,Active /donate page
+English,en-IN,volunteer belagavi,Volunteer in Belagavi,Volunteer,Transactional,Active,Active /volunteer page
+English,en-IN,education support belagavi,Education support in Belagavi,Education,Informational,Active,Service page
+English,en-IN,child welfare ngo belagavi,Child welfare NGO in Belagavi,Child Welfare,Commercial,Active,Service page
+English,en-IN,csr partnership belagavi,CSR partnership in Belagavi,CSR,Commercial,Active,Active /contact page
+Kannada,kn-IN,ಬೆಳಗಾವಿಯಲ್ಲಿ ಎನ್‌ಜಿಒ,NGO in Belagavi,NGO/Organization,Commercial,Future-draft,Requires native review and genuine kn-IN pages before hreflang
+Kannada,kn-IN,ಬೆಳಗಾವಿಯಲ್ಲಿ ವೃದ್ಧರ ಆಶ್ರಮ,Old age home in Belagavi,Elderly Care,Commercial,Future-draft,Requires native review
+Kannada,kn-IN,ಬೆಳಗಾವಿಯಲ್ಲಿ ದಾನ ಮಾಡಿ,Donate in Belagavi,Donation,Transactional,Future-draft,Requires native review
+Kannada,kn-IN,ಬೆಳಗಾವಿಯಲ್ಲಿ ಸ್ವಯಂಸೇವಕರಾಗಿ,Volunteer in Belagavi,Volunteer,Transactional,Future-draft,Requires native review
+Kannada,kn-IN,ಮಕ್ಕಳ ಕಲ್ಯಾಣ ಎನ್‌ಜಿಒ,Child welfare NGO,Child Welfare,Commercial,Future-draft,Requires native review
+Kannada,kn-IN,ಶಿಕ್ಷಣ ಸಹಾಯ ಬೆಳಗಾವಿ,Education support Belagavi,Education,Informational,Future-draft,Requires native review
+Kannada,kn-IN,ಆರೋಗ್ಯ ಶಿಬಿರ ಬೆಳಗಾವಿ,Health camp Belagavi,Healthcare,Informational,Future-draft,Requires native review
+Kannada,kn-IN,ವೃದ್ಧರ ಆರೈಕೆ ಸೇವೆ,Elderly care service,Elderly Care,Commercial,Future-draft,Requires native review
+Kannada,kn-IN,ದತ್ತು ಮಕ್ಕಳ ನೆರವು,Support for orphan children,Child Welfare,Informational,Future-draft,Requires native review
+Kannada,kn-IN,ಒಣ ಆಹಾರ ದಾನ,Food donation,Donation,Transactional,Future-draft,Requires native review
+Kannada,kn-IN,ವಿದ್ಯಾರ್ಥಿ ವಿದ್ಯಾರ್ಥಿವೇತನ,Student scholarship,Education,Informational,Future-draft,Requires native review
+Kannada,kn-IN,ಸಿಎಸ್‌ಆರ್ ಪಾಲುದಾರಿಕೆ,CSR partnership,CSR,Commercial,Future-draft,Requires native review
+Kannada,kn-IN,80ಜಿ ದಾನ,80G donation,Donation/80G,Transactional,Future-draft,Requires native review
+Kannada,kn-IN,ಬೆಳಗಾವಿ ಸಮಾಜಸೇವಾ ಸಂಸ್ಥೆ,Belagavi social service organization,Social Welfare,Commercial,Future-draft,Requires native review
+Marathi,mr-IN,बेळगावीतील एनजीओ,NGO in Belagavi,NGO/Organization,Commercial,Future-draft,Requires native review and genuine mr-IN pages before hreflang
+Marathi,mr-IN,बेळगावीतील वृद्धाश्रम,Old age home in Belagavi,Elderly Care,Commercial,Future-draft,Requires native review
+Marathi,mr-IN,बेळगावीत दान करा,Donate in Belagavi,Donation,Transactional,Future-draft,Requires native review
+Marathi,mr-IN,बेळगावीत स्वयंसेवक व्हा,Volunteer in Belagavi,Volunteer,Transactional,Future-draft,Requires native review
+Marathi,mr-IN,बालकल्याण एनजीओ,Child welfare NGO,Child Welfare,Commercial,Future-draft,Requires native review
+Marathi,mr-IN,शिक्षण मदत बेळगावी,Education support Belagavi,Education,Informational,Future-draft,Requires native review
+Marathi,mr-IN,आरोग्य शिबिर बेळगावी,Health camp Belagavi,Healthcare,Informational,Future-draft,Requires native review
+Marathi,mr-IN,वृद्धांची काळजी सेवा,Elderly care service,Elderly Care,Commercial,Future-draft,Requires native review
+Marathi,mr-IN,अनाथ मुलांना मदत,Support for orphan children,Child Welfare,Informational,Future-draft,Requires native review
+Marathi,mr-IN,अन्नदान मोहीम,Food donation drive,Donation,Transactional,Future-draft,Requires native review
+Marathi,mr-IN,विद्यार्थी शिष्यवृत्ती,Student scholarship,Education,Informational,Future-draft,Requires native review
+Marathi,mr-IN,सीएसआर भागीदारी,CSR partnership,CSR,Commercial,Future-draft,Requires native review
+Marathi,mr-IN,80जी देणगी,80G donation,Donation/80G,Transactional,Future-draft,Requires native review
+Marathi,mr-IN,बेळगावी सामाजिक सेवा संस्था,Belagavi social service organization,Social Welfare,Commercial,Future-draft,Requires native review
+Hindi,hi-IN,बेलगावी में एनजीओ,NGO in Belagavi,NGO/Organization,Commercial,Future-draft,Out-of-region language; low priority; do not auto-generate
+Hindi,hi-IN,बुजुर्गों की देखभाल,Old age care,Elderly Care,Informational,Future-draft,Low local relevance; only with genuine content
+Hindi,hi-IN,दान करें,Donate,Donation,Transactional,Future-draft,Only with genuine content

@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Options;
@@ -25,6 +26,18 @@ public sealed class SiteSeoOptions
 
     /// <summary>State or region that pairs with the locality.</summary>
     public string? Region { get; set; }
+
+    /// <summary>Optional Google Search Console verification token.</summary>
+    public string? GoogleSiteVerification { get; set; }
+
+    /// <summary>Optional Bing Webmaster Tools verification token.</summary>
+    public string? BingSiteVerification { get; set; }
+
+    /// <summary>Opt-in to the non-ranking /llms.txt summary route.</summary>
+    public bool EnableLlmsTxt { get; set; }
+
+    /// <summary>Optional IndexNow key; when set, the key verification file is served at /{key}.txt.</summary>
+    public string? IndexNowKey { get; set; }
 }
 
 public sealed record SeoBreadcrumb(string Name, string Path);
@@ -86,8 +99,32 @@ public sealed class SiteSeoService : ISiteSeoService
             }
 
             var request = _http.HttpContext?.Request;
-            return request is null ? string.Empty : $"{request.Scheme}://{request.Host.Value}".TrimEnd('/');
+            if (request is null) return string.Empty;
+
+            var host = request.Host.Host;
+            if (!IsPublicHost(host)) return string.Empty;
+            return $"{request.Scheme}://{request.Host.Value}".TrimEnd('/');
         }
+    }
+
+    private static bool IsPublicHost(string? host)
+    {
+        if (string.IsNullOrWhiteSpace(host)) return false;
+        var value = host.Trim().Trim('[', ']').ToLowerInvariant();
+        if (value is "localhost" or "0.0.0.0" or "::1") return false;
+        if (value.EndsWith(".localhost") || value.EndsWith(".local") ||
+            value.EndsWith(".internal") || value.EndsWith(".test")) return false;
+        if (value.StartsWith("127.") || value.StartsWith("10.") || value.StartsWith("192.168.")) return false;
+        if (value.StartsWith("172."))
+        {
+            var parts = value.Split('.');
+            if (parts.Length > 1 && int.TryParse(parts[1], out var second) && second is >= 16 and <= 31)
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     public string DefaultImageUrl => AbsoluteUrl(_options.DefaultImage ?? "/images/site/community-shelter-volunteers.jpg")!;
@@ -97,6 +134,7 @@ public sealed class SiteSeoService : ISiteSeoService
         if (string.IsNullOrWhiteSpace(path)) return BaseUrl + "/";
 
         var value = path.Trim();
+        if (value.StartsWith("//")) value = "/" + value.TrimStart('/');
         if (value.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ||
             value.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
         {
@@ -112,16 +150,51 @@ public sealed class SiteSeoService : ISiteSeoService
         var value = string.IsNullOrWhiteSpace(path) ? _http.HttpContext?.Request.Path.Value : path;
         if (string.IsNullOrWhiteSpace(value)) return AbsoluteUrl("/");
 
-        var queryIndex = value.IndexOf('?');
+        value = value.Trim();
+        if (value.StartsWith("//", StringComparison.Ordinal)) value = "https:" + value;
+
+        if (Uri.TryCreate(value, UriKind.Absolute, out var absolute) &&
+            (absolute.Scheme == Uri.UriSchemeHttp || absolute.Scheme == Uri.UriSchemeHttps))
+        {
+            value = absolute.AbsolutePath;
+        }
+
+        var queryIndex = value.IndexOfAny(new[] { '?', '#' });
         if (queryIndex >= 0) value = value[..queryIndex];
 
         if (value.Length > 1) value = value.TrimEnd('/');
         if (value.Length == 0) value = "/";
 
-        return AbsoluteUrl(value.ToLowerInvariant());
+        return AbsoluteUrl(value);
     }
 
-    public string SerializeJsonLd(object value) => JsonSerializer.Serialize(value, JsonOptions);
+    public string SerializeJsonLd(object value)
+    {
+        var node = JsonSerializer.SerializeToNode(value, JsonOptions);
+        PruneNulls(node);
+        return node?.ToJsonString(JsonOptions) ?? "{}";
+    }
+
+    private static void PruneNulls(JsonNode? node)
+    {
+        if (node is JsonObject obj)
+        {
+            foreach (var key in obj.Where(pair => pair.Value is null).Select(pair => pair.Key).ToList())
+            {
+                obj.Remove(key);
+            }
+
+            foreach (var child in obj) PruneNulls(child.Value);
+        }
+        else if (node is JsonArray array)
+        {
+            for (var i = array.Count - 1; i >= 0; i--)
+            {
+                if (array[i] is null) array.RemoveAt(i);
+                else PruneNulls(array[i]);
+            }
+        }
+    }
 
     public string OrganizationJsonLd(OrganizationProfile? organization)
     {

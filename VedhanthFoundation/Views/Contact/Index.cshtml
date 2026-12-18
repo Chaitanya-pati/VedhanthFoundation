@@ -91,6 +91,87 @@
 
 <section class="section section--ivory">
     <div class="container">
+        @if (ViewData["InquirySubmitted"] is bool submitted && submitted)
+        {
+            <div class="inquiry-thanks" role="status">
+                <h2>Thank you — your inquiry has reached us.</h2>
+                <p>
+                    @if (ViewData["InquiryEmailed"] is bool emailed && emailed)
+                    {
+                        <text>A confirmation email is on its way to the address you left, and the office will reply to you as soon as possible.</text>
+                    }
+                    else
+                    {
+                        <text>The office has received your inquiry and will reply to the email address you left as soon as possible.</text>
+                    }
+                </p>
+            </div>
+        }
+        else
+        {
+            <div class="contact-grid contact-grid--form">
+                <div class="inquiry-card" data-reveal>
+                    <h2>Send an inquiry</h2>
+                    <p class="inquiry-card__lede">
+                        Write to the office about assistance, donations, volunteering or anything else.
+                        Your message goes straight to the office email, and you receive a thank-you email in return.
+                        It is not published anywhere on this site.
+                    </p>
+
+                    <div class="validation-summary-errors" role="alert" asp-validation-summary="All"></div>
+
+                    <form method="post" action="/contact/inquiry" class="stack" novalidate>
+                        @Html.AntiForgeryToken()
+                        <div class="form-grid">
+                            <div class="field field--half">
+                                <label class="field__label" asp-for="Inquiry.Name">Your name</label>
+                                <input class="input" asp-for="Inquiry.Name" autocomplete="name" />
+                                <span asp-validation-for="Inquiry.Name" class="field-error"></span>
+                            </div>
+                            <div class="field field--half">
+                                <label class="field__label" asp-for="Inquiry.Email">Your email</label>
+                                <input class="input" asp-for="Inquiry.Email" type="email" autocomplete="email" />
+                                <span asp-validation-for="Inquiry.Email" class="field-error"></span>
+                                <p class="field__hint">The thank-you and the office reply go to this address.</p>
+                            </div>
+                            <div class="field field--half">
+                                <label class="field__label" asp-for="Inquiry.Phone">Phone (optional)</label>
+                                <input class="input" asp-for="Inquiry.Phone" type="tel" autocomplete="tel" />
+                                <span asp-validation-for="Inquiry.Phone" class="field-error"></span>
+                            </div>
+                            <div class="field field--half">
+                                <label class="field__label" asp-for="Inquiry.Topic">What is it about?</label>
+                                <select class="select" asp-for="Inquiry.Topic">
+                                    <option>General</option>
+                                    <option>Donation</option>
+                                    <option>Volunteering</option>
+                                    <option>Help request</option>
+                                    <option>Partnership</option>
+                                    <option>Media</option>
+                                </select>
+                            </div>
+                            <div class="field">
+                                <label class="field__label" asp-for="Inquiry.Message">Your message</label>
+                                <textarea class="textarea" asp-for="Inquiry.Message" rows="5"></textarea>
+                                <span asp-validation-for="Inquiry.Message" class="field-error"></span>
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn--primary">Send inquiry</button>
+                        <p class="field__hint">We use your email only to answer this inquiry.</p>
+                    </form>
+                </div>
+
+                <div class="prose inquiry-aside">
+                    <h3>Prefer to visit?</h3>
+                    <p>The office address, phone and hours are above. No appointment is needed during office hours.</p>
+                </div>
+            </div>
+        }
+    </div>
+</section>
+
+<section class="section section--white">
+    <div class="container">
         <div class="prose">
             <h2>Before you visit</h2>
             <p>If you are coming about assistance, bring any documents that support your situation — identity, income or medical papers. If you do not have them, come anyway; a coordinator will tell you what is needed.</p>
