@@ -54,7 +54,11 @@ public sealed class AdminReportService : IAdminReportService
             AdminPermissions.ActivitiesRead, "chart-bar"),
         new("receipts", "Receipt register",
             "Receipts issued against donations, their 80G status and void state.",
-            AdminPermissions.DonationsRead, "scroll-text")
+            AdminPermissions.DonationsRead, "scroll-text"),
+        new("expenses", "Expenses",
+            "Recorded institutional expenses with category, payee, approval state and payment reference.",
+            AdminPermissions.ExpensesRead, "banknote",
+            "Voided and rejected rows stay for audit; committed totals include pending, approved and paid expenses.")
     };
 
     private readonly ApplicationDbContext _db;
@@ -89,6 +93,7 @@ public sealed class AdminReportService : IAdminReportService
             "activities" => await ActivitiesAsync(descriptor, normalised, from, to, ct),
             "impact" => await ImpactAsync(descriptor, normalised, from, to, ct),
             "receipts" => await ReceiptsAsync(descriptor, normalised, from, to, ct),
+            "expenses" => await ExpensesAsync(descriptor, normalised, from, to, ct),
             _ => throw new UnauthorizedAccessException("That report is not available to this administrator.")
         };
     }
@@ -1129,6 +1134,102 @@ public sealed class AdminReportService : IAdminReportService
         if (range == ReportRange.Custom && to is null) to = nowUtc.AddDays(1);
 
         return (from, to);
+    }
+
+    // ----------------------------------------------------------------- expenses
+
+    private async Task<ReportResult> ExpensesAsync(ReportDescriptor d, ReportQuery q, DateTime? from, DateTime? to, CancellationToken ct)
+    {
+        var source = _db.Expenses.AsNoTracking()
+            .Include(x => x.Category)
+            .Include(x => x.Campaign)
+            .AsQueryable();
+
+        if (from is not null) source = source.Where(x => x.IncurredOnUtc >= from);
+        if (to is not null) source = source.Where(x => x.IncurredOnUtc <= to);
+        if (!string.IsNullOrWhiteSpace(q.Status) && Enum.TryParse<ExpenseStatus>(q.Status, true, out var status))
+        {
+            source = source.Where(x => x.Status == status);
+        }
+        if (!string.IsNullOrWhiteSpace(q.Search))
+        {
+            var term = q.Search.Trim();
+            source = source.Where(x => x.VoucherNumber.Contains(term)
+                || x.Title.Contains(term)
+                || x.PayeeName.Contains(term)
+                || (x.PaymentReference != null && x.PaymentReference.Contains(term)));
+        }
+
+        var total = await source.CountAsync(ct);
+        var committed = source.Where(x => x.Status == ExpenseStatus.Pending || x.Status == ExpenseStatus.Approved || x.Status == ExpenseStatus.Paid);
+        var committedTotal = await committed.SumAsync(x => (decimal?)x.Amount, ct) ?? 0m;
+        var committedCount = await committed.CountAsync(ct);
+        var paidTotal = await source.Where(x => x.Status == ExpenseStatus.Paid).SumAsync(x => (decimal?)x.Amount, ct) ?? 0m;
+        var pendingCount = await source.CountAsync(x => x.Status == ExpenseStatus.Pending, ct);
+
+        var sort = (q.Sort ?? "date").ToLowerInvariant();
+        source = sort switch
+        {
+            "amount" => q.Descending ? source.OrderByDescending(x => x.Amount) : source.OrderBy(x => x.Amount),
+            "status" => q.Descending ? source.OrderByDescending(x => x.Status) : source.OrderBy(x => x.Status),
+            "payee" => q.Descending ? source.OrderByDescending(x => x.PayeeName) : source.OrderBy(x => x.PayeeName),
+            _ => q.Descending ? source.OrderByDescending(x => x.IncurredOnUtc).ThenByDescending(x => x.CreatedAtUtc)
+                : source.OrderBy(x => x.IncurredOnUtc).ThenBy(x => x.CreatedAtUtc)
+        };
+
+        var items = await source.Skip((q.Page - 1) * q.PageSize).Take(q.PageSize)
+            .Select(x => new
+            {
+                x.Id,
+                x.VoucherNumber,
+                x.Title,
+                Category = x.Category == null ? "Uncategorised" : x.Category.Name,
+                Campaign = x.Campaign == null ? null : x.Campaign.Title,
+                x.PayeeName,
+                x.Amount,
+                x.Currency,
+                x.PaymentMethod,
+                x.PaymentReference,
+                x.IncurredOnUtc,
+                x.Status
+            })
+            .ToListAsync(ct);
+
+        var rows = items.Select(x => new ReportRow(new[]
+        {
+            DateDisplay.ToIst(x.IncurredOnUtc, "dd MMM yyyy"),
+            x.VoucherNumber,
+            x.Title,
+            x.Category,
+            x.Campaign ?? "General",
+            x.PayeeName,
+            Money(x.Amount),
+            Humanize(x.Status),
+            string.IsNullOrWhiteSpace(x.PaymentReference) ? Humanize(x.PaymentMethod) : $"{Humanize(x.PaymentMethod)} · {x.PaymentReference}"
+        }, $"/admin/expenses/{x.Id}")).ToList();
+
+        return Result(d, q, from, to,
+            new[]
+            {
+                new ReportColumn("date", "Date", ReportColumnKind.Date),
+                new ReportColumn("voucher", "Voucher", ReportColumnKind.Text),
+                new ReportColumn("title", "Title", ReportColumnKind.Text),
+                new ReportColumn("category", "Category", ReportColumnKind.Text),
+                new ReportColumn("campaign", "Campaign", ReportColumnKind.Text),
+                new ReportColumn("payee", "Payee", ReportColumnKind.Text),
+                new ReportColumn("amount", "Amount", ReportColumnKind.Currency),
+                new ReportColumn("status", "Status", ReportColumnKind.Text),
+                new ReportColumn("payment", "Payment", ReportColumnKind.Text, false)
+            },
+            rows, total,
+            new[]
+            {
+                new ReportSummaryItem("Committed spend", Money(committedTotal), $"{committedCount} pending, approved or paid"),
+                new ReportSummaryItem("Paid out", Money(paidTotal)),
+                new ReportSummaryItem("Pending approval", pendingCount.ToString(Indian)),
+                new ReportSummaryItem("Expenses in view", total.ToString(Indian))
+            },
+            q.Sort ?? "date");
     }
 
     private static ReportResult Result(

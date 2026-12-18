@@ -160,6 +160,25 @@ public enum MediaKind
     Video = 3
 }
 
+public enum ExpenseStatus
+{
+    Pending = 1,
+    Approved = 2,
+    Paid = 3,
+    Rejected = 4,
+    Voided = 5
+}
+
+public enum ExpensePaymentMethod
+{
+    Cash = 1,
+    BankTransfer = 2,
+    Upi = 3,
+    Cheque = 4,
+    Card = 5,
+    Other = 6
+}
+
 /// <summary>Public-facing labels for enums that appear as text in views.</summary>
 public static class DomainEnumLabels
 {
@@ -180,5 +199,24 @@ public static class DomainEnumLabels
         DriveStatus.InProgress => "In progress",
         DriveStatus.Completed => "Completed",
         _ => "Archived"
+    };
+
+    public static string Label(this ExpenseStatus value) => value switch
+    {
+        ExpenseStatus.Pending => "Pending approval",
+        ExpenseStatus.Approved => "Approved",
+        ExpenseStatus.Paid => "Paid",
+        ExpenseStatus.Rejected => "Rejected",
+        _ => "Voided"
+    };
+
+    public static string Label(this ExpensePaymentMethod value) => value switch
+    {
+        ExpensePaymentMethod.Cash => "Cash",
+        ExpensePaymentMethod.BankTransfer => "Bank transfer",
+        ExpensePaymentMethod.Upi => "UPI",
+        ExpensePaymentMethod.Cheque => "Cheque",
+        ExpensePaymentMethod.Card => "Card",
+        _ => "Other"
     };
 }

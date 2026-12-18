@@ -215,3 +215,42 @@ public class SeoMetadataConfiguration : IEntityTypeConfiguration<SeoMetadata>
         b.HasIndex(x => x.RouteKey).IsUnique();
     }
 }
+
+public class ExpenseCategoryConfiguration : IEntityTypeConfiguration<ExpenseCategory>
+{
+    public void Configure(EntityTypeBuilder<ExpenseCategory> b)
+    {
+        b.HasIndex(x => x.Name).IsUnique().HasFilter("[IsDeleted] = 0");
+        b.HasIndex(x => new { x.IsActive, x.DisplayOrder });
+        b.Property(x => x.Name).IsRequired().HasMaxLength(80);
+        b.Property(x => x.Description).HasMaxLength(300);
+    }
+}
+
+public class ExpenseConfiguration : IEntityTypeConfiguration<Expense>
+{
+    public void Configure(EntityTypeBuilder<Expense> b)
+    {
+        b.HasIndex(x => x.VoucherNumber).IsUnique();
+        b.HasIndex(x => x.Status);
+        b.HasIndex(x => x.CategoryId);
+        b.HasIndex(x => x.CampaignId);
+        b.HasIndex(x => x.IncurredOnUtc);
+        b.HasIndex(x => new { x.Status, x.IncurredOnUtc });
+        b.Property(x => x.VoucherNumber).IsRequired().HasMaxLength(40);
+        b.Property(x => x.Title).IsRequired().HasMaxLength(200);
+        b.Property(x => x.PayeeName).IsRequired().HasMaxLength(200);
+        b.Property(x => x.Amount).HasPrecision(18, 2);
+        b.Property(x => x.Currency).IsRequired().HasMaxLength(3);
+
+        b.HasOne(x => x.Category)
+            .WithMany(c => c.Expenses)
+            .HasForeignKey(x => x.CategoryId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        b.HasOne(x => x.Campaign)
+            .WithMany()
+            .HasForeignKey(x => x.CampaignId)
+            .OnDelete(DeleteBehavior.SetNull);
+    }
+}

@@ -67,19 +67,34 @@
                 Every photograph here was taken with the consent of the people shown; images that include children
                 are published only when written consent from a guardian is on file.
             </p>
-            <div class="gallery-grid mt-6">
-                @foreach (var media in publishable)
-                {
-                    var alt = media.MediaAsset.AltText ?? media.Caption ?? "Activity photograph";
-                    <button class="gallery-item" type="button" data-lightbox aria-label="Open image: @alt">
-                        @ContentImages.Picture(ContentImages.MediaUrl(media.MediaAsset.RelativePath), alt, sizes: "(max-width: 720px) 50vw, 33vw")
-                        @if (!string.IsNullOrWhiteSpace(media.Caption))
-                        {
-                            <span class="gallery-item__caption">@media.Caption</span>
-                        }
-                    </button>
-                }
-            </div>
+            @if (publishable.Count > 1)
+            {
+                var slides = publishable
+                    .Select(m => new GallerySlide(
+                        ContentImages.MediaUrl(m.MediaAsset.RelativePath),
+                        m.MediaAsset.AltText ?? m.Caption ?? "Activity photograph",
+                        m.Caption))
+                    .ToList();
+                <div class="mt-6" data-reveal>
+                    <partial name="_GalleryCarousel" model="@(new GalleryCarouselViewModel { Label = "Photos from " + drive.Title, Slides = slides })" />
+                </div>
+            }
+            else
+            {
+                <div class="gallery-grid gallery-grid--single mt-6" data-gallery>
+                    @foreach (var media in publishable)
+                    {
+                        var alt = media.MediaAsset.AltText ?? media.Caption ?? "Activity photograph";
+                        <button class="gallery-item" type="button" data-lightbox aria-label="Open image: @alt">
+                            @ContentImages.Picture(ContentImages.MediaUrl(media.MediaAsset.RelativePath), alt, sizes: "(max-width: 720px) 100vw, 50vw")
+                            @if (!string.IsNullOrWhiteSpace(media.Caption))
+                            {
+                                <span class="gallery-item__caption">@media.Caption</span>
+                            }
+                        </button>
+                    }
+                </div>
+            }
         </div>
     </section>
 }

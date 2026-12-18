@@ -35,6 +35,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, IdentityR
     public DbSet<PaymentTransaction> PaymentTransactions => Set<PaymentTransaction>();
     public DbSet<PaymentWebhookEvent> PaymentWebhookEvents => Set<PaymentWebhookEvent>();
     public DbSet<DonationReceipt> DonationReceipts => Set<DonationReceipt>();
+    public DbSet<ExpenseCategory> ExpenseCategories => Set<ExpenseCategory>();
+    public DbSet<Expense> Expenses => Set<Expense>();
 
     public DbSet<Volunteer> Volunteers => Set<Volunteer>();
     public DbSet<VolunteerSkill> VolunteerSkills => Set<VolunteerSkill>();

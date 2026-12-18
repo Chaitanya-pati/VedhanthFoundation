@@ -13,11 +13,13 @@ namespace VedhanthFoundation.Areas.Admin.Controllers;
 public class DonationsController : Controller
 {
     private readonly IDonationAdminService _donations;
+    private readonly IContentService _content;
     private readonly ILogger<DonationsController> _logger;
 
-    public DonationsController(IDonationAdminService donations, ILogger<DonationsController> logger)
+    public DonationsController(IDonationAdminService donations, IContentService content, ILogger<DonationsController> logger)
     {
         _donations = donations;
+        _content = content;
         _logger = logger;
     }
 
@@ -42,6 +44,31 @@ public class DonationsController : Controller
             return RedirectToAction(nameof(Index));
         }
         return View(donation);
+    }
+
+    [HttpGet("/admin/donations/{id:guid}/invoice")]
+    public async Task<IActionResult> Invoice(Guid id, CancellationToken ct = default)
+    {
+        var donation = await _donations.GetAsync(id, ct);
+        if (donation is null)
+        {
+            TempData["AdminError"] = "That donation could not be found.";
+            return RedirectToAction(nameof(Index));
+        }
+        var organization = await _content.GetOrganizationAsync(ct);
+        var payment = donation.Transactions
+            .Where(t => t.Status == PaymentStatus.Captured)
+            .OrderByDescending(t => t.CreatedAtUtc)
+            .FirstOrDefault();
+        var model = new DonationInvoiceViewModel
+        {
+            Organization = organization,
+            Donation = donation,
+            Receipt = donation.Receipt,
+            Payment = payment
+        };
+        ViewData["Title"] = "Donation invoice " + model.InvoiceNumber;
+        return View(model);
     }
 
     [HttpGet("/admin/donations/new")]

@@ -26,6 +26,8 @@ public class ReferenceNumberService : IReferenceNumberService
     public string NextHelpRequestReference() => $"VJF-HR-{DateTime.UtcNow:yyMMdd}-{Suffix()}";
     public string NextVolunteerReference() => $"VJF-VL-{DateTime.UtcNow:yyMMdd}-{Suffix()}";
     public string NextDonationReceipt() => $"VJF-DN-{DateTime.UtcNow:yyyyMMdd}-{Suffix(6)}";
+    public string NextDonationReceiptCertificate() => $"VJF-RC-{DateTime.UtcNow:yyyyMMdd}-{Suffix(6)}";
+    public string NextExpenseVoucher() => $"VJF-EXP-{DateTime.UtcNow:yyyyMMdd}-{Suffix(6)}";
     public string NextAdmissionNumber() => $"VJF-AD-{DateTime.UtcNow:yyMMdd}-{Suffix()}";
 }
 

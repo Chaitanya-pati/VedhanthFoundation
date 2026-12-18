@@ -81,6 +81,25 @@
                     </div>
                 }
 
+                @if (User.HasClaim("permission", AdminPermissions.ExpensesRead))
+                {
+                    <div class="nav-group" data-nav-group="expenses">
+                        <button type="button" class="nav-group__toggle" data-nav-toggle aria-expanded="true" aria-controls="nav-group-expenses" title="Expenses">
+                            @await Html.PartialAsync("_Icon", "clipboard-list")
+                            <span class="admin-nav__text">Expenses</span>
+                            <span class="nav-group__chevron">@await Html.PartialAsync("_Icon", "chevron-right")</span>
+                        </button>
+                        <div class="nav-group__panel" id="nav-group-expenses" data-nav-panel>
+                            <a href="/admin/expenses" class="@NavLinkClass("/admin/expenses")" aria-current="@NavCurrentLink("/admin/expenses")" title="All expenses">All expenses</a>
+                            @if (User.HasClaim("permission", AdminPermissions.ExpensesWrite))
+                            {
+                                <a href="/admin/expenses/new" class="@NavLinkClass("/admin/expenses/new")" aria-current="@NavCurrentLink("/admin/expenses/new")" title="Record expense">Record expense</a>
+                            }
+                            <a href="/admin/expenses/categories" class="@NavLinkClass("/admin/expenses/categories")" aria-current="@NavCurrentLink("/admin/expenses/categories")" title="Expense categories">Categories</a>
+                        </div>
+                    </div>
+                }
+
                 @if (User.HasClaim("permission", AdminPermissions.ActivitiesRead))
                 {
                     <div class="nav-group" data-nav-group="activities">

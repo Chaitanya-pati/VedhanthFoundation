@@ -1,0 +1,174 @@
+@model PagedResult<VedhanthFoundation.Services.Contracts.ExpenseAdminRow>
+@using VedhanthFoundation.Models.Entities
+@using VedhanthFoundation.Models.Enums
+@using VedhanthFoundation.Services.Contracts
+@{
+    ViewData["Title"] = "Expenses";
+    var query = (ExpenseAdminQuery)ViewBag.Query;
+    var summary = (ExpenseSummary)ViewBag.Summary;
+    var categories = (IReadOnlyList<ExpenseCategory>)ViewBag.Categories;
+    var campaigns = (IReadOnlyList<FundraisingCampaign>)ViewBag.Campaigns;
+    var statuses = (ExpenseStatus[])ViewBag.Statuses;
+    var from = (string?)ViewBag.From ?? "";
+    var to = (string?)ViewBag.To ?? "";
+    var canWrite = User.HasClaim("permission", AdminPermissions.ExpensesWrite);
+    string StatusClass(ExpenseStatus s) => s switch
+    {
+        ExpenseStatus.Paid or ExpenseStatus.Approved => "badge--success",
+        ExpenseStatus.Pending => "badge--warning",
+        ExpenseStatus.Rejected => "badge--danger",
+        _ => "badge--neutral"
+    };
+    string Filter(string status, int page = 1) =>
+        $"/admin/expenses?q={Uri.EscapeDataString(query.Search ?? "")}&status={Uri.EscapeDataString(status)}&category={query.CategoryId}&campaign={query.CampaignId}&from={from}&to={to}&page={page}";
+    string Link(int page) => Filter(query.Status?.ToString() ?? "", page);
+    var hasFilters = !string.IsNullOrWhiteSpace(query.Search) || query.Status is not null || query.CategoryId is not null
+        || query.CampaignId is not null || !string.IsNullOrEmpty(from) || !string.IsNullOrEmpty(to);
+}
+
+<header class="admin-head">
+    <div class="admin-head__text">
+        <p class="admin-head__eyebrow">Operations</p>
+        <h1>Expenses</h1>
+        <p>Record, approve and track institutional spending with a full audit trail.</p>
+    </div>
+    <div class="admin-head__actions">
+        <a class="btn btn--ghost" href="/admin/expenses/categories">Categories</a>
+        @if (canWrite)
+        {
+            <a class="btn btn--primary" href="/admin/expenses/new">Record expense</a>
+        }
+    </div>
+</header>
+
+<div class="admin-detail-grid" style="margin-bottom:var(--sp-5);">
+    <div class="admin-detail-card">
+        <h2>Pending approval</h2>
+        <p><strong>₹@summary.PendingTotal.ToString("N2")</strong> across @summary.PendingCount expense@(summary.PendingCount == 1 ? "" : "s")</p>
+    </div>
+    <div class="admin-detail-card">
+        <h2>Approved, unpaid</h2>
+        <p><strong>₹@summary.ApprovedTotal.ToString("N2")</strong> across @summary.ApprovedCount expense@(summary.ApprovedCount == 1 ? "" : "s")</p>
+    </div>
+    <div class="admin-detail-card">
+        <h2>Paid</h2>
+        <p><strong>₹@summary.PaidTotal.ToString("N2")</strong> across @summary.PaidCount expense@(summary.PaidCount == 1 ? "" : "s")</p>
+    </div>
+    <div class="admin-detail-card">
+        <h2>Committed</h2>
+        <p><strong>₹@summary.CommittedTotal.ToString("N2")</strong></p>
+        <p class="text-muted" style="margin:0;font-size:var(--fs-small);">Pending, approved and paid expenses. Rejected and voided are excluded.</p>
+    </div>
+</div>
+
+<div class="admin-toolbar">
+    <form method="get" action="/admin/expenses" class="admin-search" role="search">
+        <div class="field">
+            <label for="exp-q">Search</label>
+            <input class="input" id="exp-q" name="q" value="@query.Search" placeholder="Voucher, title, payee or reference" />
+        </div>
+        <div class="field">
+            <label for="exp-status">Status</label>
+            <select class="input" id="exp-status" name="status">
+                <option value="">All statuses</option>
+                @foreach (var status in statuses)
+                {
+                    <option value="@status" selected="@(query.Status == status)">@status.Label()</option>
+                }
+            </select>
+        </div>
+        <div class="field">
+            <label for="exp-category">Category</label>
+            <select class="input" id="exp-category" name="category">
+                <option value="">All categories</option>
+                @foreach (var category in categories)
+                {
+                    <option value="@category.Id" selected="@(query.CategoryId == category.Id)">@category.Name@(category.IsActive ? "" : " (inactive)")</option>
+                }
+            </select>
+        </div>
+        <div class="field">
+            <label for="exp-campaign">Campaign</label>
+            <select class="input" id="exp-campaign" name="campaign">
+                <option value="">All campaigns</option>
+                @foreach (var campaign in campaigns)
+                {
+                    <option value="@campaign.Id" selected="@(query.CampaignId == campaign.Id)">@campaign.Title</option>
+                }
+            </select>
+        </div>
+        <div class="field">
+            <label for="exp-from">From</label>
+            <input class="input" id="exp-from" name="from" type="date" value="@from" />
+        </div>
+        <div class="field">
+            <label for="exp-to">To</label>
+            <input class="input" id="exp-to" name="to" type="date" value="@to" />
+        </div>
+        <button type="submit" class="btn btn--primary">Filter</button>
+        @if (hasFilters)
+        {
+            <a class="btn btn--ghost" href="/admin/expenses">Clear</a>
+        }
+    </form>
+</div>
+
+@if (Model.Items.Count == 0)
+{
+    <div class="admin-detail-card">
+        <p class="text-muted" style="margin:0;">No expenses match these filters.</p>
+    </div>
+}
+else
+{
+    <div class="table-scroll">
+        <table class="admin-table" style="min-width:900px;">
+            <thead>
+                <tr>
+                    <th scope="col">Voucher</th>
+                    <th scope="col">Title</th>
+                    <th scope="col">Category</th>
+                    <th scope="col">Payee</th>
+                    <th scope="col" class="cell-num">Amount</th>
+                    <th scope="col">Incurred</th>
+                    <th scope="col">Status</th>
+                    <th scope="col"><span class="sr-only">Actions</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var row in Model.Items)
+                {
+                    <tr>
+                        <td><strong>@row.VoucherNumber</strong></td>
+                        <td>@row.Title @if (!string.IsNullOrWhiteSpace(row.CampaignTitle)) { <br /><span class="text-muted" style="font-size:var(--fs-small);">@row.CampaignTitle</span> }</td>
+                        <td>@row.CategoryName</td>
+                        <td>@row.PayeeName</td>
+                        <td class="cell-num">@row.Currency @row.Amount.ToString("N2")</td>
+                        <td>@row.IncurredOnUtc.ToString("d MMM yyyy")</td>
+                        <td><span class="badge @StatusClass(row.Status)">@row.Status.Label()</span></td>
+                        <td>
+                            <div class="cell-actions">
+                                <a class="btn btn--ghost btn--sm" href="/admin/expenses/@row.Id">Open</a>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    @if (Model.TotalPages > 1)
+    {
+        <nav class="pagination" aria-label="Expense pages">
+            @if (Model.HasPrevious)
+            {
+                <a class="btn btn--ghost btn--sm" href="@Link(Model.Page - 1)">Previous</a>
+            }
+            <span class="pagination__state">Page @Model.Page of @Model.TotalPages</span>
+            @if (Model.HasNext)
+            {
+                <a class="btn btn--ghost btn--sm" href="@Link(Model.Page + 1)">Next</a>
+            }
+        </nav>
+    }
+}

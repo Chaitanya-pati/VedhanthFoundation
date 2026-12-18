@@ -44,19 +44,32 @@
                 {
                     <div class="campaign-gallery mt-6" data-reveal>
                         <h2 class="h3">Photos from this campaign</h2>
-                        <div class="gallery-grid">
-                            @foreach (var m in gallery)
-                            {
-                                var alt = m.MediaAsset.AltText ?? m.Caption ?? campaign.Title;
-                                <button class="gallery-item" type="button" data-lightbox aria-label="Open image: @alt">
-                                    @ContentImages.Picture(ContentImages.Url(m.MediaAsset), alt, sizes: "(max-width: 720px) 50vw, 33vw")
-                                    @if (!string.IsNullOrWhiteSpace(m.Caption))
-                                    {
-                                        <span class="gallery-item__caption">@m.Caption</span>
-                                    }
-                                </button>
-                            }
-                        </div>
+                        @if (gallery.Count > 1)
+                        {
+                            var slides = gallery
+                                .Select(m => new GallerySlide(
+                                    ContentImages.Url(m.MediaAsset),
+                                    m.MediaAsset.AltText ?? m.Caption ?? campaign.Title,
+                                    m.Caption))
+                                .ToList();
+                            <partial name="_GalleryCarousel" model="@(new GalleryCarouselViewModel { Label = "Photos from " + campaign.Title, Slides = slides })" />
+                        }
+                        else
+                        {
+                            <div class="gallery-grid gallery-grid--single" data-gallery>
+                                @foreach (var m in gallery)
+                                {
+                                    var alt = m.MediaAsset.AltText ?? m.Caption ?? campaign.Title;
+                                    <button class="gallery-item" type="button" data-lightbox aria-label="Open image: @alt">
+                                        @ContentImages.Picture(ContentImages.Url(m.MediaAsset), alt, sizes: "(max-width: 720px) 100vw, 50vw")
+                                        @if (!string.IsNullOrWhiteSpace(m.Caption))
+                                        {
+                                            <span class="gallery-item__caption">@m.Caption</span>
+                                        }
+                                    </button>
+                                }
+                            </div>
+                        }
                     </div>
                 }
             </div>

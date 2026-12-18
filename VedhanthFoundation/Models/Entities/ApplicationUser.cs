@@ -37,6 +37,9 @@ public static class AdminPermissions
     public const string ReportsExport = "reports:export";
     public const string AuditRead = "audit:read";
     public const string UsersAdminister = "users:administer";
+    public const string ExpensesRead = "expenses:read";
+    public const string ExpensesWrite = "expenses:write";
+    public const string ExpensesApprove = "expenses:approve";
 }
 
 public static class AdminRoles
@@ -64,7 +67,8 @@ public static class AdminRoles
             AdminPermissions.ContentRead, AdminPermissions.ContentWrite, AdminPermissions.ContentPublish,
             AdminPermissions.ActivitiesRead, AdminPermissions.ActivitiesWrite, AdminPermissions.ActivitiesPublish,
             AdminPermissions.ReportsRead, AdminPermissions.ReportsExport,
-            AdminPermissions.AuditRead, AdminPermissions.UsersAdminister
+            AdminPermissions.AuditRead, AdminPermissions.UsersAdminister,
+            AdminPermissions.ExpensesRead, AdminPermissions.ExpensesWrite, AdminPermissions.ExpensesApprove
         },
         [ContentManager] = new[]
         {
@@ -87,13 +91,15 @@ public static class AdminRoles
         [FinanceManager] = new[]
         {
             AdminPermissions.DonationsRead, AdminPermissions.DonationsWrite,
-            AdminPermissions.CampaignsRead, AdminPermissions.ReportsRead, AdminPermissions.ReportsExport
+            AdminPermissions.CampaignsRead, AdminPermissions.ReportsRead, AdminPermissions.ReportsExport,
+            AdminPermissions.ExpensesRead, AdminPermissions.ExpensesWrite, AdminPermissions.ExpensesApprove
         },
         [Auditor] = new[]
         {
             AdminPermissions.HelpRequestsRead, AdminPermissions.VolunteersRead,
             AdminPermissions.CampaignsRead, AdminPermissions.DonationsRead,
-            AdminPermissions.ContentRead, AdminPermissions.ReportsRead, AdminPermissions.AuditRead
+            AdminPermissions.ContentRead, AdminPermissions.ReportsRead, AdminPermissions.AuditRead,
+            AdminPermissions.ExpensesRead
         }
     };
 }

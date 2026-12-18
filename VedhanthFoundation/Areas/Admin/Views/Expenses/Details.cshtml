@@ -1,0 +1,142 @@
+@model VedhanthFoundation.Services.Contracts.ExpenseDetail
+@using VedhanthFoundation.Models.Entities
+@using VedhanthFoundation.Models.Enums
+@{
+    var expense = Model.Expense;
+    ViewData["Title"] = "Expense " + expense.VoucherNumber;
+    var canWrite = User.HasClaim("permission", AdminPermissions.ExpensesWrite);
+    var canApprove = User.HasClaim("permission", AdminPermissions.ExpensesApprove);
+    string StatusClass(ExpenseStatus s) => s switch
+    {
+        ExpenseStatus.Paid or ExpenseStatus.Approved => "badge--success",
+        ExpenseStatus.Pending => "badge--warning",
+        ExpenseStatus.Rejected => "badge--danger",
+        _ => "badge--neutral"
+    };
+}
+
+<header class="admin-head">
+    <div class="admin-head__text">
+        <p class="admin-head__eyebrow">Expense voucher</p>
+        <h1>@expense.Title <span class="badge @StatusClass(expense.Status)">@expense.Status.Label()</span></h1>
+        <p>@expense.VoucherNumber</p>
+    </div>
+    @if (canWrite && expense.Status == ExpenseStatus.Pending)
+    {
+        <div class="admin-head__actions">
+            <a class="btn btn--ghost" href="/admin/expenses/@expense.Id/edit">Edit expense</a>
+        </div>
+    }
+</header>
+
+<div class="admin-detail-grid">
+    <div class="admin-detail-card">
+        <h2>Expense details</h2>
+        <dl class="admin-detail-list">
+            <div><dt>Voucher number</dt><dd>@expense.VoucherNumber</dd></div>
+            <div><dt>Amount</dt><dd><strong>@expense.Currency @expense.Amount.ToString("N2")</strong></dd></div>
+            <div><dt>Status</dt><dd>@expense.Status.Label()</dd></div>
+            <div><dt>Category</dt><dd>@(expense.Category?.Name ?? "—")</dd></div>
+            <div><dt>Payee</dt><dd>@expense.PayeeName</dd></div>
+            <div><dt>Payment method</dt><dd>@expense.PaymentMethod.Label()</dd></div>
+            <div><dt>Payment reference</dt><dd>@(string.IsNullOrWhiteSpace(expense.PaymentReference) ? "—" : expense.PaymentReference)</dd></div>
+            <div><dt>Incurred on</dt><dd>@expense.IncurredOnUtc.ToString("d MMM yyyy, HH:mm") UTC</dd></div>
+            <div><dt>Campaign</dt><dd>@(expense.Campaign?.Title ?? "General / not campaign-specific")</dd></div>
+            <div><dt>Notes</dt><dd>@(string.IsNullOrWhiteSpace(expense.Notes) ? "—" : expense.Notes)</dd></div>
+            <div><dt>Recorded by</dt><dd>@(Model.RecordedByName ?? "—") · @expense.CreatedAtUtc.ToString("d MMM yyyy, HH:mm") UTC</dd></div>
+            @if (expense.ApprovedAtUtc is not null)
+            {
+                <div><dt>Approved by</dt><dd>@(Model.ApprovedByName ?? "—") · @expense.ApprovedAtUtc?.ToString("d MMM yyyy, HH:mm") UTC</dd></div>
+            }
+            @if (expense.PaidAtUtc is not null)
+            {
+                <div><dt>Paid by</dt><dd>@(Model.PaidByName ?? "—") · @expense.PaidAtUtc?.ToString("d MMM yyyy, HH:mm") UTC</dd></div>
+            }
+            @if (!string.IsNullOrWhiteSpace(expense.RejectionReason))
+            {
+                <div><dt>Rejection reason</dt><dd>@expense.RejectionReason</dd></div>
+            }
+            @if (expense.VoidedAtUtc is not null || !string.IsNullOrWhiteSpace(expense.VoidReason))
+            {
+                <div><dt>Voided at</dt><dd>@(expense.VoidedAtUtc?.ToString("d MMM yyyy, HH:mm") + " UTC" ?? "—")</dd></div>
+                <div><dt>Void reason</dt><dd>@(string.IsNullOrWhiteSpace(expense.VoidReason) ? "—" : expense.VoidReason)</dd></div>
+            }
+        </dl>
+    </div>
+
+    <div style="display:grid;gap:var(--sp-4);">
+        @if (canApprove && expense.Status == ExpenseStatus.Pending)
+        {
+            <div class="admin-detail-card admin-detail-card--pending">
+                <h2>Pending approval</h2>
+                <p class="text-muted" style="margin:0;font-size:var(--fs-small);line-height:1.55;">Check the payee, category and supporting notes before approving. Rejected expenses stay on record with the reason.</p>
+                <div class="decision-grid">
+                    <div class="decision-card">
+                        <h3>Approve</h3>
+                        <p>Confirm this expense is genuine and can be paid.</p>
+                        <form method="post" action="/admin/expenses/@expense.Id/approve">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="btn btn--primary" data-confirm="Approve this expense?">Approve expense</button>
+                        </form>
+                    </div>
+                    <div class="decision-card">
+                        <h3>Reject</h3>
+                        <p>Send it back with a reason explaining what needs to change.</p>
+                        <form method="post" action="/admin/expenses/@expense.Id/reject">
+                            @Html.AntiForgeryToken()
+                            <div class="field">
+                                <label class="field__label" for="reject-reason">Reason *</label>
+                                <input class="input" id="reject-reason" name="reason" required maxlength="500" placeholder="Why is this expense being rejected?" />
+                            </div>
+                            <button type="submit" class="btn btn--ghost" data-confirm="Reject this expense?">Reject expense</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        }
+
+        @if (canApprove && expense.Status == ExpenseStatus.Approved)
+        {
+            <div class="admin-detail-card">
+                <h2>Mark as paid</h2>
+                <p class="text-muted" style="margin:0;font-size:var(--fs-small);line-height:1.55;">Record the payment reference when money leaves the account.</p>
+                <form method="post" action="/admin/expenses/@expense.Id/paid">
+                    @Html.AntiForgeryToken()
+                    <div class="field">
+                        <label class="field__label" for="paid-ref">Payment reference@(expense.PaymentMethod == ExpensePaymentMethod.Cash ? "" : " *")</label>
+                        <input class="input" id="paid-ref" name="paymentReference" value="@expense.PaymentReference" maxlength="120" required="@(expense.PaymentMethod != ExpensePaymentMethod.Cash)" placeholder="UPI / bank / cheque reference" />
+                    </div>
+                    <button type="submit" class="btn btn--primary" data-confirm="Mark this expense as paid?">Mark as paid</button>
+                </form>
+            </div>
+        }
+
+        @if (canApprove && expense.Status is ExpenseStatus.Approved or ExpenseStatus.Paid)
+        {
+            <div class="admin-detail-card danger-zone">
+                <h2>Void expense</h2>
+                <p class="text-muted" style="margin:0;font-size:var(--fs-small);">Voiding keeps the record for audit and removes it from committed totals.</p>
+                <form method="post" action="/admin/expenses/@expense.Id/void">
+                    @Html.AntiForgeryToken()
+                    <div class="field">
+                        <label class="field__label" for="void-reason">Reason *</label>
+                        <input class="input" id="void-reason" name="reason" required maxlength="500" placeholder="Why is this expense being voided?" />
+                    </div>
+                    <button type="submit" class="btn btn--danger" data-confirm="Void this expense?">Void expense</button>
+                </form>
+            </div>
+        }
+
+        @if (canWrite && expense.Status is ExpenseStatus.Pending or ExpenseStatus.Rejected)
+        {
+            <div class="admin-detail-card danger-zone">
+                <h2>Delete expense</h2>
+                <p class="text-muted" style="margin:0;font-size:var(--fs-small);">Pending and rejected expenses can be deleted. Approved and paid expenses must be voided instead.</p>
+                <form method="post" action="/admin/expenses/@expense.Id/delete" style="margin:0;">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn--danger" data-confirm="Delete this expense permanently?">Delete expense</button>
+                </form>
+            </div>
+        }
+    </div>
+</div>

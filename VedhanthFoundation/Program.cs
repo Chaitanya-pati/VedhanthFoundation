@@ -143,6 +143,7 @@ builder.Services.AddSingleton<IR2StorageService, R2StorageService>();
 builder.Services.AddScoped<IMediaUploadService, MediaUploadService>();
 builder.Services.AddScoped<IDonationService, DonationService>();
 builder.Services.AddScoped<IDonationAdminService, DonationAdminService>();
+builder.Services.AddScoped<IExpenseAdminService, ExpenseAdminService>();
 builder.Services.AddScoped<IAuditService, AuditService>();
 builder.Services.AddScoped<IAuditLogReader, AuditLogReader>();
 builder.Services.AddScoped<IAdminReportService, AdminReportService>();

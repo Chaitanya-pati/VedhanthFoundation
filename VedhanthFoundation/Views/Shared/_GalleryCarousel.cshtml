@@ -1,0 +1,40 @@
+@model GalleryCarouselViewModel
+@using VedhanthFoundation.Helpers
+@{
+    var slides = Model.Slides;
+    var count = slides.Count;
+}
+<div class="gallery-carousel" data-carousel data-gallery role="region" aria-roledescription="carousel" aria-label="@Model.Label">
+    <div class="gallery-carousel__viewport" data-carousel-viewport tabindex="0" aria-label="@Model.Label. Use left and right arrow keys or swipe to browse.">
+        <ul class="gallery-carousel__track">
+            @for (var i = 0; i < count; i++)
+            {
+                var slide = slides[i];
+                <li class="gallery-carousel__slide" data-carousel-slide role="group" aria-roledescription="slide" aria-label="@($"{i + 1} of {count}")">
+                    <button class="gallery-slide" type="button" data-lightbox aria-label="Open image @(i + 1) of @count: @slide.Alt">
+                        @ContentImages.Picture(slide.Url, slide.Alt, sizes: "(max-width: 900px) 100vw, 760px")
+                    </button>
+                    @if (!string.IsNullOrWhiteSpace(slide.Caption))
+                    {
+                        <p class="gallery-slide__caption">@slide.Caption</p>
+                    }
+                </li>
+            }
+        </ul>
+    </div>
+    <div class="gallery-carousel__bar">
+        <button class="gallery-carousel__btn" type="button" data-carousel-prev aria-label="Previous image">
+            <partial name="_Icon" model="@("chevron-left")" />
+        </button>
+        <div class="gallery-carousel__dots" role="group" aria-label="Choose image">
+            @for (var i = 0; i < count; i++)
+            {
+                <button class="gallery-carousel__dot" type="button" data-carousel-dot="@i" aria-label="Go to image @(i + 1) of @count" aria-current="@(i == 0 ? "true" : null)"></button>
+            }
+        </div>
+        <span class="gallery-carousel__count" aria-live="polite"><span data-carousel-current>1</span><span aria-hidden="true"> / </span>@count<span class="visually-hidden"> images</span></span>
+        <button class="gallery-carousel__btn" type="button" data-carousel-next aria-label="Next image">
+            <partial name="_Icon" model="@("chevron-right")" />
+        </button>
+    </div>
+</div>

@@ -240,6 +240,8 @@ public interface IReferenceNumberService
     string NextHelpRequestReference();
     string NextVolunteerReference();
     string NextDonationReceipt();
+    string NextDonationReceiptCertificate();
+    string NextExpenseVoucher();
     string NextAdmissionNumber();
 }
 

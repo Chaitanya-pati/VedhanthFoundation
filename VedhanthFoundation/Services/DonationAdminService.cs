@@ -129,6 +129,7 @@ public class DonationAdminService : IDonationAdminService
             {
                 donation.ReceivedAtUtc ??= DateTime.UtcNow;
                 donation.Transactions.Add(BuildTransaction(donation, PaymentStatus.Captured, input.PaymentReference, null));
+                donation.Receipt = await BuildReceiptAsync(donation, donor, ct);
             }
 
             _db.Donations.Add(donation);
@@ -149,7 +150,7 @@ public class DonationAdminService : IDonationAdminService
 
     public async Task<DonationAdminOutcome> UpdateAsync(Guid id, DonationAdminInput input, CancellationToken ct = default)
     {
-        var donation = await _db.Donations.Include(d => d.Donor).FirstOrDefaultAsync(d => d.Id == id, ct);
+        var donation = await _db.Donations.Include(d => d.Donor).Include(d => d.Receipt).FirstOrDefaultAsync(d => d.Id == id, ct);
         if (donation is null) return DonationAdminOutcome.Fail("This donation no longer exists.");
         if (donation.Status is DonationStatus.Refunded or DonationStatus.Reversed)
             return DonationAdminOutcome.Fail("Refunded or reversed donations are kept as-is for the audit trail and cannot be edited.");
@@ -177,6 +178,19 @@ public class DonationAdminService : IDonationAdminService
             if (donation.Status == DonationStatus.Confirmed) donation.ReceivedAtUtc ??= DateTime.UtcNow;
             if (donation.Status == DonationStatus.Pending) donation.ReceivedAtUtc = null;
 
+            if (donation.Status == DonationStatus.Confirmed)
+            {
+                if (donation.Receipt is null)
+                {
+                    donation.Receipt = await BuildReceiptAsync(donation, donation.IsAnonymous ? null : donation.Donor, ct);
+                }
+                else if (!donation.Receipt.IsVoided)
+                {
+                    donation.Receipt.IssuedToName = donation.IsAnonymous || donation.Donor is null ? "Anonymous donor" : donation.Donor.DisplayName;
+                    donation.Receipt.Is80G = donation.Wants80GReceipt;
+                }
+            }
+
             await _db.SaveChangesAsync(ct);
             await RecalculateCampaignAsync(previousCampaign, ct);
             if (donation.CampaignId != previousCampaign) await RecalculateCampaignAsync(donation.CampaignId, ct);
@@ -195,7 +209,7 @@ public class DonationAdminService : IDonationAdminService
 
     public async Task<DonationAdminOutcome> ConfirmAsync(Guid id, DateTime? receivedAtUtc, string? paymentReference, CancellationToken ct = default)
     {
-        var donation = await _db.Donations.Include(d => d.Transactions).FirstOrDefaultAsync(d => d.Id == id, ct);
+        var donation = await _db.Donations.Include(d => d.Donor).Include(d => d.Transactions).Include(d => d.Receipt).FirstOrDefaultAsync(d => d.Id == id, ct);
         if (donation is null) return DonationAdminOutcome.Fail("This donation no longer exists.");
         if (donation.Status != DonationStatus.Pending)
             return DonationAdminOutcome.Fail($"Only pending donations can be confirmed; this one is already {donation.Status}.");
@@ -205,6 +219,10 @@ public class DonationAdminService : IDonationAdminService
             donation.Status = DonationStatus.Confirmed;
             donation.ReceivedAtUtc = receivedAtUtc ?? DateTime.UtcNow;
             donation.Transactions.Add(BuildTransaction(donation, PaymentStatus.Captured, paymentReference, null));
+            if (donation.Receipt is null)
+            {
+                donation.Receipt = await BuildReceiptAsync(donation, donation.IsAnonymous ? null : donation.Donor, ct);
+            }
             await _db.SaveChangesAsync(ct);
             await RecalculateCampaignAsync(donation.CampaignId, ct);
             await _db.SaveChangesAsync(ct);
@@ -385,6 +403,23 @@ public class DonationAdminService : IDonationAdminService
         FailureReason = failureReason,
         ProcessedAtUtc = DateTime.UtcNow
     };
+
+    private async Task<DonationReceipt> BuildReceiptAsync(Donation donation, Donor? donor, CancellationToken ct)
+    {
+        for (var attempt = 0; attempt < 10; attempt++)
+        {
+            var number = _references.NextDonationReceiptCertificate();
+            if (await _db.DonationReceipts.AnyAsync(r => r.ReceiptNumber == number, ct)) continue;
+            return new DonationReceipt
+            {
+                ReceiptNumber = number,
+                IssuedToName = donation.IsAnonymous || donor is null ? "Anonymous donor" : donor.DisplayName,
+                IssuedAtUtc = DateTime.UtcNow,
+                Is80G = donation.Wants80GReceipt
+            };
+        }
+        throw new InvalidOperationException("Could not allocate a unique donation receipt number.");
+    }
 
     private async Task RecalculateCampaignAsync(Guid? campaignId, CancellationToken ct)
     {

@@ -23,10 +23,17 @@
             <span class="text-muted">Receipt @Model.ReceiptNumber</span>
         </p>
     </div>
-    @if (canWrite && Model.Status is not (DonationStatus.Refunded or DonationStatus.Reversed))
+    @if (Model.Receipt is not null || Model.Status == DonationStatus.Confirmed || (canWrite && Model.Status is not (DonationStatus.Refunded or DonationStatus.Reversed)))
     {
         <div class="admin-head__actions">
-            <a class="btn btn--ghost" href="/admin/donations/@Model.Id/edit">Edit donation</a>
+            @if (Model.Receipt is not null || Model.Status == DonationStatus.Confirmed)
+            {
+                <a class="btn btn--primary" href="/admin/donations/@Model.Id/invoice" target="_blank" rel="noopener">View invoice</a>
+            }
+            @if (canWrite && Model.Status is not (DonationStatus.Refunded or DonationStatus.Reversed))
+            {
+                <a class="btn btn--ghost" href="/admin/donations/@Model.Id/edit">Edit donation</a>
+            }
         </div>
     }
 </header>
@@ -45,6 +52,10 @@
             <div><dt>Campaign</dt><dd>@(Model.Campaign?.Title ?? "General fund")</dd></div>
             <div><dt>Purpose</dt><dd>@(string.IsNullOrWhiteSpace(Model.Purpose) ? "—" : Model.Purpose)</dd></div>
             <div><dt>80G receipt</dt><dd>@(Model.Wants80GReceipt ? "Requested" : "Not requested") @(Model.Receipt is null ? "" : Model.Receipt.IsVoided ? "· issued then voided" : "· issued")</dd></div>
+            @if (Model.Receipt is not null)
+            {
+                <div><dt>Receipt certificate</dt><dd>@Model.Receipt.ReceiptNumber · issued @Model.Receipt.IssuedAtUtc.ToString("d MMM yyyy")@(Model.Receipt.IsVoided ? " · void" : "")</dd></div>
+            }
             <div><dt>Received at</dt><dd>@(Model.ReceivedAtUtc?.ToString("d MMM yyyy, HH:mm") + " UTC" ?? "Not received yet")</dd></div>
             <div><dt>Dedication note</dt><dd>@(string.IsNullOrWhiteSpace(Model.DedicationNote) ? "—" : Model.DedicationNote)</dd></div>
             @if (Model.ReversedAtUtc is not null)

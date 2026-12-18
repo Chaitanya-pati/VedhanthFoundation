@@ -283,19 +283,140 @@
 
     window.vjfToast = toast;
 
+    /* Gallery carousel ----------------------------------------------------- */
+    $$("[data-carousel]").forEach((root) => {
+        const viewport = $("[data-carousel-viewport]", root);
+        const slides = $$("[data-carousel-slide]", root);
+        const prev = $("[data-carousel-prev]", root);
+        const next = $("[data-carousel-next]", root);
+        const dots = $$("[data-carousel-dot]", root);
+        const current = $("[data-carousel-current]", root);
+        if (!viewport || slides.length < 2) return;
+
+        const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+        let index = 0;
+        let lockUntil = 0;
+
+        const setIndex = (i) => {
+            index = Math.max(0, Math.min(slides.length - 1, i));
+            dots.forEach((dot, n) => {
+                if (n === index) dot.setAttribute("aria-current", "true");
+                else dot.removeAttribute("aria-current");
+            });
+            if (current) current.textContent = String(index + 1);
+            if (prev) prev.disabled = index === 0;
+            if (next) next.disabled = index === slides.length - 1;
+        };
+
+        const goTo = (i, smooth = true) => {
+            const target = Math.max(0, Math.min(slides.length - 1, i));
+            const animate = smooth && !reduced.matches;
+            if (animate) {
+                lockUntil = performance.now() + 700;
+                viewport.scrollTo({ left: slides[target].offsetLeft, behavior: "smooth" });
+            } else {
+                viewport.scrollTo({ left: slides[target].offsetLeft, behavior: "instant" });
+            }
+            setIndex(target);
+        };
+
+        let frame = 0;
+        viewport.addEventListener("scroll", () => {
+            if (frame) return;
+            frame = requestAnimationFrame(() => {
+                frame = 0;
+                if (performance.now() < lockUntil) return;
+                let best = 0;
+                let bestDistance = Infinity;
+                slides.forEach((slide, n) => {
+                    const distance = Math.abs(slide.offsetLeft - viewport.scrollLeft);
+                    if (distance < bestDistance) {
+                        bestDistance = distance;
+                        best = n;
+                    }
+                });
+                setIndex(best);
+            });
+        }, { passive: true });
+
+        if (prev) prev.addEventListener("click", () => goTo(index - 1));
+        if (next) next.addEventListener("click", () => goTo(index + 1));
+        dots.forEach((dot, n) => dot.addEventListener("click", () => goTo(n)));
+
+        viewport.addEventListener("keydown", (event) => {
+            if (event.key === "ArrowLeft") {
+                event.preventDefault();
+                goTo(index - 1);
+            } else if (event.key === "ArrowRight") {
+                event.preventDefault();
+                goTo(index + 1);
+            } else if (event.key === "Home") {
+                event.preventDefault();
+                goTo(0);
+            } else if (event.key === "End") {
+                event.preventDefault();
+                goTo(slides.length - 1);
+            }
+        });
+
+        let resizeTimer = 0;
+        window.addEventListener("resize", () => {
+            window.clearTimeout(resizeTimer);
+            resizeTimer = window.setTimeout(() => goTo(index, false), 150);
+        });
+
+        setIndex(0);
+    });
+
     /* Lightbox ------------------------------------------------------------ */
-    const gallery = $$("[data-lightbox]");
-    if (gallery.length) {
+    const lightboxTriggers = $$("[data-lightbox]");
+    if (lightboxTriggers.length) {
         let overlay = null;
         let returnFocus = null;
+        let items = [];
+        let position = 0;
+        let parts = null;
+
+        const icon = (name) => `<svg class="icon" aria-hidden="true" focusable="false"><use href="/icons/sprite.svg#${name}"></use></svg>`;
 
         const close = () => {
             if (!overlay) return;
             overlay.remove();
             overlay = null;
+            parts = null;
             document.removeEventListener("keydown", onKeydown);
             if (returnFocus && document.contains(returnFocus)) returnFocus.focus();
             returnFocus = null;
+        };
+
+        const render = () => {
+            const entry = items[position];
+            if (!entry || !parts) return;
+            parts.image.src = entry.src;
+            parts.image.alt = entry.alt;
+            const multiple = items.length > 1;
+            overlay.setAttribute("aria-label", multiple
+                ? `Image ${position + 1} of ${items.length}: ${entry.alt}`
+                : `Image: ${entry.alt}`);
+            parts.count.textContent = multiple ? `${position + 1} / ${items.length}` : "";
+            if (entry.caption) {
+                parts.caption.textContent = entry.caption;
+                parts.caption.hidden = false;
+            } else {
+                parts.caption.textContent = "";
+                parts.caption.hidden = true;
+            }
+            parts.prev.hidden = !multiple;
+            parts.next.hidden = !multiple;
+            parts.prev.disabled = position === 0;
+            parts.next.disabled = position === items.length - 1;
+        };
+
+        const step = (delta) => {
+            const target = position + delta;
+            if (target < 0 || target >= items.length) return;
+            position = target;
+            render();
         };
 
         const onKeydown = (event) => {
@@ -303,64 +424,107 @@
             if (event.key === "Escape") {
                 event.preventDefault();
                 close();
+            } else if (event.key === "ArrowLeft") {
+                event.preventDefault();
+                step(-1);
+            } else if (event.key === "ArrowRight") {
+                event.preventDefault();
+                step(1);
             } else if (event.key === "Tab") {
-                const button = overlay.querySelector(".modal-close");
-                if (button) {
+                const focusable = $$("button:not([hidden]):not(:disabled)", overlay);
+                if (!focusable.length) return;
+                const first = focusable[0];
+                const last = focusable[focusable.length - 1];
+                if (event.shiftKey && document.activeElement === first) {
                     event.preventDefault();
-                    button.focus();
+                    last.focus();
+                } else if (!event.shiftKey && document.activeElement === last) {
+                    event.preventDefault();
+                    first.focus();
                 }
             }
         };
 
-        const open = (src, alt, caption) => {
+        const open = (item) => {
             returnFocus = document.activeElement;
+            const scope = item.closest("[data-gallery]");
+            const triggers = scope ? $$("[data-lightbox]", scope) : [item];
+            items = triggers.map((el) => {
+                const img = el.querySelector("img");
+                return {
+                    el,
+                    src: img ? (img.currentSrc || img.src) : "",
+                    alt: img?.alt || "Gallery image",
+                    caption: (el.closest("[data-carousel-slide]")?.querySelector(".gallery-slide__caption")
+                        ?? el.querySelector(".gallery-item__caption, .gallery-slide__caption"))?.textContent?.trim() || ""
+                };
+            }).filter((entry) => entry.src);
+            position = Math.max(0, items.findIndex((entry) => entry.el === item));
+            if (!items.length) return;
+
             overlay = document.createElement("div");
-            overlay.className = "modal is-open";
+            overlay.className = "modal is-open lightbox";
             overlay.setAttribute("role", "dialog");
             overlay.setAttribute("aria-modal", "true");
-            overlay.setAttribute("aria-label", alt ? `Image: ${alt}` : "Gallery image");
 
             const panel = document.createElement("div");
-            panel.className = "modal__panel";
-            panel.style.cssText = "width:min(1100px,100%);max-height:calc(100vh - 2rem);max-height:calc(100dvh - 2rem);overflow:auto;background:transparent;box-shadow:none;transform:none;";
+            panel.className = "lightbox__panel";
 
             const bar = document.createElement("div");
-            bar.style.cssText = "display:flex;justify-content:flex-end;margin-bottom:.75rem;";
+            bar.className = "lightbox__bar";
 
-            const button = document.createElement("button");
-            button.type = "button";
-            button.className = "modal-close";
-            button.setAttribute("aria-label", "Close image");
-            button.textContent = "\u00D7";
-            button.addEventListener("click", close);
+            const count = document.createElement("span");
+            count.className = "lightbox__count";
+
+            const closeBtn = document.createElement("button");
+            closeBtn.type = "button";
+            closeBtn.className = "modal-close";
+            closeBtn.setAttribute("aria-label", "Close image");
+            closeBtn.innerHTML = icon("x");
+            closeBtn.addEventListener("click", close);
+            bar.append(count, closeBtn);
+
+            const stage = document.createElement("div");
+            stage.className = "lightbox__stage";
+
+            const prev = document.createElement("button");
+            prev.type = "button";
+            prev.className = "lightbox__nav lightbox__nav--prev";
+            prev.setAttribute("aria-label", "Previous image");
+            prev.innerHTML = icon("chevron-left");
+            prev.addEventListener("click", () => step(-1));
+
+            const next = document.createElement("button");
+            next.type = "button";
+            next.className = "lightbox__nav lightbox__nav--next";
+            next.setAttribute("aria-label", "Next image");
+            next.innerHTML = icon("chevron-right");
+            next.addEventListener("click", () => step(1));
 
             const image = document.createElement("img");
-            image.src = src;
-            image.alt = alt || "Gallery image";
             image.className = "lightbox-image";
+            image.decoding = "async";
 
-            bar.appendChild(button);
-            panel.append(bar, image);
-            if (caption) {
-                const cap = document.createElement("p");
-                cap.className = "lightbox-caption";
-                cap.textContent = caption;
-                panel.appendChild(cap);
-            }
+            const caption = document.createElement("p");
+            caption.className = "lightbox-caption";
+
+            stage.append(prev, image, next);
+            panel.append(bar, stage, caption);
             overlay.appendChild(panel);
             overlay.addEventListener("click", (event) => {
                 if (event.target === overlay) close();
             });
 
+            parts = { image, caption, count, prev, next };
+            render();
             document.addEventListener("keydown", onKeydown);
             document.body.appendChild(overlay);
-            button.focus();
+            closeBtn.focus();
         };
 
-        gallery.forEach((item) => {
+        lightboxTriggers.forEach((item) => {
             const trigger = () => {
-                const img = item.querySelector("img");
-                if (img) open(img.currentSrc || img.src, img.alt, item.querySelector(".gallery-item__caption")?.textContent?.trim());
+                if (item.querySelector("img")) open(item);
             };
             item.addEventListener("click", (event) => {
                 event.preventDefault();

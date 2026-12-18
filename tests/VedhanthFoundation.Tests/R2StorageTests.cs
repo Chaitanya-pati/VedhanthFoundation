@@ -175,3 +175,71 @@ public class R2StorageTests
         Assert.Equal("/images/photos/education.webp", ContentImages.MediaUrl("images/photos/education.webp"));
     }
 }
+
+public class ExpenseAndInvoiceTests
+{
+    [Fact]
+    public void ExpenseWorkflowOnlyAllowsLegalTransitions()
+    {
+        Assert.True(VedhanthFoundation.Models.Entities.ExpenseWorkflow.CanApprove(VedhanthFoundation.Models.Enums.ExpenseStatus.Pending));
+        Assert.True(VedhanthFoundation.Models.Entities.ExpenseWorkflow.CanMarkPaid(VedhanthFoundation.Models.Enums.ExpenseStatus.Approved));
+        Assert.True(VedhanthFoundation.Models.Entities.ExpenseWorkflow.CanVoid(VedhanthFoundation.Models.Enums.ExpenseStatus.Paid));
+        Assert.True(VedhanthFoundation.Models.Entities.ExpenseWorkflow.CanDelete(VedhanthFoundation.Models.Enums.ExpenseStatus.Rejected));
+
+        Assert.False(VedhanthFoundation.Models.Entities.ExpenseWorkflow.CanEdit(VedhanthFoundation.Models.Enums.ExpenseStatus.Rejected));
+        Assert.False(VedhanthFoundation.Models.Entities.ExpenseWorkflow.CanApprove(VedhanthFoundation.Models.Enums.ExpenseStatus.Approved));
+        Assert.False(VedhanthFoundation.Models.Entities.ExpenseWorkflow.CanMarkPaid(VedhanthFoundation.Models.Enums.ExpenseStatus.Pending));
+        Assert.False(VedhanthFoundation.Models.Entities.ExpenseWorkflow.CanVoid(VedhanthFoundation.Models.Enums.ExpenseStatus.Voided));
+        Assert.True(VedhanthFoundation.Models.Entities.ExpenseWorkflow.CanDelete(VedhanthFoundation.Models.Enums.ExpenseStatus.Pending));
+    }
+
+    [Fact]
+    public void ExpenseSpendCountsOnlyApprovedAndPaid()
+    {
+        foreach (VedhanthFoundation.Models.Enums.ExpenseStatus status in Enum.GetValues<VedhanthFoundation.Models.Enums.ExpenseStatus>())
+        {
+            var expected = status is VedhanthFoundation.Models.Enums.ExpenseStatus.Approved or VedhanthFoundation.Models.Enums.ExpenseStatus.Paid;
+            Assert.Equal(expected, VedhanthFoundation.Models.Entities.ExpenseWorkflow.CountsTowardsSpend(status));
+        }
+    }
+
+    [Fact]
+    public void AmountInWordsFormatsIndianNumberingAndPaise()
+    {
+        Assert.Equal("One Lakh Twenty Five Thousand Rupees and Fifty Paise Only", AmountInWords.IndianRupees(125000.50m));
+        Assert.Equal("One Crore Rupees Only", AmountInWords.IndianRupees(10000000m));
+        Assert.Equal("One Thousand Five Hundred Rupees Only", AmountInWords.IndianRupees(1500m));
+        Assert.Equal("Zero Rupees Only", AmountInWords.IndianRupees(0m));
+    }
+
+    [Fact]
+    public void DonationInvoiceUsesIssuedCertificateAndMarksVoidReceipts()
+    {
+        var donation = new VedhanthFoundation.Models.Entities.Donation
+        {
+            ReceiptNumber = "VJF-DN-20261218-ABCDEF",
+            Amount = 2500m,
+            Currency = "INR",
+            Status = VedhanthFoundation.Models.Enums.DonationStatus.Confirmed,
+            Wants80GReceipt = true,
+            IsAnonymous = true,
+            Receipt = new VedhanthFoundation.Models.Entities.DonationReceipt
+            {
+                ReceiptNumber = "VJF-RC-20261218-123456",
+                IssuedAtUtc = new DateTime(2026, 12, 18, 10, 0, 0, DateTimeKind.Utc),
+                Is80G = true
+            }
+        };
+        var model = new VedhanthFoundation.ViewModels.DonationInvoiceViewModel { Donation = donation, Receipt = donation.Receipt };
+
+        Assert.Equal("VJF-RC-20261218-123456", model.InvoiceNumber);
+        Assert.Equal("Anonymous Donor", model.DonorName);
+        Assert.Equal("Two Thousand Five Hundred Rupees Only", model.AmountInWords);
+        Assert.True(model.IsReceiptIssued);
+        Assert.False(model.IsVoided);
+
+        donation.Receipt.IsVoided = true;
+        Assert.True(model.IsVoided);
+        Assert.False(model.IsReceiptIssued);
+    }
+}

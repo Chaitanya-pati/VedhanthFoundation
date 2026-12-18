@@ -1,0 +1,126 @@
+@model IReadOnlyList<VedhanthFoundation.Models.Entities.ExpenseCategory>
+@using VedhanthFoundation.Models.Entities
+@{
+    ViewData["Title"] = "Expense categories";
+    var canWrite = User.HasClaim("permission", AdminPermissions.ExpensesWrite);
+    var newCategory = ViewData["NewCategory"] as VedhanthFoundation.ViewModels.ExpenseCategoryFormViewModel
+        ?? new VedhanthFoundation.ViewModels.ExpenseCategoryFormViewModel();
+}
+
+<header class="admin-head">
+    <div class="admin-head__text">
+        <p class="admin-head__eyebrow">Expenses</p>
+        <h1>Expense categories</h1>
+        <p>Inactive categories stay on old records but cannot be chosen for new expenses.</p>
+    </div>
+    <div class="admin-head__actions">
+        <a class="btn btn--ghost" href="/admin/expenses">Back to expenses</a>
+    </div>
+</header>
+
+@if (canWrite)
+{
+    <form method="post" action="/admin/expenses/categories" class="admin-form-card" style="margin-bottom:var(--sp-5);">
+        @Html.AntiForgeryToken()
+        <div asp-validation-summary="All" class="alert alert--error" role="alert"></div>
+        <div class="admin-form-card__section">
+            <h2>Add category</h2>
+            <div class="field">
+                <label class="field__label" for="cat-name">Name *</label>
+                <input class="input" id="cat-name" name="Name" value="@newCategory.Name" required maxlength="80" placeholder="e.g. Medical camps" />
+            </div>
+            <div class="field">
+                <label class="field__label" for="cat-desc">Description</label>
+                <input class="input" id="cat-desc" name="Description" value="@newCategory.Description" maxlength="300" />
+            </div>
+            <div class="field">
+                <label class="field__label" for="cat-order">Display order</label>
+                <input class="input" id="cat-order" name="DisplayOrder" type="number" value="@newCategory.DisplayOrder" />
+            </div>
+            <input type="hidden" name="IsActive" value="true" />
+            <button type="submit" class="btn btn--primary">Add category</button>
+        </div>
+    </form>
+}
+
+@if (Model.Count == 0)
+{
+    <div class="admin-detail-card">
+        <p class="text-muted" style="margin:0;">No expense categories yet. Add one before recording expenses.</p>
+    </div>
+}
+else
+{
+    <div class="table-scroll">
+        <table class="admin-table" style="min-width:760px;">
+            <thead>
+                <tr>
+                    <th scope="col">Category</th>
+                    <th scope="col">Description</th>
+                    <th scope="col" class="cell-num">Order</th>
+                    <th scope="col">Status</th>
+                    @if (canWrite)
+                    {
+                        <th scope="col">Actions</th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var category in Model)
+                {
+                    var formId = "cat-form-" + category.Id;
+                    <tr>
+                        <td>
+                            @if (canWrite)
+                            {
+                                <input class="input" form="@formId" name="Name" value="@category.Name" required maxlength="80" aria-label="Category name" />
+                            }
+                            else
+                            {
+                                <strong>@category.Name</strong>
+                            }
+                        </td>
+                        <td>
+                            @if (canWrite)
+                            {
+                                <input class="input" form="@formId" name="Description" value="@category.Description" maxlength="300" aria-label="Description" />
+                            }
+                            else
+                            {
+                                @(string.IsNullOrWhiteSpace(category.Description) ? "—" : category.Description)
+                            }
+                        </td>
+                        <td class="cell-num">
+                            @if (canWrite)
+                            {
+                                <input class="input" form="@formId" name="DisplayOrder" type="number" value="@category.DisplayOrder" style="width:5rem;" aria-label="Display order" />
+                            }
+                            else
+                            {
+                                @category.DisplayOrder
+                            }
+                        </td>
+                        <td><span class="badge @(category.IsActive ? "badge--success" : "badge--neutral")">@(category.IsActive ? "Active" : "Inactive")</span></td>
+                        @if (canWrite)
+                        {
+                            <td>
+                                <div class="cell-actions">
+                                    <form id="@formId" method="post" action="/admin/expenses/categories/@category.Id" style="display:inline;">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="IsActive" value="@category.IsActive.ToString().ToLowerInvariant()" />
+                                        <button type="submit" class="btn btn--primary btn--sm">Save</button>
+                                    </form>
+                                    <form method="post" action="/admin/expenses/categories/@category.Id/toggle" style="display:inline;">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="active" value="@((!category.IsActive).ToString().ToLowerInvariant())" />
+                                        <button type="submit" class="btn btn--ghost btn--sm">@(category.IsActive ? "Deactivate" : "Activate")</button>
+                                    </form>
+                                </div>
+                            </td>
+                        }
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

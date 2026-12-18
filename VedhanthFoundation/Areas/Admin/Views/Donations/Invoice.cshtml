@@ -1,0 +1,250 @@
+@model VedhanthFoundation.ViewModels.DonationInvoiceViewModel
+@using VedhanthFoundation.Models.Enums
+@{
+    Layout = null;
+    var d = Model.Donation;
+    var org = Model.Organization;
+    var currencySymbol = string.Equals(d.Currency, "INR", StringComparison.OrdinalIgnoreCase) ? "₹" : d.Currency + " ";
+    var pan = org?.TaxExemptionReference;
+    var regNo = org?.RegistrationNumber;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Donation Receipt @Model.InvoiceNumber · @Model.OrganizationName</title>
+    <style>
+        :root { color-scheme: light; }
+        * { box-sizing: border-box; }
+        body { margin: 0; padding: 24px; background: #eef1f5; color: #1c2430; font-family: "Segoe UI", Arial, Helvetica, sans-serif; font-size: 14px; line-height: 1.5; }
+        .sheet { max-width: 820px; margin: 0 auto; background: #fff; border-radius: 10px; box-shadow: 0 10px 30px rgba(15, 23, 42, .12); overflow: hidden; position: relative; }
+        .sheet__bar { height: 6px; background: linear-gradient(90deg, #0f5d4a, #d99a2b); }
+        .sheet__body { padding: 36px 40px 32px; }
+        .head { display: flex; justify-content: space-between; gap: 24px; align-items: flex-start; border-bottom: 1px solid #dbe2ea; padding-bottom: 20px; }
+        .org__name { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: .01em; color: #0f3d33; }
+        .org__meta { margin: 8px 0 0; color: #4a5568; font-size: 12.5px; line-height: 1.55; }
+        .doc { text-align: right; flex-shrink: 0; }
+        .doc__label { display: inline-block; padding: 4px 12px; border-radius: 999px; background: #0f5d4a; color: #fff; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+        .doc__title { margin: 10px 0 2px; font-size: 18px; font-weight: 700; }
+        .doc__no { font-size: 13px; color: #334155; font-family: "Consolas", "Courier New", monospace; }
+        .meta { display: flex; gap: 32px; margin-top: 18px; font-size: 12.5px; color: #475569; }
+        .meta span { display: block; text-transform: uppercase; letter-spacing: .06em; font-size: 10px; font-weight: 700; color: #7b8794; margin-bottom: 2px; }
+        .parties { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 24px; }
+        .card { border: 1px solid #dbe2ea; border-radius: 8px; padding: 16px 18px; }
+        .card h2 { margin: 0 0 10px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: #7b8794; }
+        .card p { margin: 0 0 4px; }
+        .card .strong { font-weight: 700; font-size: 15px; color: #1c2430; }
+        .muted { color: #64748b; font-size: 12.5px; }
+        table.lines { width: 100%; border-collapse: collapse; margin-top: 24px; }
+        table.lines th { text-align: left; font-size: 10.5px; text-transform: uppercase; letter-spacing: .07em; color: #64748b; padding: 10px 12px; background: #f5f7fa; border-top: 1px solid #dbe2ea; border-bottom: 1px solid #dbe2ea; }
+        table.lines th:last-child, table.lines td:last-child { text-align: right; }
+        table.lines td { padding: 14px 12px; border-bottom: 1px solid #dbe2ea; vertical-align: top; }
+        table.lines tr.total td { border-bottom: none; border-top: 2px solid #0f5d4a; font-weight: 700; font-size: 16px; padding-top: 14px; }
+        .words { margin-top: 6px; padding: 12px 16px; background: #f5f7fa; border-radius: 6px; font-size: 13px; }
+        .words span { text-transform: uppercase; letter-spacing: .06em; font-size: 10px; font-weight: 700; color: #7b8794; display: block; margin-bottom: 2px; }
+        .note { margin-top: 20px; font-size: 12px; color: #475569; line-height: 1.6; }
+        .note strong { color: #1c2430; }
+        .sign { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; margin-top: 44px; }
+        .sign__box { width: 220px; text-align: center; }
+        .sign__line { border-top: 1px solid #1c2430; padding-top: 6px; font-size: 12px; font-weight: 600; }
+        .sign__sub { font-size: 11px; color: #64748b; }
+        .footer { margin-top: 26px; padding-top: 12px; border-top: 1px solid #dbe2ea; font-size: 11px; color: #7b8794; display: flex; justify-content: space-between; gap: 16px; }
+        .void { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; }
+        .void span { transform: rotate(-24deg); font-size: 84px; font-weight: 800; letter-spacing: .12em; color: rgba(185, 28, 28, .16); border: 8px solid rgba(185, 28, 28, .16); padding: 8px 36px; border-radius: 12px; }
+        .actions { max-width: 820px; margin: 0 auto 14px; display: flex; justify-content: flex-end; gap: 8px; }
+        .actions button, .actions a { font: inherit; font-size: 13px; padding: 8px 16px; border-radius: 6px; border: 1px solid #cbd5e1; background: #fff; color: #1c2430; text-decoration: none; cursor: pointer; }
+        .actions button.primary { background: #0f5d4a; border-color: #0f5d4a; color: #fff; font-weight: 600; }
+        @@media (max-width: 680px) {
+            body { padding: 10px; }
+            .sheet__body { padding: 22px 18px; }
+            .head { flex-direction: column; }
+            .doc { text-align: left; }
+            .parties { grid-template-columns: 1fr; }
+            .meta { flex-wrap: wrap; gap: 14px; }
+            .sign { flex-direction: column; align-items: flex-start; }
+        }
+        @@media print {
+            body { background: #fff; padding: 0; font-size: 12.5px; }
+            .actions { display: none; }
+            .sheet { box-shadow: none; border-radius: 0; max-width: none; }
+            .sheet__body { padding: 24px 28px; }
+            @@page { size: A4; margin: 12mm; }
+        }
+    </style>
+</head>
+<body>
+    <div class="actions">
+        <button type="button" class="primary" onclick="window.print()">Print / Save as PDF</button>
+        <button type="button" onclick="window.close()">Close</button>
+    </div>
+
+    <div class="sheet">
+        <div class="sheet__bar"></div>
+        @if (Model.IsVoided)
+        {
+            <div class="void" aria-hidden="true"><span>VOID</span></div>
+        }
+        <div class="sheet__body">
+            <header class="head">
+                <div>
+                    <h1 class="org__name">@Model.OrganizationName</h1>
+                    <p class="org__meta">
+                        @if (!string.IsNullOrWhiteSpace(Model.OrganizationAddress))
+                        {
+                            <text>@Model.OrganizationAddress<br /></text>
+                        }
+                        @if (!string.IsNullOrWhiteSpace(regNo))
+                        {
+                            <text>Reg. No.: @regNo</text>
+                        }
+                        @if (!string.IsNullOrWhiteSpace(regNo) && !string.IsNullOrWhiteSpace(org?.PublicEmail))
+                        {
+                            <text> · </text>
+                        }
+                        @if (!string.IsNullOrWhiteSpace(org?.PublicEmail))
+                        {
+                            <text>@org.PublicEmail</text>
+                        }
+                        @if (!string.IsNullOrWhiteSpace(org?.PrimaryPhone))
+                        {
+                            <text> · @org.PrimaryPhone</text>
+                        }
+                    </p>
+                </div>
+                <div class="doc">
+                    <span class="doc__label">Donation Receipt</span>
+                    <p class="doc__title">@(d.Wants80GReceipt ? "80G Tax Exemption Receipt" : "Official Receipt & Acknowledgement")</p>
+                    <p class="doc__no">Receipt No.: @Model.InvoiceNumber</p>
+                    <p class="doc__no">Donation Ref.: @d.ReceiptNumber</p>
+                </div>
+            </header>
+
+            <div class="meta">
+                <div><span>Receipt date</span>@Model.InvoiceDateUtc.ToString("d MMMM yyyy")</div>
+                <div><span>Payment status</span>@Model.StatusLabel</div>
+                @if (Model.PaidAtUtc is not null)
+                {
+                    <div><span>Received on</span>@Model.PaidAtUtc?.ToString("d MMMM yyyy")</div>
+                }
+                @if (!string.IsNullOrWhiteSpace(d.Currency))
+                {
+                    <div><span>Currency</span>@d.Currency</div>
+                }
+            </div>
+
+            <section class="parties" aria-label="Donor and payment details">
+                <div class="card">
+                    <h2>Received with thanks from</h2>
+                    <p class="strong">@Model.DonorName</p>
+                    @if (!string.IsNullOrWhiteSpace(Model.DonorEmail))
+                    {
+                        <p class="muted">@Model.DonorEmail</p>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(Model.DonorPhone))
+                    {
+                        <p class="muted">@Model.DonorPhone</p>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(Model.DonorPan))
+                    {
+                        <p class="muted">PAN: @Model.DonorPan</p>
+                    }
+                </div>
+                <div class="card">
+                    <h2>Payment details</h2>
+                    <p><strong>Method:</strong> @Model.PaymentDetail</p>
+                    @if (Model.Payment?.ProcessedAtUtc is not null)
+                    {
+                        <p class="muted">Processed: @Model.Payment.ProcessedAtUtc?.ToString("d MMM yyyy, HH:mm") UTC</p>
+                    }
+                    <p class="muted">Issued to: @(Model.Receipt?.IssuedToName ?? Model.DonorName)</p>
+                </div>
+            </section>
+
+            <table class="lines">
+                <thead>
+                    <tr>
+                        <th scope="col">Description</th>
+                        <th scope="col">Purpose / Campaign</th>
+                        <th scope="col">Amount</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>
+                            <strong>Donation — @(d.Wants80GReceipt ? "eligible for 80G exemption" : "general contribution")</strong>
+                            @if (!string.IsNullOrWhiteSpace(d.DedicationNote))
+                            {
+                                <div class="muted">@d.DedicationNote</div>
+                            }
+                        </td>
+                        <td>
+                            @(d.Campaign?.Title ?? "General fund")
+                            @if (!string.IsNullOrWhiteSpace(d.Purpose))
+                            {
+                                <div class="muted">@d.Purpose</div>
+                            }
+                        </td>
+                        <td>@currencySymbol@d.Amount.ToString("N2")</td>
+                    </tr>
+                    <tr class="total">
+                        <td colspan="2">Total received</td>
+                        <td>@currencySymbol@d.Amount.ToString("N2")</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <div class="words">
+                <span>Amount in words</span>
+                @Model.AmountInWords
+            </div>
+
+            @if (d.Wants80GReceipt)
+            {
+                <p class="note">
+                    <strong>80G Note:</strong> This donation is eligible for tax exemption under Section 80G of the Income Tax Act, 1961.
+                    @if (!string.IsNullOrWhiteSpace(pan))
+                    {
+                        <text> Exemption reference: @pan.</text>
+                    }
+                    Please retain this receipt for your tax records.
+                </p>
+            }
+            else
+            {
+                <p class="note">
+                    This receipt acknowledges the donation received by @Model.OrganizationName. No goods or services were provided in exchange for this contribution.
+                </p>
+            }
+
+            @if (Model.IsVoided)
+            {
+                <p class="note" style="color:#b91c1c;">
+                    <strong>This receipt has been voided</strong> and is not valid for tax or accounting purposes.
+                    @if (!string.IsNullOrWhiteSpace(Model.Receipt?.VoidReason))
+                    {
+                        <text> Reason: @Model.Receipt.VoidReason</text>
+                    }
+                </p>
+            }
+
+            <div class="sign">
+                <div class="muted">
+                    <strong>Thank you for your generosity.</strong><br />
+                    Your contribution supports our community welfare programmes.
+                </div>
+                <div class="sign__box">
+                    <div class="sign__line">Authorised Signatory</div>
+                    <div class="sign__sub">@Model.OrganizationName</div>
+                </div>
+            </div>
+
+            <footer class="footer">
+                <span>This is a computer-generated receipt. Receipt No. @Model.InvoiceNumber</span>
+                <span>Generated @DateTime.UtcNow.ToString("d MMM yyyy, HH:mm") UTC</span>
+            </footer>
+        </div>
+    </div>
+</body>
+</html>
